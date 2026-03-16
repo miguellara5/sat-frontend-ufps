@@ -1,0 +1,35 @@
+[
+  {
+    "codigo": "1066000001",
+    "documento": "1066000001",
+    "primerNombre": "Laura",
+    "segundoNombre": "Marcela",
+    "primerApellido": "Suárez",
+    "segundoApellido": "Gómez",
+    "correo": "lauram.suarez@mail.ufps.edu.co",
+    "programa": "2002",
+    "moduloAcu012": "S"
+  },
+  {
+    "codigo": "1066000002",
+    "documento": "1066000002",
+    "primerNombre": "Carlos",
+    "segundoNombre": "Andrés",
+    "primerApellido": "Mora",
+    "segundoApellido": "Torres",
+    "correo": "carlos.mora@mail.ufps.edu.co",
+    "programa": "2002",
+    "moduloAcu012": "S"
+  },
+  {
+    "codigo": "1066000004",
+    "documento": "1066000004",
+    "primerNombre": "Diego",
+    "segundoNombre": "",
+    "primerApellido": "Ramírez",
+    "segundoApellido": "Cruz",
+    "correo": "diego.ramirez@mail.ufps.edu.co",
+    "programa": "2002",
+    "moduloAcu012": "S"
+  }
+]
