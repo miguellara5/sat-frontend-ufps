@@ -30,7 +30,7 @@ export default function LoginAdminPage() {
   };
 
   return (
-    <div className="font-body text-on-surface min-h-screen flex flex-col bg-surface">
+    <div className="bg-geometric-circles font-body text-on-surface min-h-screen flex flex-col">
       <main className="flex-grow flex items-center justify-center px-4 py-12 relative overflow-hidden">
         <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-surface-container opacity-40 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-surface-container-highest opacity-30 blur-3xl pointer-events-none" />
