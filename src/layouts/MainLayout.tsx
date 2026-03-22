@@ -1,25 +1,32 @@
-import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useEffect } from 'react';
+import type { UserRole } from '../store/authStore';
+
+const NAV_ITEMS: { to: string; icon: string; label: string; roles?: UserRole[] }[] = [
+  { to: '/dashboard',   icon: 'dashboard',    label: 'Dashboard' },
+  { to: '/estudiantes', icon: 'school',        label: 'Estudiantes' },
+  {
+    to: '/seguimiento',
+    icon: 'history_edu',
+    label: 'Seguimiento',
+    roles: ['ADMIN', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR'],
+  },
+];
 
 export const MainLayout = () => {
+  const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const refreshActivity = useAuthStore((state) => state.refreshActivity);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const handleActivity = () => {
-      refreshActivity();
-    };
-
+    const handleActivity = () => refreshActivity();
     window.addEventListener('click', handleActivity);
     window.addEventListener('keydown', handleActivity);
-    window.addEventListener('mousemove', handleActivity);
-
     return () => {
       window.removeEventListener('click', handleActivity);
       window.removeEventListener('keydown', handleActivity);
-      window.removeEventListener('mousemove', handleActivity);
     };
   }, [refreshActivity]);
 
@@ -28,38 +35,75 @@ export const MainLayout = () => {
     navigate('/login');
   };
 
+  const visibleNav = NAV_ITEMS.filter((item) => {
+    if (!item.roles) return true;
+    return item.roles.some((r) => user?.roles.includes(r));
+  });
+
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-surface font-body">
       {/* Sidebar */}
-      <aside className="w-64 bg-slate-800 text-white flex flex-col">
-        <div className="p-6 text-xl font-bold border-b border-slate-700">
-          SAT - Sistema Alertas
+      <aside className="w-64 min-h-screen bg-surface-container-lowest flex flex-col shadow-ambient">
+        {/* Logo */}
+        <div className="px-6 py-8 border-b border-surface-container">
+          <div className="flex items-center gap-3 mb-1">
+            <div className="p-2 rounded-xl gradient-primary">
+              <span className="material-symbols-outlined text-white text-xl">warning</span>
+            </div>
+            <div>
+              <h1 className="font-headline font-extrabold text-base text-primary leading-tight">SAT</h1>
+              <p className="font-body text-xs text-on-surface-variant">Alertas Tempranas</p>
+            </div>
+          </div>
+          <p className="font-body text-xs text-on-surface-variant mt-2">UFPS</p>
         </div>
-        <nav className="flex-1 p-4">
-          <ul className="space-y-2">
-            <li>
-              <Link to="/alertas" className="block p-3 rounded hover:bg-slate-700">
-                Alertas
-              </Link>
-            </li>
-          </ul>
+
+        {/* Navegación */}
+        <nav className="flex-1 px-4 py-6 space-y-1">
+          {visibleNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 py-3 rounded-xl font-body text-sm transition-colors ${
+                  isActive
+                    ? 'bg-surface-container text-primary font-semibold'
+                    : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+                }`
+              }
+            >
+              <span className="material-symbols-outlined text-xl">{item.icon}</span>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
-        <div className="p-4 border-t border-slate-700">
-          <button 
+
+        {/* Usuario + Logout */}
+        <div className="px-4 py-6 border-t border-surface-container">
+          <div className="flex items-center gap-3 mb-4 px-2">
+            <div className="w-9 h-9 rounded-full bg-surface-container-highest flex items-center justify-center">
+              <span className="material-symbols-outlined text-on-surface-variant text-lg">person</span>
+            </div>
+            <div className="min-w-0">
+              <p className="font-body text-sm font-semibold text-on-surface truncate">{user?.sub}</p>
+              <p className="font-body text-xs text-on-surface-variant truncate">
+                {user?.roles.join(', ')}
+              </p>
+            </div>
+          </div>
+          <button
             onClick={handleLogout}
-            className="w-full text-left p-3 rounded hover:bg-slate-700 text-red-400"
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-body text-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
           >
-            Cerrar Sesión
+            <span className="material-symbols-outlined text-xl">logout</span>
+            Cerrar sesión
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto">
-        <header className="bg-white shadow p-4 mb-6">
-          <h2 className="text-xl font-semibold text-gray-800">Panel de Control</h2>
-        </header>
-        <div className="p-6">
+      <main className="flex-1 overflow-auto bg-surface">
+        <div className="p-8">
           <Outlet />
         </div>
       </main>
@@ -68,3 +112,4 @@ export const MainLayout = () => {
 };
 
 export default MainLayout;
+
