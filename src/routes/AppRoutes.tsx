@@ -1,42 +1,52 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import PrivateRoute from './PrivateRoute';
-import MainLayout from '../layouts/MainLayout';
+import RootLayout from '../layouts/RootLayout';
+import AuthLayout from '../layouts/AuthLayout';
+import DashboardLayout from '../layouts/DashboardLayout';
 import { useAuthStore } from '../store/authStore';
+import { LoadingState } from '../components/feedback/LoadingState';
 
-// Lazy load features
-const AlertasListPage = lazy(() => import('../features/alerts/pages/AlertasListPage'));
-const AlertaDetallePage = lazy(() => import('../features/alerts/pages/AlertaDetallePage'));
+const AlertasListPage     = lazy(() => import('../features/alerts/pages/AlertasListPage'));
+const AlertaDetallePage   = lazy(() => import('../features/alerts/pages/AlertaDetallePage'));
 const SeguimientoFormPage = lazy(() => import('../features/seguimiento/pages/SeguimientoFormPage'));
-const LoginPage = lazy(() => import('../features/auth/pages/LoginPage'));
+const LoginPage           = lazy(() => import('../features/auth/pages/LoginPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
-
-  if (token) {
-    return <Navigate to="/alertas" replace />;
-  }
-
-  return <LoginPage />;
+  return token ? <Navigate to="/alertas" replace /> : <LoginPage />;
 };
 
 export const AppRoutes = () => (
   <BrowserRouter>
-    <Suspense fallback={<div className="flex items-center justify-center h-screen font-semibold text-lg">Cargando...</div>}>
+    <Suspense fallback={<LoadingState message="Cargando..." />}>
       <Routes>
-        <Route path="/login" element={<LoginRoute />} />
-        
-        <Route path="/" element={<PrivateRoute><MainLayout /></PrivateRoute>}>
-          <Route index element={<Navigate to="/alertas" replace />} />
-          <Route path="alertas">
-            <Route index element={<AlertasListPage />} />
-            <Route path=":id" element={<AlertaDetallePage />} />
-          </Route>
-          <Route path="seguimiento/nuevo" element={<SeguimientoFormPage />} />
-        </Route>
+        {/* RootLayout: footer siempre visible en toda la app */}
+        <Route element={<RootLayout />}>
 
-        {/* Fallback para rutas no encontradas */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Rutas públicas: fondo rosado + logo + título (AuthLayout) */}
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<LoginRoute />} />
+          </Route>
+
+          {/* Rutas privadas: sidebar + topbar (DashboardLayout) */}
+          <Route
+            element={
+              <PrivateRoute>
+                <DashboardLayout />
+              </PrivateRoute>
+            }
+          >
+            <Route index element={<Navigate to="/alertas" replace />} />
+            <Route path="alertas">
+              <Route index element={<AlertasListPage />} />
+              <Route path=":id" element={<AlertaDetallePage />} />
+            </Route>
+            <Route path="seguimiento/nuevo" element={<SeguimientoFormPage />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
       </Routes>
     </Suspense>
   </BrowserRouter>

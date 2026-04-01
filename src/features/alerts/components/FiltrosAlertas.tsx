@@ -1,4 +1,6 @@
 import { useForm } from 'react-hook-form';
+import { Button } from '../../../components/ui/Button';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import type { FiltrosAlertas as IFiltrosAlertas } from '../types/index';
 
 interface FiltrosAlertasProps {
@@ -9,9 +11,7 @@ interface FiltrosAlertasProps {
 export const FiltrosAlertas = ({ onChange }: FiltrosAlertasProps) => {
   const { register, handleSubmit, reset } = useForm<IFiltrosAlertas>();
 
-  const onSubmit = (data: IFiltrosAlertas) => {
-    onChange(data);
-  };
+  const onSubmit = (data: IFiltrosAlertas) => onChange(data);
 
   const handleReset = () => {
     reset();
@@ -19,37 +19,46 @@ export const FiltrosAlertas = ({ onChange }: FiltrosAlertasProps) => {
   };
 
   return (
-    <form 
-      onSubmit={handleSubmit(onSubmit)} 
-      className="bg-white p-6 rounded-lg shadow-sm mb-6 flex flex-wrap gap-4 items-end border border-gray-100"
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex flex-wrap gap-4 items-end"
     >
       <div className="flex-1 min-w-[200px]">
-        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Búsqueda</label>
-        <input 
-          {...register('busqueda')}
-          placeholder="Nombre, programa..."
-          className="w-full text-sm border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
-        />
+        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">
+          Búsqueda
+        </label>
+        <div className="flex items-center border border-gray-300 rounded-lg px-3 py-2 gap-2 focus-within:border-blue-400 focus-within:ring-1 focus-within:ring-blue-300 transition-all">
+          <Search size={16} className="text-gray-400 shrink-0" />
+          <input
+            {...register('busqueda')}
+            placeholder="Nombre, código, programa..."
+            className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
+          />
+        </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Riesgo</label>
-        <select 
+        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">
+          Riesgo
+        </label>
+        <select
           {...register('nivelRiesgo')}
-          className="text-sm border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
+          className="text-sm border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400"
         >
           <option value="">Todos</option>
-          <option value="Bajo">Bajo</option>
-          <option value="Medio">Medio</option>
           <option value="Alto">Alto</option>
+          <option value="Medio">Medio</option>
+          <option value="Bajo">Bajo</option>
         </select>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Programa</label>
-        <select 
+        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">
+          Programa
+        </label>
+        <select
           {...register('programa')}
-          className="text-sm border border-gray-300 rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
+          className="text-sm border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400"
         >
           <option value="">Todos los programas</option>
           <option value="2002">Ingeniería de Sistemas (2002)</option>
@@ -57,19 +66,12 @@ export const FiltrosAlertas = ({ onChange }: FiltrosAlertasProps) => {
       </div>
 
       <div className="flex gap-2">
-        <button 
-          type="submit"
-          className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-md transition-colors"
-        >
+        <Button type="submit" variant="primary" leftIcon={<SlidersHorizontal size={15} />}>
           Filtrar
-        </button>
-        <button 
-          type="button"
-          onClick={handleReset}
-          className="bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold px-4 py-2 rounded-md transition-colors"
-        >
+        </Button>
+        <Button type="button" variant="ghost" onClick={handleReset}>
           Limpiar
-        </button>
+        </Button>
       </div>
     </form>
   );

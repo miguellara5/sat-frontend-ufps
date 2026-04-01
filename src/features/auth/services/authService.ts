@@ -2,36 +2,152 @@ import { authApi } from '../../../lib/axios';
 import { useAuthStore } from '../../../store/authStore';
 import type { User } from '../../../store/authStore';
 
+/**
+ * Datos de prueba locales (alineados con `sat-backend/docker/mongodb/mongo-init.js` cuando aplica).
+ * Contraseña común del seed: Admin123!
+ */
+export const SEED_CREDENTIALS = {
+  estudiante: {
+    codigo: '20021151935',
+    documento: '1090123456',
+    password: 'Admin123!',
+  },
+  docente: {
+    correo: 'docente@ufps.edu.co',
+    password: 'Admin123!',
+  },
+  administrativo: {
+    correo: 'admin@ufps.edu.co',
+    password: 'Admin123!',
+  },
+} as const;
+
+function mockAccessToken(kind: string) {
+  return `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_${kind}`;
+}
+
+/** Respuesta real del auth-service: solo tokens; sin campo `user`. */
+function extractAccessToken(data: Record<string, unknown>): string | undefined {
+  const v = data.accessToken ?? data.access_token;
+  return typeof v === 'string' && v.length > 0 ? v : undefined;
+}
+
+function buildCodigoDocumentoBody(codigo: string, documento: string, password: string) {
+  return {
+    codigo: codigo.trim(),
+    documento: documento.trim(),
+    password,
+  };
+}
+
+/** Rol por defecto si el backend no devuelve `user` (según correo de prueba). */
+function defaultUserForCorreo(correo: string): User {
+  const c = correo.trim().toLowerCase();
+  const isAdmin = c === SEED_CREDENTIALS.administrativo.correo.toLowerCase();
+  return {
+    username: correo.trim(),
+    rol: isAdmin ? 'ADMIN' : 'DOCENTE',
+    nombre: isAdmin ? 'Administrativo' : 'Docente',
+  };
+}
+
 export const authService = {
-  login: async (username: string, password: string) => {
+  /**
+   * Código + documento + contraseña (`executeByCodigoYDocumento` en el backend).
+   */
+  loginEstudiante: async (codigo: string, documento: string, password: string) => {
+    const defaultUser: User = {
+      username: codigo.trim(),
+      rol: 'ESTUDIANTE',
+      nombre: 'Estudiante',
+    };
+
     try {
-      const response = await authApi.post('/auth/login', { username, password });
-      const { accessToken, user } = response.data;
-      
-      useAuthStore.getState().login(accessToken, user || { username, rol: 'ADMIN' });
-      
+      const response = await authApi.post(
+        '/auth/login',
+        buildCodigoDocumentoBody(codigo, documento, password)
+      );
+      const raw = response.data as Record<string, unknown>;
+      const accessToken = extractAccessToken(raw);
+      const user = raw.user as User | undefined;
+      if (!accessToken) throw new Error('Login sin accessToken');
+      useAuthStore.getState().login(accessToken, user || defaultUser);
       return response.data;
     } catch (error) {
-      console.warn('Authentication API connection failed, checking fallback credentials', error);
-      
-      if ((username === 'admin@sat.edu.co' || username === 'admin') && password === 'admin123') {
+      console.warn('loginEstudiante: API failed, checking dev fallback', error);
+
+      const s = SEED_CREDENTIALS.estudiante;
+      if (
+        codigo.trim() === s.codigo &&
+        documento.trim() === s.documento &&
+        password.trim() === s.password
+      ) {
         const mockUser: User = {
-          id: 1,
-          nombre: 'Usuario de Prueba',
-          username: username,
-          rol: 'ADMIN'
+          id: 'seed-estudiante',
+          nombre: 'Laura Gómez',
+          username: codigo.trim(),
+          rol: 'ESTUDIANTE',
         };
-        const mockToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_token';
-        
-        useAuthStore.getState().login(mockToken, mockUser);
-        return { accessToken: mockToken, user: mockUser };
+        const accessToken = mockAccessToken('estudiante');
+        useAuthStore.getState().login(accessToken, mockUser);
+        return { accessToken, user: mockUser };
       }
-      
+
       throw error;
     }
   },
-  
+
+  /**
+   * Docente y administrativo: correo + contraseña (`username` en el backend).
+   * Usado por la pantalla "Docente / Administrativo".
+   */
+  loginPersonal: async (correo: string, password: string) => {
+    const c = correo.trim();
+    const defaultUser = defaultUserForCorreo(c);
+    const pw = password.trim();
+
+    try {
+      const response = await authApi.post('/auth/login', { username: c, password: pw });
+      const raw = response.data as Record<string, unknown>;
+      const accessToken = extractAccessToken(raw);
+      const user = raw.user as User | undefined;
+      if (!accessToken) throw new Error('Login sin accessToken');
+      useAuthStore.getState().login(accessToken, user || defaultUser);
+      return response.data;
+    } catch (error) {
+      console.warn('loginPersonal: API failed, checking dev fallback', error);
+
+      const sDoc = SEED_CREDENTIALS.docente;
+      if (c.toLowerCase() === sDoc.correo.toLowerCase() && pw === sDoc.password) {
+        const mockUser: User = {
+          id: 'seed-docente',
+          nombre: 'Docente Prueba',
+          username: c,
+          rol: 'DOCENTE',
+        };
+        const accessToken = mockAccessToken('docente');
+        useAuthStore.getState().login(accessToken, mockUser);
+        return { accessToken, user: mockUser };
+      }
+
+      const sAdm = SEED_CREDENTIALS.administrativo;
+      if (c.toLowerCase() === sAdm.correo.toLowerCase() && pw === sAdm.password) {
+        const mockUser: User = {
+          id: 'seed-admin',
+          nombre: 'Administrador SAT',
+          username: c,
+          rol: 'ADMIN',
+        };
+        const accessToken = mockAccessToken('admin');
+        useAuthStore.getState().login(accessToken, mockUser);
+        return { accessToken, user: mockUser };
+      }
+
+      throw error;
+    }
+  },
+
   logout: () => {
     useAuthStore.getState().logout();
-  }
+  },
 };

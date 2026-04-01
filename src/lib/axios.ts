@@ -8,6 +8,13 @@ const createClient = (baseURL: string): AxiosInstance => {
   });
 
   client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+    // No enviar token en login: un Bearer previo (p. ej. sesión de otro rol) puede provocar 401 en el auth-service.
+    const path = config.url ?? '';
+    const isLogin = path.includes('/auth/login');
+    if (isLogin) {
+      delete config.headers.Authorization;
+      return config;
+    }
     const token = useAuthStore.getState().token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -18,7 +25,9 @@ const createClient = (baseURL: string): AxiosInstance => {
   client.interceptors.response.use(
     (response) => response,
     (error) => {
-      if (error.response?.status === 401) {
+      const path = error.config?.url ?? '';
+      const isLogin = path.includes('/auth/login');
+      if (error.response?.status === 401 && !isLogin) {
         useAuthStore.getState().logout();
       }
       return Promise.reject(error);
