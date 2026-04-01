@@ -94,9 +94,6 @@ export const LoginPage = () => {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-sm font-medium text-gray-700">Contraseña</label>
-                <a href="#" className="text-xs font-medium" style={{ color: '#C0392B' }}>
-                  ¿Olvidó su contraseña?
-                </a>
               </div>
               <div className="flex items-center border border-gray-300 rounded-lg px-3 py-2.5 gap-2 focus-within:border-red-400 focus-within:ring-1 focus-within:ring-red-300 transition-all">
                 <span className="text-gray-400 shrink-0"><KeyRound size={18} /></span>
