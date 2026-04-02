@@ -30,6 +30,31 @@ interface SortButtonsProps {
   onSort: (field: SortField, dir: SortDir) => void;
 }
 
+interface ActionIconButtonProps {
+  tooltip: string;
+  onClick: () => void;
+  hoverClass: string;
+  children: React.ReactNode;
+}
+
+const ActionIconButton = ({ tooltip, onClick, hoverClass, children }: ActionIconButtonProps) => (
+  <div className="relative group/tip">
+    <button
+      type="button"
+      onClick={onClick}
+      className={`p-1.5 rounded-lg text-gray-400 transition-colors ${hoverClass}`}
+    >
+      {children}
+    </button>
+    <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-20 opacity-0 group-hover/tip:opacity-100 transition-opacity">
+      <div className="bg-gray-800 text-white text-xs rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg">
+        {tooltip}
+      </div>
+      <div className="w-2 h-2 bg-gray-800 rotate-45 mx-auto -mt-1" />
+    </div>
+  </div>
+);
+
 const SortButtons = ({ field, active, dir, onSort }: SortButtonsProps) => (
   <span className="inline-flex flex-col ml-1.5 gap-0">
     <button
@@ -209,20 +234,20 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button
+                        <ActionIconButton
+                          tooltip="Ver estudiante"
                           onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`)}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
-                          title="Ver detalle"
+                          hoverClass="hover:text-blue-600 hover:bg-blue-50"
                         >
                           <Eye size={16} />
-                        </button>
-                        <button
-                          onClick={() => navigate(`/materias/${materiaId}/postular/${e.id}`)}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-green-600 hover:bg-green-50 transition-colors"
-                          title="Postular"
+                        </ActionIconButton>
+                        <ActionIconButton
+                          tooltip="Postular estudiante"
+                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}/postular`)}
+                          hoverClass="hover:text-red-600 hover:bg-red-50"
                         >
                           <Pencil size={16} />
-                        </button>
+                        </ActionIconButton>
                       </div>
                     </td>
                   </tr>
