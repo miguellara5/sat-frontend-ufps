@@ -11,6 +11,7 @@ const AlertasListPage     = lazy(() => import('../features/alerts/pages/AlertasL
 const AlertaDetallePage   = lazy(() => import('../features/alerts/pages/AlertaDetallePage'));
 const SeguimientoFormPage = lazy(() => import('../features/seguimiento/pages/SeguimientoFormPage'));
 const MateriasListPage    = lazy(() => import('../features/materias/pages/MateriasListPage'));
+const MateriaDetallePage  = lazy(() => import('../features/materias/pages/MateriaDetallePage'));
 const LoginPage           = lazy(() => import('../features/auth/pages/LoginPage'));
 
 const LoginRoute = () => {
@@ -45,7 +46,10 @@ export const AppRoutes = () => (
             <Route index element={<HomeRedirect />} />
 
             {/* Docente */}
-            <Route path="materias" element={<MateriasListPage />} />
+            <Route path="materias">
+              <Route index element={<MateriasListPage />} />
+              <Route path=":id" element={<MateriaDetallePage />} />
+            </Route>
 
             {/* Admin / compartidas */}
             <Route path="alertas">

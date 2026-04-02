@@ -5,34 +5,38 @@
     "nombre": "Sistemas Distribuidos",
     "grupo": "A",
     "programa": "Ingeniería de Sistemas",
-    "totalEstudiantes": 22,
-    "semestre": "2026-1"
+    "totalEstudiantes": 30,
+    "semestre": "2026-I",
+    "docenteId": "10000001"
   },
   {
     "id": "2",
     "codigo": "1150801",
     "nombre": "Sistemas Distribuidos",
-    "grupo": "A",
+    "grupo": "B",
     "programa": "Ingeniería de Sistemas",
-    "totalEstudiantes": 22,
-    "semestre": "2026-1"
+    "totalEstudiantes": 27,
+    "semestre": "2026-I",
+    "docenteId": "10000001"
   },
   {
     "id": "3",
-    "codigo": "1150801",
-    "nombre": "Sistemas Distribuidos",
+    "codigo": "1150305",
+    "nombre": "Administración de Proyectos Informáticos",
     "grupo": "A",
     "programa": "Ingeniería de Sistemas",
-    "totalEstudiantes": 22,
-    "semestre": "2026-1"
+    "totalEstudiantes": 32,
+    "semestre": "2026-I",
+    "docenteId": "10000001"
   },
   {
     "id": "4",
-    "codigo": "1150801",
-    "nombre": "Sistemas Distribuidos",
+    "codigo": "1150404",
+    "nombre": "Bases de Datos Avanzadas",
     "grupo": "A",
     "programa": "Ingeniería de Sistemas",
-    "totalEstudiantes": 22,
-    "semestre": "2026-1"
+    "totalEstudiantes": 28,
+    "semestre": "2026-I",
+    "docenteId": "10000001"
   }
 ]
