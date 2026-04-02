@@ -10,26 +10,31 @@ import { LoadingState } from '../components/feedback/LoadingState';
 const AlertasListPage     = lazy(() => import('../features/alerts/pages/AlertasListPage'));
 const AlertaDetallePage   = lazy(() => import('../features/alerts/pages/AlertaDetallePage'));
 const SeguimientoFormPage = lazy(() => import('../features/seguimiento/pages/SeguimientoFormPage'));
+const MateriasListPage    = lazy(() => import('../features/materias/pages/MateriasListPage'));
 const LoginPage           = lazy(() => import('../features/auth/pages/LoginPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
-  return token ? <Navigate to="/alertas" replace /> : <LoginPage />;
+  return token ? <Navigate to="/" replace /> : <LoginPage />;
+};
+
+const HomeRedirect = () => {
+  const rol = useAuthStore((state) => state.user?.rol);
+  return <Navigate to={rol === 'DOCENTE' ? '/materias' : '/alertas'} replace />;
 };
 
 export const AppRoutes = () => (
   <BrowserRouter>
     <Suspense fallback={<LoadingState message="Cargando..." />}>
       <Routes>
-        {/* RootLayout: footer siempre visible en toda la app */}
         <Route element={<RootLayout />}>
 
-          {/* Rutas públicas: fondo rosado + logo + título (AuthLayout) */}
+          {/* Rutas públicas */}
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginRoute />} />
           </Route>
 
-          {/* Rutas privadas: sidebar + topbar (DashboardLayout) */}
+          {/* Rutas privadas */}
           <Route
             element={
               <PrivateRoute>
@@ -37,7 +42,12 @@ export const AppRoutes = () => (
               </PrivateRoute>
             }
           >
-            <Route index element={<Navigate to="/alertas" replace />} />
+            <Route index element={<HomeRedirect />} />
+
+            {/* Docente */}
+            <Route path="materias" element={<MateriasListPage />} />
+
+            {/* Admin / compartidas */}
             <Route path="alertas">
               <Route index element={<AlertasListPage />} />
               <Route path=":id" element={<AlertaDetallePage />} />

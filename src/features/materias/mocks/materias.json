@@ -1,0 +1,38 @@
+[
+  {
+    "id": "1",
+    "codigo": "1150801",
+    "nombre": "Sistemas Distribuidos",
+    "grupo": "A",
+    "programa": "Ingeniería de Sistemas",
+    "totalEstudiantes": 22,
+    "semestre": "2026-1"
+  },
+  {
+    "id": "2",
+    "codigo": "1150801",
+    "nombre": "Sistemas Distribuidos",
+    "grupo": "A",
+    "programa": "Ingeniería de Sistemas",
+    "totalEstudiantes": 22,
+    "semestre": "2026-1"
+  },
+  {
+    "id": "3",
+    "codigo": "1150801",
+    "nombre": "Sistemas Distribuidos",
+    "grupo": "A",
+    "programa": "Ingeniería de Sistemas",
+    "totalEstudiantes": 22,
+    "semestre": "2026-1"
+  },
+  {
+    "id": "4",
+    "codigo": "1150801",
+    "nombre": "Sistemas Distribuidos",
+    "grupo": "A",
+    "programa": "Ingeniería de Sistemas",
+    "totalEstudiantes": 22,
+    "semestre": "2026-1"
+  }
+]
