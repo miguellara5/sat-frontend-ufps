@@ -6,7 +6,7 @@ export type { Postulacion };
 
 export interface Notificacion {
   id: string;
-  tipo: 'nueva_postulacion' | 'postulacion_aprobada' | 'postulacion_rechazada';
+  tipo: 'nueva_postulacion' | 'postulacion_aprobada' | 'postulacion_rechazada' | 'postulacion_director';
   titulo: string;
   mensaje: string;
   timestamp: number;
@@ -30,6 +30,8 @@ interface PostulacionesState {
   aprobar: (postulacionId: string, observacion?: string) => void;
   /** Director rechaza; genera notificación para el docente. */
   rechazar: (postulacionId: string, observacion?: string) => void;
+  /** Director postula directamente; auto-aprobado, notifica al docente de la materia. Retorna el id. */
+  postularDirector: (data: PostulacionInput) => string;
 
   marcarNotifLeida: (id: string) => void;
   marcarTodasLeidas: (rol: 'DIRECTOR' | 'DOCENTE', paraUsuario?: string) => void;
@@ -88,6 +90,33 @@ export const usePostulacionesStore = create<PostulacionesState>()(
           ),
           notificaciones: [...s.notificaciones, notif],
         }));
+      },
+
+      postularDirector: (data: PostulacionInput) => {
+        const id = genId();
+        const postulacion: Postulacion = {
+          ...data,
+          id,
+          estado: 'APROBADA',
+          fechaPostulacion: Date.now(),
+          fechaResolucion: Date.now(),
+          observacion: 'Postulado directamente por el Director de Plan de Estudios.',
+        };
+
+        const notif: Notificacion = {
+          id: genId(),
+          tipo: 'postulacion_director',
+          titulo: '✅ El Director postuló un estudiante en tu materia',
+          mensaje: `El Director de Plan ha postulado a ${data.estudianteNombres} ${data.estudianteApellidos} en ${data.materiaNombre} · Grupo ${data.materiaGrupo} (${data.categoria}). La postulación queda aprobada.`,
+          timestamp: Date.now(),
+          leida: false,
+          postulacionId: id,
+          paraRol: 'DOCENTE',
+          paraUsuario: data.docenteUsername,
+        };
+
+        set((s) => ({ postulaciones: [...s.postulaciones, postulacion], notificaciones: [...s.notificaciones, notif] }));
+        return id;
       },
 
       rechazar: (postulacionId, observacion) => {

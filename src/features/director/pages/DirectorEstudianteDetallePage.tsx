@@ -1,7 +1,7 @@
 import { useParams, Link, Navigate } from 'react-router-dom';
 import {
   ChevronLeft, Mail, Phone, MapPin, IdCard,
-  CheckCircle2, XCircle, Clock, ClipboardList,
+  CheckCircle2, XCircle, Clock, ClipboardList, UserPlus, ShieldCheck,
 } from 'lucide-react';
 import { EstudianteCard } from '../../materias/components/EstudianteCard';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
@@ -40,6 +40,7 @@ export const DirectorEstudianteDetallePage = () => {
       <div className="flex gap-6 items-start">
         <div className="flex-1 min-w-0 space-y-5">
           <EstudianteCard estudiante={estudiante} />
+
 
           {/* Postulación si existe */}
           {postulacion && (
@@ -113,6 +114,45 @@ export const DirectorEstudianteDetallePage = () => {
               })}
             </div>
           </Section>
+        </div>
+
+        {/* Sidebar de acciones del Director */}
+        <div className="w-64 shrink-0 space-y-4">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+            <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+              <ShieldCheck size={16} className="text-red-500" /> Acciones
+            </h3>
+
+            {postulacion ? (
+              <div className="space-y-2">
+                <p className="text-xs text-gray-500">Estado de postulación</p>
+                <div className="flex items-center gap-2">
+                  {(() => {
+                    const Icon = ESTADO_ICON[postulacion.estado];
+                    return <Icon size={14} />;
+                  })()}
+                  <Badge color={ESTADO_COLOR[postulacion.estado]}>{postulacion.estado}</Badge>
+                </div>
+                <p className="text-xs text-gray-400 mt-1">{postulacion.categoria}</p>
+              </div>
+            ) : (
+              <Link
+                to={`/director/materias/${materiaId}/estudiante/${estudianteId}/postular`}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors"
+                style={{ backgroundColor: '#C0392B' }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.backgroundColor = '#a93226'; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.backgroundColor = '#C0392B'; }}
+              >
+                <UserPlus size={15} />
+                Postular Estudiante
+              </Link>
+            )}
+          </div>
+
+          <Link to={`/director/materias/${materiaId}`}
+            className="block w-full text-center px-4 py-2.5 rounded-xl text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 transition-colors">
+            Ver la materia
+          </Link>
         </div>
       </div>
     </div>

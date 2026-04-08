@@ -17,7 +17,8 @@ const DirectorMateriasListPage    = lazy(() => import('../features/director/page
 const DirectorMateriaDetallePage  = lazy(() => import('../features/director/pages/DirectorMateriaDetallePage'));
 const DirectorEstudianteDetallePage = lazy(() => import('../features/director/pages/DirectorEstudianteDetallePage'));
 const PostulacionesListPage       = lazy(() => import('../features/director/pages/PostulacionesListPage'));
-const PostulacionDetallePage      = lazy(() => import('../features/director/pages/PostulacionDetallePage'));
+const PostulacionDetallePage               = lazy(() => import('../features/director/pages/PostulacionDetallePage'));
+const DirectorPostularEstudiantePage       = lazy(() => import('../features/director/pages/DirectorPostularEstudiantePage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -66,7 +67,8 @@ export const AppRoutes = () => (
             <Route path="director/materias">
               <Route index element={<DirectorMateriasListPage />} />
               <Route path=":id" element={<DirectorMateriaDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId" element={<DirectorEstudianteDetallePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId"             element={<DirectorEstudianteDetallePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/postular"   element={<DirectorPostularEstudiantePage />} />
             </Route>
             <Route path="director/postulaciones">
               <Route index element={<PostulacionesListPage />} />

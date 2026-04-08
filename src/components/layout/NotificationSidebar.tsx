@@ -21,6 +21,7 @@ function timeAgo(timestamp: number): string {
 function tipoColor(tipo: Notificacion['tipo']): string {
   if (tipo === 'postulacion_aprobada')  return 'border-l-green-400';
   if (tipo === 'postulacion_rechazada') return 'border-l-red-400';
+  if (tipo === 'postulacion_director')  return 'border-l-green-400';
   return 'border-l-amber-400';
 }
 
