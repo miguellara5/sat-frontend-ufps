@@ -7,14 +7,17 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import { useAuthStore } from '../store/authStore';
 import { LoadingState } from '../components/feedback/LoadingState';
 
-const AlertasListPage     = lazy(() => import('../features/alerts/pages/AlertasListPage'));
-const AlertaDetallePage   = lazy(() => import('../features/alerts/pages/AlertaDetallePage'));
-const SeguimientoFormPage = lazy(() => import('../features/seguimiento/pages/SeguimientoFormPage'));
-const MateriasListPage         = lazy(() => import('../features/materias/pages/MateriasListPage'));
-const MateriaDetallePage       = lazy(() => import('../features/materias/pages/MateriaDetallePage'));
-const EstudianteDetallePage    = lazy(() => import('../features/materias/pages/EstudianteDetallePage'));
-const PostularEstudiantePage   = lazy(() => import('../features/materias/pages/PostularEstudiantePage'));
-const LoginPage           = lazy(() => import('../features/auth/pages/LoginPage'));
+const MateriasListPage            = lazy(() => import('../features/materias/pages/MateriasListPage'));
+const MateriaDetallePage          = lazy(() => import('../features/materias/pages/MateriaDetallePage'));
+const EstudianteDetallePage       = lazy(() => import('../features/materias/pages/EstudianteDetallePage'));
+const PostularEstudiantePage      = lazy(() => import('../features/materias/pages/PostularEstudiantePage'));
+const LoginPage                   = lazy(() => import('../features/auth/pages/LoginPage'));
+const PerfilPage                  = lazy(() => import('../features/perfil/pages/PerfilPage'));
+const DirectorMateriasListPage    = lazy(() => import('../features/director/pages/DirectorMateriasListPage'));
+const DirectorMateriaDetallePage  = lazy(() => import('../features/director/pages/DirectorMateriaDetallePage'));
+const DirectorEstudianteDetallePage = lazy(() => import('../features/director/pages/DirectorEstudianteDetallePage'));
+const PostulacionesListPage       = lazy(() => import('../features/director/pages/PostulacionesListPage'));
+const PostulacionDetallePage      = lazy(() => import('../features/director/pages/PostulacionDetallePage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -23,7 +26,9 @@ const LoginRoute = () => {
 
 const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
-  return <Navigate to={rol === 'DOCENTE' ? '/materias' : '/alertas'} replace />;
+  if (rol === 'DOCENTE')  return <Navigate to="/materias"          replace />;
+  if (rol === 'DIRECTOR') return <Navigate to="/director/materias" replace />;
+  return <Navigate to="/perfil" replace />;
 };
 
 export const AppRoutes = () => (
@@ -55,12 +60,18 @@ export const AppRoutes = () => (
               <Route path=":materiaId/estudiante/:estudianteId/postular"   element={<PostularEstudiantePage />} />
             </Route>
 
-            {/* Admin / compartidas */}
-            <Route path="alertas">
-              <Route index element={<AlertasListPage />} />
-              <Route path=":id" element={<AlertaDetallePage />} />
+            <Route path="perfil" element={<PerfilPage />} />
+
+            {/* Director de Plan de Estudios */}
+            <Route path="director/materias">
+              <Route index element={<DirectorMateriasListPage />} />
+              <Route path=":id" element={<DirectorMateriaDetallePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId" element={<DirectorEstudianteDetallePage />} />
             </Route>
-            <Route path="seguimiento/nuevo" element={<SeguimientoFormPage />} />
+            <Route path="director/postulaciones">
+              <Route index element={<PostulacionesListPage />} />
+              <Route path=":id" element={<PostulacionDetallePage />} />
+            </Route>
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

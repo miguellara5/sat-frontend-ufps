@@ -7,6 +7,29 @@ export interface Materia {
   totalEstudiantes: number;
   semestre: string;
   docenteId: string;
+  docenteNombre?: string;
+}
+
+export type EstadoPostulacion = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+
+export interface Postulacion {
+  id: string;
+  estudianteId: string;
+  estudianteNombres: string;
+  estudianteApellidos: string;
+  estudianteCodigo: string;
+  materiaId: string;
+  materiaNombre: string;
+  materiaGrupo: string;
+  docenteUsername: string;
+  docenteNombre: string;
+  carrera: string;
+  categoria: CategoriaRiesgo;
+  justificacion: string;
+  estado: EstadoPostulacion;
+  fechaPostulacion: number;
+  fechaResolucion?: number;
+  observacion?: string;
 }
 
 export type NivelRiesgo = 'Crítico' | 'Moderado' | 'Leve' | 'AC012' | null;

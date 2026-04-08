@@ -40,7 +40,7 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
     try {
       await authService.loginEstudiante(data.codigo, data.documento, data.password);
       toast.success('¡Bienvenido al sistema SAT!');
-      navigate('/alertas');
+      navigate('/perfil');
     } catch {
       setAlertType('credentials');
     } finally {

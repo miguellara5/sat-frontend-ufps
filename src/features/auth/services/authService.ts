@@ -16,6 +16,10 @@ export const SEED_CREDENTIALS = {
     correo: 'docente@ufps.edu.co',
     password: 'Admin123!',
   },
+  director: {
+    correo: 'director@ufps.edu.co',
+    password: 'Admin123!',
+  },
   administrativo: {
     correo: 'admin@ufps.edu.co',
     password: 'Admin123!',
@@ -43,12 +47,9 @@ function buildCodigoDocumentoBody(codigo: string, documento: string, password: s
 /** Rol por defecto si el backend no devuelve `user` (según correo de prueba). */
 function defaultUserForCorreo(correo: string): User {
   const c = correo.trim().toLowerCase();
-  const isAdmin = c === SEED_CREDENTIALS.administrativo.correo.toLowerCase();
-  return {
-    username: correo.trim(),
-    rol: isAdmin ? 'ADMIN' : 'DOCENTE',
-    nombre: isAdmin ? 'Administrativo' : 'Docente',
-  };
+  if (c === SEED_CREDENTIALS.administrativo.correo.toLowerCase()) return { username: correo.trim(), rol: 'ADMIN',     nombre: 'Administrativo' };
+  if (c === SEED_CREDENTIALS.director.correo.toLowerCase())       return { username: correo.trim(), rol: 'DIRECTOR',  nombre: 'Director' };
+  return { username: correo.trim(), rol: 'DOCENTE', nombre: 'Docente' };
 }
 
 export const authService = {
@@ -119,25 +120,23 @@ export const authService = {
 
       const sDoc = SEED_CREDENTIALS.docente;
       if (c.toLowerCase() === sDoc.correo.toLowerCase() && pw === sDoc.password) {
-        const mockUser: User = {
-          id: 'seed-docente',
-          nombre: 'Docente Prueba',
-          username: c,
-          rol: 'DOCENTE',
-        };
+        const mockUser: User = { id: 'seed-docente', nombre: 'Docente Prueba', username: c, rol: 'DOCENTE' };
         const accessToken = mockAccessToken('docente');
+        useAuthStore.getState().login(accessToken, mockUser);
+        return { accessToken, user: mockUser };
+      }
+
+      const sDir = SEED_CREDENTIALS.director;
+      if (c.toLowerCase() === sDir.correo.toLowerCase() && pw === sDir.password) {
+        const mockUser: User = { id: 'seed-director', nombre: 'Director Plan de Estudios', username: c, rol: 'DIRECTOR' };
+        const accessToken = mockAccessToken('director');
         useAuthStore.getState().login(accessToken, mockUser);
         return { accessToken, user: mockUser };
       }
 
       const sAdm = SEED_CREDENTIALS.administrativo;
       if (c.toLowerCase() === sAdm.correo.toLowerCase() && pw === sAdm.password) {
-        const mockUser: User = {
-          id: 'seed-admin',
-          nombre: 'Administrador SAT',
-          username: c,
-          rol: 'ADMIN',
-        };
+        const mockUser: User = { id: 'seed-admin', nombre: 'Administrador SAT', username: c, rol: 'ADMIN' };
         const accessToken = mockAccessToken('admin');
         useAuthStore.getState().login(accessToken, mockUser);
         return { accessToken, user: mockUser };

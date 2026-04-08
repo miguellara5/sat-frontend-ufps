@@ -36,7 +36,9 @@ export const PersonalLoginForm = ({ onBack }: PersonalLoginFormProps) => {
       const response = await authService.loginPersonal(data.correo, data.password);
       toast.success('¡Bienvenido al sistema SAT!');
       const rol = response?.user?.rol ?? '';
-      navigate(rol === 'DOCENTE' ? '/materias' : '/alertas');
+      if (rol === 'DOCENTE')       navigate('/materias');
+      else if (rol === 'DIRECTOR') navigate('/director/materias');
+      else                         navigate('/perfil');
     } catch {
       setHasError(true);
     } finally {

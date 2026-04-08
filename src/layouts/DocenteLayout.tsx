@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { AppTopNav } from '../components/layout/AppTopNav';
 import { NotificationSidebar } from '../components/layout/NotificationSidebar';
-
-const UNREAD_COUNT = 2;
+import { useUnreadCount } from '../store/postulacionesStore';
 
 export const DocenteLayout = () => {
   const refreshActivity = useAuthStore((state) => state.refreshActivity);
+  const username        = useAuthStore((s) => s.user?.username);
   const [notifOpen, setNotifOpen] = useState(false);
+  const unreadCount = useUnreadCount('DOCENTE', username);
 
   useEffect(() => {
     const events = ['click', 'keydown', 'mousemove'] as const;
@@ -17,10 +18,10 @@ export const DocenteLayout = () => {
   }, [refreshActivity]);
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#FDF0EF' }}>
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#fff7f7' }}>
       <AppTopNav
         onOpenNotif={() => setNotifOpen(true)}
-        unreadCount={UNREAD_COUNT}
+        unreadCount={unreadCount}
       />
 
       <main className="flex-1 px-8 py-8">

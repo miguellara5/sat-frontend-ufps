@@ -7,7 +7,8 @@
     "programa": "Ingeniería de Sistemas",
     "totalEstudiantes": 30,
     "semestre": "2026-I",
-    "docenteId": "10000001"
+    "docenteId": "10000001",
+    "docenteNombre": "Docente Prueba"
   },
   {
     "id": "2",
@@ -17,7 +18,8 @@
     "programa": "Ingeniería de Sistemas",
     "totalEstudiantes": 27,
     "semestre": "2026-I",
-    "docenteId": "10000001"
+    "docenteId": "10000001",
+    "docenteNombre": "Docente Prueba"
   },
   {
     "id": "3",
@@ -27,7 +29,8 @@
     "programa": "Ingeniería de Sistemas",
     "totalEstudiantes": 32,
     "semestre": "2026-I",
-    "docenteId": "10000001"
+    "docenteId": "10000001",
+    "docenteNombre": "Docente Prueba"
   },
   {
     "id": "4",
@@ -37,6 +40,7 @@
     "programa": "Ingeniería de Sistemas",
     "totalEstudiantes": 28,
     "semestre": "2026-I",
-    "docenteId": "10000001"
+    "docenteId": "10000001",
+    "docenteNombre": "Docente Prueba"
   }
 ]
