@@ -178,12 +178,34 @@ jobs:
               "$ECR_REGISTRY/sat/frontend:latest"
 
             # Verificar que levantó
-            sleep 10
+            sleep 5
             if curl -sf --max-time 10 "http://localhost:3000" > /dev/null 2>&1; then
               echo "✅ Frontend UP en puerto 3000"
             else
               echo "⚠️  Frontend no responde aún (puede estar iniciando)"
             fi
+
+            # Configurar nginx del host como proxy 80 → contenedor 3000
+            echo ">> Configurando nginx..."
+            sudo tee /etc/nginx/sites-available/sat-frontend > /dev/null <<'NGINX'
+            server {
+                listen 80;
+                server_name _;
+
+                location / {
+                    proxy_pass http://localhost:3000;
+                    proxy_http_version 1.1;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                }
+            }
+            NGINX
+            sudo ln -sf /etc/nginx/sites-available/sat-frontend \
+                        /etc/nginx/sites-enabled/sat-frontend
+            sudo rm -f /etc/nginx/sites-enabled/default
+            sudo nginx -t && sudo systemctl reload nginx
+            echo "✅ Nginx configurado: puerto 80 → contenedor 3000"
 
             echo "=========================================="
             echo "✅ Deploy frontend completado - $(date)"
