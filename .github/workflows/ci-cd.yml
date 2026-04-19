@@ -163,9 +163,17 @@ jobs:
             NETWORK="sat-net"
             echo ">> Usando red Docker: $NETWORK"
 
-            # Detener y eliminar contenedor anterior si existe
+            # Detener y eliminar el contenedor sat-frontend si existe
             docker stop sat-frontend 2>/dev/null || true
             docker rm   sat-frontend 2>/dev/null || true
+
+            # Liberar puerto 80 si hay algún otro contenedor ocupándolo
+            CONTAINERS_ON_80=$(docker ps -q --filter "publish=80")
+            if [ -n "$CONTAINERS_ON_80" ]; then
+              echo ">> Liberando puerto 80 (contenedores: $CONTAINERS_ON_80)..."
+              echo "$CONTAINERS_ON_80" | xargs docker stop
+              echo "$CONTAINERS_ON_80" | xargs docker rm 2>/dev/null || true
+            fi
 
             # Arrancar el nuevo contenedor
             echo ">> Iniciando frontend..."
