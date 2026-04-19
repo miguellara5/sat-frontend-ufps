@@ -167,28 +167,20 @@ jobs:
             docker stop sat-frontend 2>/dev/null || true
             docker rm   sat-frontend 2>/dev/null || true
 
-            # Liberar puerto 80 si hay algún otro contenedor ocupándolo
-            CONTAINERS_ON_80=$(docker ps -q --filter "publish=80")
-            if [ -n "$CONTAINERS_ON_80" ]; then
-              echo ">> Liberando puerto 80 (contenedores: $CONTAINERS_ON_80)..."
-              echo "$CONTAINERS_ON_80" | xargs docker stop
-              echo "$CONTAINERS_ON_80" | xargs docker rm 2>/dev/null || true
-            fi
-
             # Arrancar el nuevo contenedor
             echo ">> Iniciando frontend..."
             docker run -d \
               --name sat-frontend \
               --restart unless-stopped \
-              -p 80:80 \
+              -p 3000:80 \
               -e GATEWAY_HOST=gateway-service \
               --network "$NETWORK" \
               "$ECR_REGISTRY/sat/frontend:latest"
 
             # Verificar que levantó
             sleep 10
-            if curl -sf --max-time 10 "http://localhost:80" > /dev/null 2>&1; then
-              echo "✅ Frontend UP en puerto 80"
+            if curl -sf --max-time 10 "http://localhost:3000" > /dev/null 2>&1; then
+              echo "✅ Frontend UP en puerto 3000"
             else
               echo "⚠️  Frontend no responde aún (puede estar iniciando)"
             fi
