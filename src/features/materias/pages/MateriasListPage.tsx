@@ -25,7 +25,7 @@ export const MateriasListPage = () => {
     const fetchCursos = async () => {
       try {
         setLoading(true);
-        const perfilRes = await docenteService.getPerfilByEmail(user.sub);
+        const perfilRes = await docenteService.getPerfilByEmail(user.sub!);
         const cursosRes = await docenteService.getCursos(perfilRes.data.codigo);
         setCursos(cursosRes.data);
       } catch {

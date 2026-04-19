@@ -15,7 +15,7 @@ export default function MisCursosPage() {
     const fetchAll = async () => {
       try {
         setLoading(true);
-        const perfilRes = await estudiantePropioService.getPerfilByEmail(user.sub);
+        const perfilRes = await estudiantePropioService.getPerfilByEmail(user.sub!);
         setPerfil(perfilRes.data);
         const cursosRes = await estudiantePropioService.getCursos(perfilRes.data.codigo);
         setCursos(cursosRes.data);

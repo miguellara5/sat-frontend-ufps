@@ -35,7 +35,7 @@ export const PrivateRoute = ({ children, allowedRoles }: PrivateRouteProps) => {
 
   // Verificar roles si se especifican
   if (allowedRoles && allowedRoles.length > 0) {
-    const hasAccess = allowedRoles.some((role) => user.roles.includes(role));
+    const hasAccess = allowedRoles.some((role) => user.roles?.includes(role));
     if (!hasAccess) {
       return <Navigate to="/dashboard" replace />;
     }

@@ -1,4 +1,4 @@
-import { apiClient } from '../../../lib/axios';
+import { apiClient, authApi } from '../../../lib/axios';
 import { useAuthStore } from '../../../store/authStore';
 import type { User, UserRole } from '../../../store/authStore';
 
@@ -15,35 +15,59 @@ function parseJwt(token: string): { sub: string; roles: UserRole[]; exp: number 
   }
 }
 
+function extractAccessToken(data: Record<string, unknown>): string | undefined {
+  const v = data.accessToken ?? data.access_token;
+  return typeof v === 'string' && v.length > 0 ? v : undefined;
+}
+
 export const authService = {
+  /** Login para administradores/personal SAT (correo + contraseña). */
   login: async (username: string, password: string) => {
-    try {
-      const response = await apiClient.post('/api/v1/auth/login', { username, password });
-      const { accessToken, refreshToken } = response.data;
+    const response = await apiClient.post('/api/v1/auth/login', { username, password });
+    const { accessToken, refreshToken } = response.data;
+    const payload = parseJwt(accessToken);
+    const user: User = payload
+      ? { sub: payload.sub, roles: payload.roles, exp: payload.exp, username, rol: payload.roles[0] }
+      : { sub: username, roles: [], username };
+    useAuthStore.getState().login(accessToken, refreshToken ?? '', user);
+    return response.data;
+  },
 
-      const payload = parseJwt(accessToken);
-      const user: User = payload
-        ? { sub: payload.sub, roles: payload.roles, exp: payload.exp }
-        : { sub: username, roles: [] };
+  /** Login para estudiantes (código + documento + contraseña). */
+  loginEstudiante: async (codigo: string, documento: string, password: string) => {
+    const response = await authApi.post('/auth/login', { codigo: codigo.trim(), documento: documento.trim(), password });
+    const raw = response.data as Record<string, unknown>;
+    const accessToken = extractAccessToken(raw);
+    if (!accessToken) throw new Error('Login sin accessToken');
+    const user = (raw.user as User | undefined) ?? {
+      username: codigo.trim(),
+      rol: 'ESTUDIANTE',
+      roles: ['ESTUDIANTE' as UserRole],
+      sub: codigo.trim(),
+    };
+    useAuthStore.getState().login(accessToken, '', user);
+    return response.data;
+  },
 
-      useAuthStore.getState().login(accessToken, refreshToken ?? '', user);
-      return response.data;
-    } catch (error) {
-      // Fallback local para desarrollo sin backend
-      const mock = MOCK_USERS.find(
-        (m) => m.username.toLowerCase() === username.trim().toLowerCase() && m.password === password
-      );
-      if (mock) {
-        const token = mockAccessToken(mock.user.sub);
-        useAuthStore.getState().login(token, '', mock.user);
-        return { accessToken: token };
-      }
-      throw error;
-    }
+  /** Login para docentes / personal administrativo (correo + contraseña). */
+  loginPersonal: async (correo: string, password: string) => {
+    const response = await authApi.post('/auth/login', { username: correo.trim(), password });
+    const raw = response.data as Record<string, unknown>;
+    const accessToken = extractAccessToken(raw);
+    if (!accessToken) throw new Error('Login sin accessToken');
+    const user = (raw.user as User | undefined) ?? {
+      username: correo.trim(),
+      rol: 'DOCENTE',
+      roles: ['DOCENTE' as UserRole],
+      sub: correo.trim(),
+    };
+    useAuthStore.getState().login(accessToken, '', user);
+    return response.data;
   },
 
   logout: () => {
     useAuthStore.getState().logout();
   },
 };
+
 

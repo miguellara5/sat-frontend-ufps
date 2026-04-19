@@ -33,7 +33,7 @@ export default function MisAlertasPage() {
     const fetchAll = async () => {
       try {
         setLoading(true);
-        const perfilRes = await estudiantePropioService.getPerfilByEmail(user.sub);
+        const perfilRes = await estudiantePropioService.getPerfilByEmail(user.sub!);
         const est = perfilRes.data;
         setPerfil(est);
 

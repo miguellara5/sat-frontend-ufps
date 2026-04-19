@@ -101,7 +101,7 @@ export const MainLayout = () => {
 
   const visibleNav = NAV_ITEMS.filter((item) => {
     if (!item.roles) return true;
-    return item.roles.some((r) => user?.roles.includes(r));
+    return item.roles.some((r) => user?.roles?.includes(r));
   });
 
   return (
@@ -151,7 +151,7 @@ export const MainLayout = () => {
             <div className="min-w-0">
               <p className="font-body text-sm font-semibold text-on-surface truncate">{user?.sub}</p>
               <p className="font-body text-xs text-on-surface-variant truncate">
-                {user?.roles.join(', ')}
+                {user?.roles?.join(', ')}
               </p>
             </div>
           </div>

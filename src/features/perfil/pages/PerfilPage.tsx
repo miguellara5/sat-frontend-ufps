@@ -134,7 +134,7 @@ export const PerfilPage = () => {
     );
   }
 
-  const initials = (user.nombre ?? user.username)
+  const initials = (user.nombre ?? user.username ?? user.sub ?? '')
     .split(' ')
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
@@ -226,9 +226,9 @@ export const PerfilPage = () => {
               <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-1">Rol</p>
               <div className="flex items-center gap-2">
                 <Shield size={14} className="text-gray-400 shrink-0" />
-                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${rolColor(user.rol)}`}>
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${rolColor(user.rol ?? '')}`}>
                   <BadgeCheck size={12} />
-                  {rolLabel(user.rol)}
+                  {rolLabel(user.rol ?? '')}
                 </span>
               </div>
             </div>

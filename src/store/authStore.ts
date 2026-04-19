@@ -9,15 +9,23 @@ export type UserRole =
   | 'TUTOR'
   | 'COORDINADOR'
   | 'DOCENTE'
+  | 'DIRECTOR'
   | 'ESTUDIANTE';
 
 export interface User {
-  sub: string;
-  roles: UserRole[];
+  // Campos del JWT (rama SAT-alerts)
+  sub?: string;
+  roles?: UserRole[];
   exp?: number;
+  // Campos del perfil de usuario (rama main)
+  id?: number | string;
+  nombre?: string;
+  username?: string;
+  rol?: string;
+  email?: string;
 }
 
-interface AuthState {
+export interface AuthState {
   token: string | null;
   refreshToken: string | null;
   user: User | null;
@@ -26,6 +34,7 @@ interface AuthState {
   logout: () => void;
   refreshActivity: () => void;
   hasRole: (role: UserRole) => boolean;
+  updateUser: (patch: Partial<User>) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -55,8 +64,12 @@ export const useAuthStore = create<AuthState>()(
         ),
       hasRole: (role: UserRole) => {
         const { user } = get();
-        return user?.roles.includes(role) ?? false;
+        return (user?.roles?.includes(role) ?? user?.rol === role) ?? false;
       },
+      updateUser: (patch) =>
+        set((state) =>
+          state.user ? { user: { ...state.user, ...patch } } : state
+        ),
     }),
     { name: 'sat-auth' }
   )
