@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../../lib/axios';
+import { useAuthStore } from '../../../store/authStore';
 
 const TIPOS_SEGUIMIENTO = [
   'ACADEMICO',
@@ -19,6 +20,7 @@ interface FormData {
 
 export default function FollowupFormPage() {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
   const [form, setForm] = useState<FormData>({ codigoEstudiante: '', tipo: '', descripcion: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -37,7 +39,12 @@ export default function FollowupFormPage() {
     }
     setLoading(true);
     try {
-      await apiClient.post('/api/binnacle', form);
+      const role = user?.roles?.[0] ?? 'ADMIN';
+      await apiClient.post('/api/v1/binnacle', {
+        student: form.codigoEstudiante.trim(),
+        text: `[${form.tipo}] ${form.descripcion.trim()}`,
+        role,
+      });
       setSuccess(true);
     } catch {
       setError('No se pudo guardar la entrada. Verifica los datos e intenta de nuevo.');
@@ -76,7 +83,6 @@ export default function FollowupFormPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {/* Header */}
       <div>
         <button
           onClick={() => navigate('/seguimiento')}
@@ -89,9 +95,7 @@ export default function FollowupFormPage() {
         <p className="font-body text-on-surface-variant mt-1">Registra una intervención o actividad de seguimiento con el estudiante</p>
       </div>
 
-      {/* Form */}
       <form onSubmit={handleSubmit} className="bg-surface-container-lowest rounded-2xl shadow-card p-6 space-y-5">
-        {/* Código estudiante */}
         <div>
           <label htmlFor="codigoEstudiante" className="block font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
             Código del estudiante *
@@ -107,7 +111,6 @@ export default function FollowupFormPage() {
           />
         </div>
 
-        {/* Tipo */}
         <div>
           <label htmlFor="tipo" className="block font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
             Tipo de seguimiento *
@@ -126,7 +129,6 @@ export default function FollowupFormPage() {
           </select>
         </div>
 
-        {/* Descripción */}
         <div>
           <label htmlFor="descripcion" className="block font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wide mb-2">
             Descripción *
@@ -145,7 +147,6 @@ export default function FollowupFormPage() {
           </p>
         </div>
 
-        {/* Error */}
         {error && (
           <div className="flex items-center gap-2 px-4 py-3 bg-error-container rounded-xl text-on-error-container">
             <span className="material-symbols-outlined text-base">error</span>
@@ -153,7 +154,6 @@ export default function FollowupFormPage() {
           </div>
         )}
 
-        {/* Actions */}
         <div className="flex gap-3 pt-2">
           <button
             type="button"

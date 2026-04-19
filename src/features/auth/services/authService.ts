@@ -17,16 +17,29 @@ function parseJwt(token: string): { sub: string; roles: UserRole[]; exp: number 
 
 export const authService = {
   login: async (username: string, password: string) => {
-    const response = await apiClient.post('/api/auth/login', { username, password });
-    const { accessToken, refreshToken } = response.data;
+    try {
+      const response = await apiClient.post('/api/v1/auth/login', { username, password });
+      const { accessToken, refreshToken } = response.data;
 
-    const payload = parseJwt(accessToken);
-    const user: User = payload
-      ? { sub: payload.sub, roles: payload.roles, exp: payload.exp }
-      : { sub: username, roles: [] };
+      const payload = parseJwt(accessToken);
+      const user: User = payload
+        ? { sub: payload.sub, roles: payload.roles, exp: payload.exp }
+        : { sub: username, roles: [] };
 
-    useAuthStore.getState().login(accessToken, refreshToken ?? '', user);
-    return response.data;
+      useAuthStore.getState().login(accessToken, refreshToken ?? '', user);
+      return response.data;
+    } catch (error) {
+      // Fallback local para desarrollo sin backend
+      const mock = MOCK_USERS.find(
+        (m) => m.username.toLowerCase() === username.trim().toLowerCase() && m.password === password
+      );
+      if (mock) {
+        const token = mockAccessToken(mock.user.sub);
+        useAuthStore.getState().login(token, '', mock.user);
+        return { accessToken: token };
+      }
+      throw error;
+    }
   },
 
   logout: () => {

@@ -4,12 +4,17 @@ import { apiClient } from '../../../lib/axios';
 
 interface EntradaBitacora {
   id: string;
-  codigoEstudiante: string;
-  nombreEstudiante?: string;
-  tipo: string;
-  descripcion: string;
-  fecha: string;
-  autor?: string;
+  student: string;
+  text: string;
+  role: string;
+  createdAt?: string;
+  fecha?: string;
+}
+
+function parseTipo(text: string): { tipo: string; descripcion: string } {
+  const match = text.match(/^\[([^\]]+)\]\s*(.*)/s);
+  if (match) return { tipo: match[1], descripcion: match[2] };
+  return { tipo: '', descripcion: text };
 }
 
 export default function FollowupListPage() {
@@ -26,7 +31,7 @@ export default function FollowupListPage() {
     setError('');
     setCodigoActivo(codigoBusqueda.trim());
     apiClient
-      .get<EntradaBitacora[]>(`/api/binnacle/${codigoBusqueda.trim()}`)
+      .get<EntradaBitacora[]>(`/api/v1/binnacle/${codigoBusqueda.trim()}`)
       .then((r) => setEntradas(r.data))
       .catch(() => setError('No se pudieron cargar las entradas de seguimiento.'))
       .finally(() => setLoading(false));
@@ -36,14 +41,15 @@ export default function FollowupListPage() {
     if (e.key === 'Enter') buscar();
   };
 
-  const formatFecha = (iso: string) =>
-    new Date(iso).toLocaleDateString('es-CO', {
+  const formatFecha = (iso?: string) => {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleDateString('es-CO', {
       year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
     });
+  };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-start justify-between">
         <div>
           <h1 className="font-headline font-extrabold text-3xl text-on-surface">Bitácora de Seguimiento</h1>
@@ -58,7 +64,6 @@ export default function FollowupListPage() {
         </button>
       </div>
 
-      {/* Search */}
       <div className="flex gap-3">
         <div className="relative flex-1">
           <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant select-none">
@@ -81,7 +86,6 @@ export default function FollowupListPage() {
         </button>
       </div>
 
-      {/* Empty state */}
       {!codigoActivo && (
         <div className="flex flex-col items-center gap-3 py-16 text-on-surface-variant">
           <span className="material-symbols-outlined text-5xl">manage_search</span>
@@ -115,27 +119,33 @@ export default function FollowupListPage() {
             {entradas.length} entrada{entradas.length !== 1 ? 's' : ''} para{' '}
             <span className="font-semibold text-on-surface">{codigoActivo}</span>
           </p>
-          {entradas.map((entrada) => (
-            <div key={entrada.id} className="bg-surface-container-lowest rounded-xl shadow-card p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="material-symbols-outlined text-base text-primary">edit_note</span>
-                    <span className="font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wide">{entrada.tipo}</span>
+          {entradas.map((entrada) => {
+            const { tipo, descripcion } = parseTipo(entrada.text);
+            const fechaDisplay = formatFecha(entrada.createdAt ?? entrada.fecha);
+            return (
+              <div key={entrada.id} className="bg-surface-container-lowest rounded-xl shadow-card p-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="material-symbols-outlined text-base text-primary">edit_note</span>
+                      {tipo && (
+                        <span className="font-label text-xs font-semibold text-on-surface-variant uppercase tracking-wide">
+                          {tipo.replace('_', ' ')}
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 bg-surface-container rounded-full font-label text-xs text-on-surface-variant">
+                        {entrada.role}
+                      </span>
+                    </div>
+                    <p className="font-body text-sm text-on-surface leading-relaxed">{descripcion || entrada.text}</p>
                   </div>
-                  <p className="font-body text-sm text-on-surface leading-relaxed">{entrada.descripcion}</p>
-                  {entrada.autor && (
-                    <p className="font-body text-xs text-on-surface-variant mt-2">
-                      Por: <span className="font-medium">{entrada.autor}</span>
-                    </p>
-                  )}
+                  <span className="flex-shrink-0 font-body text-xs text-on-surface-variant whitespace-nowrap">
+                    {fechaDisplay}
+                  </span>
                 </div>
-                <span className="flex-shrink-0 font-body text-xs text-on-surface-variant whitespace-nowrap">
-                  {formatFecha(entrada.fecha)}
-                </span>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

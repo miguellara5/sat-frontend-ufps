@@ -3,22 +3,86 @@ import { useAuthStore } from '../store/authStore';
 import { useEffect } from 'react';
 import type { UserRole } from '../store/authStore';
 
-const NAV_ITEMS: { to: string; icon: string; label: string; roles?: UserRole[] }[] = [
-  { to: '/dashboard',   icon: 'dashboard',    label: 'Dashboard' },
-  { to: '/estudiantes', icon: 'school',        label: 'Estudiantes' },
+interface NavItem {
+  to: string;
+  icon: string;
+  label: string;
+  roles?: UserRole[];
+}
+
+const NAV_ITEMS: NavItem[] = [
+  // Todos los roles con sesión activa
+  { to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
+
+  // Bienestar + Admin + Docente (ver estudiantes)
+  {
+    to: '/estudiantes',
+    icon: 'school',
+    label: 'Estudiantes',
+    roles: ['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR', 'DOCENTE'],
+  },
+
+  // Alertas globales AC012 – Bienestar + Admin
+  {
+    to: '/alertas',
+    icon: 'warning',
+    label: 'Alertas AC012',
+    roles: ['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR'],
+  },
+
+  // Bitácora de seguimiento – Bienestar + Docente
   {
     to: '/seguimiento',
     icon: 'history_edu',
     label: 'Seguimiento',
-    roles: ['ADMIN', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR'],
+    roles: ['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR', 'DOCENTE'],
   },
+
+  // Docente: sus materias
+  {
+    to: '/materias',
+    icon: 'menu_book',
+    label: 'Mis Materias',
+    roles: ['DOCENTE'],
+  },
+
+  // Director / Coordinador
+  {
+    to: '/director/materias',
+    icon: 'menu_book',
+    label: 'Plan de Estudios',
+    roles: ['ADMIN', 'VICERRECTOR', 'COORDINADOR'],
+  },
+  {
+    to: '/director/postulaciones',
+    icon: 'assignment',
+    label: 'Postulaciones',
+    roles: ['ADMIN', 'VICERRECTOR', 'COORDINADOR'],
+  },
+
+  // Estudiante
+  {
+    to: '/mis-alertas',
+    icon: 'notification_important',
+    label: 'Mis Alertas',
+    roles: ['ESTUDIANTE'],
+  },
+  {
+    to: '/mis-cursos',
+    icon: 'school',
+    label: 'Mis Cursos',
+    roles: ['ESTUDIANTE'],
+  },
+
+  // Perfil – todos
+  { to: '/perfil', icon: 'manage_accounts', label: 'Mi Perfil' },
 ];
 
 export const MainLayout = () => {
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
+  const user            = useAuthStore((state) => state.user);
+  const logout          = useAuthStore((state) => state.logout);
   const refreshActivity = useAuthStore((state) => state.refreshActivity);
-  const navigate = useNavigate();
+  const navigate        = useNavigate();
 
   useEffect(() => {
     const handleActivity = () => refreshActivity();
@@ -59,7 +123,7 @@ export const MainLayout = () => {
         </div>
 
         {/* Navegación */}
-        <nav className="flex-1 px-4 py-6 space-y-1">
+        <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
           {visibleNav.map((item) => (
             <NavLink
               key={item.to}
@@ -112,4 +176,3 @@ export const MainLayout = () => {
 };
 
 export default MainLayout;
-

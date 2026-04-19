@@ -35,7 +35,7 @@ export default function StudentsListPage() {
 
   useEffect(() => {
     apiClient
-      .get<Estudiante[]>('/api/estudiantes')
+      .get<Estudiante[]>('/api/v1/students')
       .then((r) => setEstudiantes(r.data))
       .catch(() => setError('No se pudieron cargar los estudiantes.'))
       .finally(() => setLoading(false));

@@ -4,15 +4,45 @@ import PrivateRoute from './PrivateRoute';
 import MainLayout from '../layouts/MainLayout';
 import { useAuthStore } from '../store/authStore';
 
+// Auth
 const LoginAdminPage      = lazy(() => import('../features/auth/pages/LoginAdminPage'));
 const LoginEstudiantePage = lazy(() => import('../features/auth/pages/LoginEstudiantePage'));
-const DashboardPage       = lazy(() => import('../features/dashboard/pages/DashboardPage'));
-const StudentsListPage    = lazy(() => import('../features/students/pages/StudentsListPage'));
-const StudentProfilePage  = lazy(() => import('../features/students/pages/StudentProfilePage'));
-const FollowupListPage    = lazy(() => import('../features/seguimiento/pages/FollowupListPage'));
-const FollowupFormPage    = lazy(() => import('../features/seguimiento/pages/FollowupFormPage'));
-const AlertasListPage     = lazy(() => import('../features/alerts/pages/AlertasListPage'));
-const AlertaDetallePage   = lazy(() => import('../features/alerts/pages/AlertaDetallePage'));
+
+// Dashboard
+const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage'));
+
+// Estudiantes (admin/bienestar)
+const StudentsListPage   = lazy(() => import('../features/students/pages/StudentsListPage'));
+const StudentProfilePage = lazy(() => import('../features/students/pages/StudentProfilePage'));
+
+// Seguimiento / Bitácora
+const FollowupListPage = lazy(() => import('../features/seguimiento/pages/FollowupListPage'));
+const FollowupFormPage = lazy(() => import('../features/seguimiento/pages/FollowupFormPage'));
+
+// Alertas
+const AlertasListPage   = lazy(() => import('../features/alerts/pages/AlertasListPage'));
+const AlertaDetallePage = lazy(() => import('../features/alerts/pages/AlertaDetallePage'));
+
+// Perfil
+const PerfilPage = lazy(() => import('../features/perfil/pages/PerfilPage'));
+
+// ── DOCENTE: Materias ──────────────────────────────────────────────────────────
+const MateriasListPage       = lazy(() => import('../features/materias/pages/MateriasListPage'));
+const MateriaDetallePage     = lazy(() => import('../features/materias/pages/MateriaDetallePage'));
+const EstudianteDetallePage  = lazy(() => import('../features/materias/pages/EstudianteDetallePage'));
+const PostularEstudiantePage = lazy(() => import('../features/materias/pages/PostularEstudiantePage'));
+
+// ── DIRECTOR / COORDINADOR ────────────────────────────────────────────────────
+const DirectorMateriasListPage      = lazy(() => import('../features/director/pages/DirectorMateriasListPage'));
+const DirectorMateriaDetallePage    = lazy(() => import('../features/director/pages/DirectorMateriaDetallePage'));
+const DirectorEstudianteDetallePage = lazy(() => import('../features/director/pages/DirectorEstudianteDetallePage'));
+const DirectorPostularEstudiantePage = lazy(() => import('../features/director/pages/DirectorPostularEstudiantePage'));
+const PostulacionesListPage         = lazy(() => import('../features/director/pages/PostulacionesListPage'));
+const PostulacionDetallePage        = lazy(() => import('../features/director/pages/PostulacionDetallePage'));
+
+// ── ESTUDIANTE ────────────────────────────────────────────────────────────────
+const MisAlertasPage = lazy(() => import('../features/estudiante/pages/MisAlertasPage'));
+const MisCursosPage  = lazy(() => import('../features/estudiante/pages/MisCursosPage'));
 
 const Loading = () => (
   <div className="flex items-center justify-center h-screen font-body text-on-surface-variant">
@@ -25,49 +55,130 @@ const RedirectIfAuthenticated = ({ children }: { children: React.ReactNode }) =>
   return token ? <Navigate to="/dashboard" replace /> : <>{children}</>;
 };
 
+const DIRECTOR_ROLES = ['ADMIN', 'VICERRECTOR', 'COORDINADOR'] as const;
+const BIENESTAR_ROLES = ['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR'] as const;
+
 export const AppRoutes = () => (
   <BrowserRouter>
     <Suspense fallback={<Loading />}>
       <Routes>
         {/* Rutas públicas */}
-        <Route path="/login" element={<RedirectIfAuthenticated><LoginAdminPage /></RedirectIfAuthenticated>} />
-        <Route path="/login/admin" element={<RedirectIfAuthenticated><LoginAdminPage /></RedirectIfAuthenticated>} />
+        <Route path="/login"           element={<RedirectIfAuthenticated><LoginAdminPage /></RedirectIfAuthenticated>} />
+        <Route path="/login/admin"     element={<RedirectIfAuthenticated><LoginAdminPage /></RedirectIfAuthenticated>} />
         <Route path="/login/estudiante" element={<RedirectIfAuthenticated><LoginEstudiantePage /></RedirectIfAuthenticated>} />
 
         {/* Rutas protegidas */}
         <Route path="/" element={<PrivateRoute><MainLayout /></PrivateRoute>}>
           <Route index element={<Navigate to="/dashboard" replace />} />
 
-          {/* Dashboard */}
+          {/* Dashboard – todos los roles autenticados */}
           <Route path="dashboard" element={<DashboardPage />} />
 
-          {/* Estudiantes */}
-          <Route path="estudiantes" element={<StudentsListPage />} />
-          <Route path="estudiantes/:codigo" element={<StudentProfilePage />} />
+          {/* Perfil – todos */}
+          <Route path="perfil" element={<PerfilPage />} />
 
-          {/* Seguimiento — solo roles con acceso */}
-          <Route
-            path="seguimiento"
-            element={
-              <PrivateRoute allowedRoles={['ADMIN', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR']}>
-                <FollowupListPage />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="seguimiento/nuevo"
-            element={
-              <PrivateRoute allowedRoles={['ADMIN', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR']}>
-                <FollowupFormPage />
-              </PrivateRoute>
-            }
-          />
+          {/* Alertas globales – bienestar + admin */}
+          <Route path="alertas" element={
+            <PrivateRoute allowedRoles={[...BIENESTAR_ROLES]}>
+              <AlertasListPage />
+            </PrivateRoute>
+          } />
+          <Route path="alertas/:id" element={
+            <PrivateRoute allowedRoles={[...BIENESTAR_ROLES]}>
+              <AlertaDetallePage />
+            </PrivateRoute>
+          } />
 
-          {/* Alertas (lista detallada) */}
-          <Route path="alertas">
-            <Route index element={<AlertasListPage />} />
-            <Route path=":id" element={<AlertaDetallePage />} />
-          </Route>
+          {/* Estudiantes – bienestar + docente + admin */}
+          <Route path="estudiantes" element={
+            <PrivateRoute allowedRoles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR', 'DOCENTE']}>
+              <StudentsListPage />
+            </PrivateRoute>
+          } />
+          <Route path="estudiantes/:codigo" element={
+            <PrivateRoute allowedRoles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR', 'DOCENTE']}>
+              <StudentProfilePage />
+            </PrivateRoute>
+          } />
+
+          {/* Seguimiento / Bitácora – bienestar + docente */}
+          <Route path="seguimiento" element={
+            <PrivateRoute allowedRoles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR', 'DOCENTE']}>
+              <FollowupListPage />
+            </PrivateRoute>
+          } />
+          <Route path="seguimiento/nuevo" element={
+            <PrivateRoute allowedRoles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'TUTOR', 'COORDINADOR', 'DOCENTE']}>
+              <FollowupFormPage />
+            </PrivateRoute>
+          } />
+
+          {/* ── DOCENTE: Materias ─────────────────────────────────────────── */}
+          <Route path="materias" element={
+            <PrivateRoute allowedRoles={['DOCENTE']}>
+              <MateriasListPage />
+            </PrivateRoute>
+          } />
+          {/* materiaKey = {carrera}_{codigoMateria}_{grupo}  ej: 2118_070200_1 */}
+          <Route path="materias/:materiaKey" element={
+            <PrivateRoute allowedRoles={['DOCENTE']}>
+              <MateriaDetallePage />
+            </PrivateRoute>
+          } />
+          <Route path="materias/:materiaId/estudiante/:estudianteId" element={
+            <PrivateRoute allowedRoles={['DOCENTE']}>
+              <EstudianteDetallePage />
+            </PrivateRoute>
+          } />
+          <Route path="materias/:materiaId/estudiante/:estudianteId/postular" element={
+            <PrivateRoute allowedRoles={['DOCENTE']}>
+              <PostularEstudiantePage />
+            </PrivateRoute>
+          } />
+
+          {/* ── DIRECTOR / COORDINADOR ───────────────────────────────────── */}
+          <Route path="director/materias" element={
+            <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
+              <DirectorMateriasListPage />
+            </PrivateRoute>
+          } />
+          <Route path="director/materias/:materiaKey" element={
+            <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
+              <DirectorMateriaDetallePage />
+            </PrivateRoute>
+          } />
+          <Route path="director/materias/:materiaId/estudiante/:estudianteId" element={
+            <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
+              <DirectorEstudianteDetallePage />
+            </PrivateRoute>
+          } />
+          <Route path="director/materias/:materiaId/estudiante/:estudianteId/postular" element={
+            <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
+              <DirectorPostularEstudiantePage />
+            </PrivateRoute>
+          } />
+          <Route path="director/postulaciones" element={
+            <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
+              <PostulacionesListPage />
+            </PrivateRoute>
+          } />
+          <Route path="director/postulaciones/:id" element={
+            <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
+              <PostulacionDetallePage />
+            </PrivateRoute>
+          } />
+
+          {/* ── ESTUDIANTE ───────────────────────────────────────────────── */}
+          <Route path="mis-alertas" element={
+            <PrivateRoute allowedRoles={['ESTUDIANTE']}>
+              <MisAlertasPage />
+            </PrivateRoute>
+          } />
+          <Route path="mis-cursos" element={
+            <PrivateRoute allowedRoles={['ESTUDIANTE']}>
+              <MisCursosPage />
+            </PrivateRoute>
+          } />
         </Route>
 
         {/* Fallback */}

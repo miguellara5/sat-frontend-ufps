@@ -81,7 +81,7 @@ export default function StudentProfilePage() {
 
   useEffect(() => {
     apiClient
-      .get<EstudianteDetalle>(`/api/estudiantes/${codigo}`)
+      .get<EstudianteDetalle>(`/api/v1/students/${codigo}`)
       .then((r) => setEstudiante(r.data))
       .catch(() => setError('No se pudo cargar el perfil del estudiante.'))
       .finally(() => setLoading(false));
