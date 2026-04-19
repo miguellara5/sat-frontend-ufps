@@ -159,10 +159,8 @@ jobs:
             echo ">> Pulling imagen del frontend..."
             docker pull "$ECR_REGISTRY/sat/frontend:latest"
 
-            # Detectar la red del gateway (creada por docker compose del backend)
-            NETWORK=$(docker inspect gateway-service \
-              --format='{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' 2>/dev/null \
-              | tr ' ' '\n' | grep -v '^$' | head -1 || echo "sat_sat-net")
+            # La red del backend tiene nombre explícito "sat-net" en docker-compose.aws.yml
+            NETWORK="sat-net"
             echo ">> Usando red Docker: $NETWORK"
 
             # Detener y eliminar contenedor anterior si existe
