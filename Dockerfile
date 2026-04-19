@@ -22,9 +22,14 @@ RUN pnpm run build
 # ── Stage 2: serve ───────────────────────────────────────────────
 FROM nginx:1.27-alpine
 
+# gettext provee envsubst para procesar variables en nginx.conf
+RUN apk add --no-cache gettext
+
 COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/default.conf.template
 
 EXPOSE 80
 
-CMD ["nginx", "-g", "daemon off;"]
+# Sustituye ${GATEWAY_HOST} antes de arrancar nginx
+CMD ["/bin/sh", "-c", \
+  "envsubst '${GATEWAY_HOST}' < /etc/nginx/conf.d/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
