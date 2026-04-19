@@ -64,7 +64,8 @@ export const useAuthStore = create<AuthState>()(
         ),
       hasRole: (role: UserRole) => {
         const { user } = get();
-        return (user?.roles?.includes(role) ?? user?.rol === role) ?? false;
+        if (!user) return false;
+        return user.roles?.includes(role) ?? user.rol === role;
       },
       updateUser: (patch) =>
         set((state) =>
