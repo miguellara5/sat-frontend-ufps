@@ -149,7 +149,7 @@ export const MainLayout = () => {
               <span className="material-symbols-outlined text-on-surface-variant text-lg">person</span>
             </div>
             <div className="min-w-0">
-              <p className="font-body text-sm font-semibold text-on-surface truncate">{user?.sub}</p>
+              <p className="font-body text-sm font-semibold text-on-surface truncate">{user?.nombre ?? user?.username ?? user?.sub}</p>
               <p className="font-body text-xs text-on-surface-variant truncate">
                 {user?.roles?.join(', ')}
               </p>
