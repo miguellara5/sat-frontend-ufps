@@ -38,15 +38,16 @@ export const DirectorPostularEstudiantePage = () => {
   const [submitting, setSubmitting]       = useState(false);
   const [exito, setExito]                 = useState(false);
 
-  if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
-
   useEffect(() => {
+    if (!estudianteId) return;
     siaApi
       .get<EstudianteSIAPerfil>(`/api/sia/estudiantes/${estudianteId}`)
       .then((r) => setPerfil(r.data))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [estudianteId]);
+
+  if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
 
   const baseUrl = `/director/materias/${materiaId}/estudiante/${estudianteId}`;
 

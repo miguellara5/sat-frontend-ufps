@@ -99,7 +99,7 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
   const toggleFiltro = (value: NonNullable<NivelRiesgo>) => {
     setFiltros((prev) => {
       const next = new Set(prev);
-      next.has(value) ? next.delete(value) : next.add(value);
+      if (next.has(value)) { next.delete(value); } else { next.add(value); }
       return next;
     });
     setPage(1);

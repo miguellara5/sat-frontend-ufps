@@ -24,9 +24,8 @@ export const DirectorEstudianteDetallePage = () => {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
 
-  if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
-
   useEffect(() => {
+    if (!estudianteId) return;
     siaApi
       .get<EstudianteSIAPerfil>(`/api/sia/estudiantes/${estudianteId}`)
       .then((r) => setPerfil(r.data))
@@ -38,6 +37,8 @@ export const DirectorEstudianteDetallePage = () => {
       .then((r) => setBitacora(r.data))
       .catch(() => {});
   }, [estudianteId]);
+
+  if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
 
   const ESTADO_ICON  = { PENDIENTE: Clock, APROBADA: CheckCircle2, RECHAZADA: XCircle };
   const ESTADO_COLOR = { PENDIENTE: 'amber', APROBADA: 'green', RECHAZADA: 'red' } as const;

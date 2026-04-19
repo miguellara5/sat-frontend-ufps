@@ -14,9 +14,8 @@ export const EstudianteDetallePage = () => {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
 
-  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
-
   useEffect(() => {
+    if (!estudianteId) return;
     const fetchAll = async () => {
       try {
         setLoading(true);
@@ -37,6 +36,8 @@ export const EstudianteDetallePage = () => {
     };
     fetchAll();
   }, [estudianteId]);
+
+  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
   if (loading) {
     return (

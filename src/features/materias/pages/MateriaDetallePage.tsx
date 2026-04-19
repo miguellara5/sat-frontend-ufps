@@ -23,16 +23,14 @@ export const MateriaDetallePage = () => {
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [nombreCurso, setNombreCurso] = useState('');
 
   const parts = materiaKey?.split('_') ?? [];
-  const carrera = parts[0];
-  const materia = parts[1];
-  const grupo   = parts[2];
-
-  if (!carrera || !materia || !grupo) return <Navigate to="/materias" replace />;
+  const carrera = parts[0] ?? '';
+  const materia = parts[1] ?? '';
+  const grupo   = parts[2] ?? '';
 
   useEffect(() => {
+    if (!carrera || !materia || !grupo) return;
     const fetchEstudiantes = async () => {
       try {
         setLoading(true);
@@ -58,6 +56,8 @@ export const MateriaDetallePage = () => {
     ac012:    estudiantes.filter((e) => e.nivelRiesgo === 'AC012').length,
   }), [estudiantes]);
 
+  if (!carrera || !materia || !grupo) return <Navigate to="/materias" replace />;
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       <Link
@@ -70,7 +70,7 @@ export const MateriaDetallePage = () => {
 
       <div>
         <h1 className="text-3xl font-bold leading-tight" style={{ color: '#C0392B' }}>
-          {nombreCurso || `Materia ${materia}`}
+          {`Materia ${materia}`}
         </h1>
         <div className="flex items-center gap-3 mt-2 text-sm text-gray-500">
           <span className="font-medium text-gray-700">Grupo {grupo}</span>

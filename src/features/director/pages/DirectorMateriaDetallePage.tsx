@@ -21,27 +21,30 @@ function apiToTableEstudiante(e: EstudianteGrupo, materiaKey: string): Estudiant
 export const DirectorMateriaDetallePage = () => {
   const { materiaKey } = useParams<{ materiaKey: string }>();
 
+  const parts = materiaKey?.split('_') ?? [];
+  const carrera = parts[0] ?? '';
+  const materia = parts[1] ?? '';
+  const grupo   = parts[2] ?? '';
+
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
   const [loading, setLoading]         = useState(true);
   const [apiError, setApiError]       = useState(false);
 
-  if (!materiaKey) return <Navigate to="/director/materias" replace />;
-
-  const parts = materiaKey.split('_');
-  if (parts.length < 3) return <Navigate to="/director/materias" replace />;
-  const [carrera, materia, grupo] = parts;
-
   useEffect(() => {
+    if (!carrera || !materia || !grupo) return;
     docenteService
       .getEstudiantesGrupo(carrera, materia, grupo)
       .then((r) => {
         const raw = r.data as EstudianteGrupo[] | { estudiantes?: EstudianteGrupo[] };
         const data = Array.isArray(raw) ? raw : (raw.estudiantes ?? []);
-        setEstudiantes(data.map((e) => apiToTableEstudiante(e, materiaKey)));
+        setEstudiantes(data.map((e) => apiToTableEstudiante(e, materiaKey!)));
       })
       .catch(() => setApiError(true))
       .finally(() => setLoading(false));
-  }, [materiaKey]);
+  }, [carrera, materia, grupo, materiaKey]);
+
+  if (!materiaKey) return <Navigate to="/director/materias" replace />;
+  if (parts.length < 3) return <Navigate to="/director/materias" replace />;
 
   const counts = {
     total:    estudiantes.length,

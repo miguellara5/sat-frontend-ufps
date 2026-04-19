@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import type { UserRole } from '../store/authStore';
@@ -13,7 +14,8 @@ export const PrivateRoute = ({ children, allowedRoles }: PrivateRouteProps) => {
   const lastActivityAt = useAuthStore((state) => state.lastActivityAt);
   const logout = useAuthStore((state) => state.logout);
 
-  const now = Date.now();
+  // Captura el timestamp una sola vez al montar (useState lazy initializer es puro)
+  const [now] = useState(() => Date.now());
 
   if (!token || !user) {
     return <Navigate to="/login" replace />;

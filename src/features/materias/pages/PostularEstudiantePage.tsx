@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, Navigate, useNavigate } from 'react-router-dom';
-import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, CheckCircle2, XCircle } from 'lucide-react';
+import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, CheckCircle2 } from 'lucide-react';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { usePostulacionesStore, usePostulacionEstudiante } from '../../../store/postulacionesStore';
 import { useAuthStore } from '../../../store/authStore';
@@ -36,15 +36,16 @@ export const PostularEstudiantePage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [exito, setExito]           = useState(false);
 
-  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
-
   useEffect(() => {
+    if (!estudianteId) return;
     siaApi
       .get<EstudianteSIAPerfil>(`/api/sia/estudiantes/${estudianteId}`)
       .then((r) => setPerfil(r.data))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [estudianteId]);
+
+  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
   const baseUrl = `/materias/${materiaId}/estudiante/${estudianteId}`;
 
