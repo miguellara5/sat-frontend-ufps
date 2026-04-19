@@ -56,26 +56,101 @@ pnpm install        # o: npm install
 # Copiar variables de entorno
 cp .env.example .env.development
 
-# Iniciar servidor de desarrollo (puerto 3000)
+# Iniciar servidor de desarrollo
 pnpm dev            # o: npm run dev
 ```
 
-El proxy de Vite redirige `/api/*` → `http://localhost:8090` (gateway).
+> El servidor arranca en **http://localhost:3001** si el 3000 está ocupado.  
+> El proxy de Vite redirige `/api/*` → `VITE_API_BASE_URL` (gateway).
 
 ---
 
 ## Variables de entorno
 
-| Variable | Por defecto | Descripción |
+| Variable | Desarrollo | Descripción |
 |---|---|---|
-| `VITE_API_BASE_URL` | `http://localhost:8090` | URL base del gateway |
+| `VITE_API_BASE_URL` | `http://3.21.91.197` | URL base del gateway (sin puerto; nginx maneja el ruteo) |
 | `VITE_GOOGLE_CLIENT_ID` | `""` | Client ID OAuth2 Google (vacío = sin botón Google) |
 
 En producción estas variables se pasan como `ARG` al `docker build`.
 
 ---
 
-## Rutas
+## Login con Google
+
+El botón "Iniciar sesión con Google" solo aparece si `VITE_GOOGLE_CLIENT_ID` tiene valor.
+
+**Flujo:**
+1. Frontend redirige a Google con `redirect_uri=<origin>/login/estudiante/google-callback`
+2. Google devuelve un `code`
+3. Frontend llama `POST /api/v1/auth/google` con `{ code, redirectUri }`
+4. Backend canjea el código por tokens usando `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`
+5. Solo se aceptan correos `@ufps.edu.co`
+
+**Requisitos para habilitarlo:**
+1. En [Google Cloud Console](https://console.cloud.google.com) → Credenciales → tu OAuth Client, agregar URI autorizado:
+   ```
+   http://3.21.91.197/login/estudiante/google-callback
+   ```
+2. Agregar secreto `VITE_GOOGLE_CLIENT_ID` en GitHub → Settings → Secrets → Actions
+3. En EC2 (`/opt/sat/.env`), agregar:
+   ```
+   GOOGLE_CLIENT_ID=TU_CLIENT_ID.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=GOCSPX-XXXXXXXX
+   ```
+
+---
+
+## CI/CD (GitHub Actions)
+
+El pipeline se dispara automáticamente en cada push a `main`.
+
+### Flujo del pipeline
+
+```
+push a main
+  └── 🧪 Lint & TypeCheck (npm ci + eslint + tsc --noEmit)
+        └── 🐳 Docker Build & Push ECR (sat/frontend:latest)
+              └── 🚀 Deploy en EC2 (SSH → docker run + nginx reload)
+```
+
+### Secretos requeridos en GitHub
+
+| Secreto | Descripción |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | Credencial AWS para push a ECR |
+| `AWS_SECRET_ACCESS_KEY` | Credencial AWS para push a ECR |
+| `EC2_HOST` | IP de la instancia EC2 (`3.21.91.197`) |
+| `EC2_SSH_KEY` | Clave privada PEM para SSH al servidor |
+| `VITE_GOOGLE_CLIENT_ID` | Client ID de Google OAuth |
+
+Configurar en: **https://github.com/andersondrillsoft/sat-frontend/settings/secrets/actions**
+
+### Deploy manual
+
+En **Actions → SAT Frontend – CI/CD AWS EC2 → Run workflow** → seleccionar rama → Run.
+
+---
+
+## Despliegue en producción
+
+**URL:** `http://3.21.91.197`
+
+El contenedor corre en el puerto `3000` interno y nginx del host hace proxy `80 → 3000`.  
+La imagen se publica en Amazon ECR: `207189555812.dkr.ecr.us-east-1.amazonaws.com/sat/frontend`.
+
+```bash
+# Build manual (sin CI/CD)
+docker build \
+  --build-arg VITE_GOOGLE_CLIENT_ID="TU_CLIENT_ID" \
+  -t sat-frontend .
+
+docker run -d --name sat-frontend \
+  -p 3000:80 \
+  -e GATEWAY_HOST=gateway-service \
+  --network sat-net \
+  sat-frontend
+```
 
 | Ruta | Acceso | Descripción |
 |---|---|---|
@@ -122,10 +197,10 @@ O con Docker Compose junto al backend:
 
 ```bash
 # Desde sat_alertas_tempranas_MR/ (raíz del proyecto)
-docker compose up --build
+docker compose -f docker-compose.aws.yml up --build
 ```
 
-Nginx hace proxy de `/api/*` → `host.docker.internal:8090` (gateway).
+Nginx del contenedor hace proxy de `/api/*` → `gateway-service:8090` (variable `GATEWAY_HOST`).
 
 ---
 
