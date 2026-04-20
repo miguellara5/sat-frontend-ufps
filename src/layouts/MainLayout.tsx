@@ -48,6 +48,12 @@ const NAV_ITEMS: NavItem[] = [
 
   // Director / Coordinador
   {
+    to: '/director',
+    icon: 'home',
+    label: 'Inicio Plan',
+    roles: ['ADMIN', 'VICERRECTOR', 'COORDINADOR'],
+  },
+  {
     to: '/director/materias',
     icon: 'menu_book',
     label: 'Plan de Estudios',
@@ -57,6 +63,12 @@ const NAV_ITEMS: NavItem[] = [
     to: '/director/postulaciones',
     icon: 'assignment',
     label: 'Postulaciones',
+    roles: ['ADMIN', 'VICERRECTOR', 'COORDINADOR'],
+  },
+  {
+    to: '/director/reportes',
+    icon: 'assessment',
+    label: 'Reportes',
     roles: ['ADMIN', 'VICERRECTOR', 'COORDINADOR'],
   },
 

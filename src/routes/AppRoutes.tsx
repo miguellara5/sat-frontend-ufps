@@ -34,6 +34,8 @@ const EstudianteDetallePage  = lazy(() => import('../features/materias/pages/Est
 const PostularEstudiantePage = lazy(() => import('../features/materias/pages/PostularEstudiantePage'));
 
 // ── DIRECTOR / COORDINADOR ────────────────────────────────────────────────────
+const DirectorDashboardPage         = lazy(() => import('../features/director/pages/DirectorDashboardPage'));
+const DirectorReportesPage          = lazy(() => import('../features/director/pages/DirectorReportesPage'));
 const DirectorMateriasListPage      = lazy(() => import('../features/director/pages/DirectorMateriasListPage'));
 const DirectorMateriaDetallePage    = lazy(() => import('../features/director/pages/DirectorMateriaDetallePage'));
 const DirectorEstudianteDetallePage = lazy(() => import('../features/director/pages/DirectorEstudianteDetallePage'));
@@ -139,6 +141,16 @@ export const AppRoutes = () => (
           } />
 
           {/* ── DIRECTOR / COORDINADOR ───────────────────────────────────── */}
+          <Route path="director" element={
+            <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
+              <DirectorDashboardPage />
+            </PrivateRoute>
+          } />
+          <Route path="director/reportes" element={
+            <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
+              <DirectorReportesPage />
+            </PrivateRoute>
+          } />
           <Route path="director/materias" element={
             <PrivateRoute allowedRoles={[...DIRECTOR_ROLES]}>
               <DirectorMateriasListPage />
