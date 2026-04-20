@@ -40,7 +40,7 @@ const NAV_ITEMS: NavItem[] = [
 
   // Docente: sus materias
   {
-    to: '/materias',
+    to: '/docente/materias',
     icon: 'menu_book',
     label: 'Mis Materias',
     roles: ['DOCENTE'],

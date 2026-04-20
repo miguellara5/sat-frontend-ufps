@@ -27,11 +27,17 @@ const AlertaDetallePage = lazy(() => import('../features/alerts/pages/AlertaDeta
 // Perfil
 const PerfilPage = lazy(() => import('../features/perfil/pages/PerfilPage'));
 
-// ── DOCENTE: Materias ──────────────────────────────────────────────────────────
+// ── DOCENTE (legado): Materias ─────────────────────────────────────────────────
 const MateriasListPage       = lazy(() => import('../features/materias/pages/MateriasListPage'));
 const MateriaDetallePage     = lazy(() => import('../features/materias/pages/MateriaDetallePage'));
 const EstudianteDetallePage  = lazy(() => import('../features/materias/pages/EstudianteDetallePage'));
 const PostularEstudiantePage = lazy(() => import('../features/materias/pages/PostularEstudiantePage'));
+
+// ── DOCENTE (feature/docente) ──────────────────────────────────────────────────
+const DocenteMateriasPage          = lazy(() => import('../features/docente/pages/DocenteMateriasPage'));
+const DocenteMateriaDetallePage    = lazy(() => import('../features/docente/pages/DocenteMateriaDetallePage'));
+const DocenteEstudianteDetallePage = lazy(() => import('../features/docente/pages/DocenteEstudianteDetallePage'));
+const DocentePostularEstudiantePage = lazy(() => import('../features/docente/pages/DocentePostularEstudiantePage'));
 
 // ── DIRECTOR / COORDINADOR ────────────────────────────────────────────────────
 const DirectorDashboardPage         = lazy(() => import('../features/director/pages/DirectorDashboardPage'));
@@ -117,7 +123,7 @@ export const AppRoutes = () => (
             </PrivateRoute>
           } />
 
-          {/* ── DOCENTE: Materias ─────────────────────────────────────────── */}
+          {/* ── DOCENTE: Materias (legado /materias) ──────────────────────── */}
           <Route path="materias" element={
             <PrivateRoute allowedRoles={['DOCENTE']}>
               <MateriasListPage />
@@ -137,6 +143,28 @@ export const AppRoutes = () => (
           <Route path="materias/:materiaId/estudiante/:estudianteId/postular" element={
             <PrivateRoute allowedRoles={['DOCENTE']}>
               <PostularEstudiantePage />
+            </PrivateRoute>
+          } />
+
+          {/* ── DOCENTE: Materias (nuevo feature/docente) ─────────────────── */}
+          <Route path="docente/materias" element={
+            <PrivateRoute allowedRoles={['DOCENTE']}>
+              <DocenteMateriasPage />
+            </PrivateRoute>
+          } />
+          <Route path="docente/materias/:materiaKey" element={
+            <PrivateRoute allowedRoles={['DOCENTE']}>
+              <DocenteMateriaDetallePage />
+            </PrivateRoute>
+          } />
+          <Route path="docente/materias/:materiaKey/estudiante/:estudianteId" element={
+            <PrivateRoute allowedRoles={['DOCENTE']}>
+              <DocenteEstudianteDetallePage />
+            </PrivateRoute>
+          } />
+          <Route path="docente/materias/:materiaKey/estudiante/:estudianteId/postular" element={
+            <PrivateRoute allowedRoles={['DOCENTE']}>
+              <DocentePostularEstudiantePage />
             </PrivateRoute>
           } />
 
