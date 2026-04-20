@@ -1,7 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { Printer, TrendingDown, Users, CheckCircle2, XCircle, Clock, BarChart3 } from 'lucide-react';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
-import { calcularNivelRiesgo, NIVEL_RIESGO_CONFIG } from '../types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -194,15 +193,12 @@ export const DirectorReportesPage = () => {
                       <th className="text-left py-2 pr-4">Materia</th>
                       <th className="text-left py-2 pr-4">Categoría</th>
                       <th className="text-left py-2 pr-4">Docente</th>
-                      <th className="text-left py-2 pr-4">Riesgo</th>
                       <th className="text-left py-2">Estado</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
                     {postulaciones.map((p) => {
-                      const nivel    = calcularNivelRiesgo(p.riesgoEstudiante ?? 0, p.ac012Estudiante ?? false);
-                      const nivelCfg = NIVEL_RIESGO_CONFIG[nivel];
-                      const Icon     = ESTADO_ICON[p.estado];
+                      const Icon = ESTADO_ICON[p.estado];
                       return (
                         <tr key={p.id} className="hover:bg-gray-50/50">
                           <td className="py-3 pr-4">
@@ -212,12 +208,6 @@ export const DirectorReportesPage = () => {
                           <td className="py-3 pr-4 text-gray-600">{p.materiaNombre} — G{p.materiaGrupo}</td>
                           <td className="py-3 pr-4 text-gray-600">{p.categoria}</td>
                           <td className="py-3 pr-4 text-gray-600">{p.docenteNombre}</td>
-                          <td className="py-3 pr-4">
-                            <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${nivelCfg.bg} ${nivelCfg.text} border ${nivelCfg.border}`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${nivelCfg.dot}`} />
-                              {nivelCfg.label}
-                            </span>
-                          </td>
                           <td className="py-3">
                             <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-1 rounded-lg ${ESTADO_COLOR[p.estado]}`}>
                               <Icon size={11} />{p.estado}
