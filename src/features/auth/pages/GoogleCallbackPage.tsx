@@ -13,7 +13,9 @@ import { toast } from 'react-hot-toast';
  */
 const REDIRECT_URI = `${window.location.origin}/login/estudiante/google-callback`;
 
-type Status = 'loading' | 'error';
+type State =
+  | { status: 'loading' }
+  | { status: 'error'; errorMsg: string };
 
 /** Mensajes amigables para los errores más comunes del backend */
 const MENSAJES: Record<string, string> = {
@@ -36,8 +38,7 @@ function mensajeAmigable(raw: string): string {
 
 export default function GoogleCallbackPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState<Status>('loading');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [state, setState] = useState<State>({ status: 'loading' });
   // useRef previene doble ejecución en modo estricto de React
   const procesado = useRef(false);
 
@@ -51,15 +52,13 @@ export default function GoogleCallbackPage() {
 
     // Google rechazó o el usuario canceló
     if (errorParam) {
-      setErrorMsg(mensajeAmigable(errorParam));
-      setStatus('error');
+      setState({ status: 'error', errorMsg: mensajeAmigable(errorParam) });
       return;
     }
 
     // No llegó el código de autorización
     if (!code) {
-      setErrorMsg('No se recibió el código de autorización de Google.');
-      setStatus('error');
+      setState({ status: 'error', errorMsg: 'No se recibió el código de autorización de Google.' });
       return;
     }
 
@@ -75,13 +74,12 @@ export default function GoogleCallbackPage() {
           err?.response?.data?.message ??
           err?.message ??
           'Error desconocido';
-        setErrorMsg(mensajeAmigable(msg));
-        setStatus('error');
+        setState({ status: 'error', errorMsg: mensajeAmigable(msg) });
       });
   }, [navigate]);
 
   /* ── Pantalla de carga ─────────────────────────────────────── */
-  if (status === 'loading') {
+  if (state.status === 'loading') {
     return (
       <div className="font-body min-h-screen flex flex-col items-center justify-center gap-6 bg-surface text-on-surface">
         <div className="w-14 h-14 rounded-full border-4 border-surface-container-high border-t-primary animate-spin" />
@@ -114,7 +112,7 @@ export default function GoogleCallbackPage() {
           <span className="material-symbols-outlined text-on-error-container text-lg mt-0.5 shrink-0">
             error
           </span>
-          <p className="font-body text-sm text-on-error-container">{errorMsg}</p>
+          <p className="font-body text-sm text-on-error-container">{state.status === 'error' ? state.errorMsg : ''}</p>
         </div>
 
         {/* Aviso de dominio */}
