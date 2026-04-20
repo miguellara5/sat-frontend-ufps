@@ -36,34 +36,36 @@ function mensajeAmigable(raw: string): string {
   );
 }
 
+function resolveInitialState(): State {
+  const params = new URLSearchParams(window.location.search);
+  const errorParam = params.get('error');
+  const code = params.get('code');
+
+  if (errorParam) {
+    return { status: 'error', errorMsg: mensajeAmigable(errorParam) };
+  }
+  if (!code) {
+    return { status: 'error', errorMsg: 'No se recibió el código de autorización de Google.' };
+  }
+  return { status: 'loading' };
+}
+
 export default function GoogleCallbackPage() {
   const navigate = useNavigate();
-  const [state, setState] = useState<State>({ status: 'loading' });
+  const [state, setState] = useState<State>(resolveInitialState);
   // useRef previene doble ejecución en modo estricto de React
   const procesado = useRef(false);
 
+  // Solo se ejecuta cuando hay código de autorización válido
+  const code = new URLSearchParams(window.location.search).get('code');
+
   useEffect(() => {
+    if (state.status !== 'loading') return;
     if (procesado.current) return;
     procesado.current = true;
 
-    const params = new URLSearchParams(window.location.search);
-    const errorParam = params.get('error');
-    const code = params.get('code');
-
-    // Google rechazó o el usuario canceló
-    if (errorParam) {
-      setState({ status: 'error', errorMsg: mensajeAmigable(errorParam) });
-      return;
-    }
-
-    // No llegó el código de autorización
-    if (!code) {
-      setState({ status: 'error', errorMsg: 'No se recibió el código de autorización de Google.' });
-      return;
-    }
-
     authService
-      .loginWithGoogle(code, REDIRECT_URI)
+      .loginWithGoogle(code!, REDIRECT_URI)
       .then(() => {
         toast.success('¡Bienvenido al sistema SAT!');
         navigate('/dashboard', { replace: true });
@@ -76,7 +78,7 @@ export default function GoogleCallbackPage() {
           'Error desconocido';
         setState({ status: 'error', errorMsg: mensajeAmigable(msg) });
       });
-  }, [navigate]);
+  }, [navigate, code, state.status]);
 
   /* ── Pantalla de carga ─────────────────────────────────────── */
   if (state.status === 'loading') {
