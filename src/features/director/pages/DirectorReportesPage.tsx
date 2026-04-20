@@ -2,7 +2,6 @@ import { useMemo, useRef } from 'react';
 import { Printer, TrendingDown, Users, CheckCircle2, XCircle, Clock, BarChart3 } from 'lucide-react';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
 import { calcularNivelRiesgo, NIVEL_RIESGO_CONFIG } from '../types';
-import type { NivelRiesgoDirector } from '../types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

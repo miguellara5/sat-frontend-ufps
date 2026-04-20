@@ -38,13 +38,16 @@ export const DirectorDashboardPage = () => {
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setLoading(true);
-    setApiError(false);
-    programaService
-      .getEstudiantesPrograma(PROGRAMA_DEFAULT)
-      .then((r) => setEstudiantes(r.data))
-      .catch(() => setApiError(true))
-      .finally(() => setLoading(false));
+    const load = () => {
+      setLoading(true);
+      setApiError(false);
+      programaService
+        .getEstudiantesPrograma(PROGRAMA_DEFAULT)
+        .then((r) => setEstudiantes(r.data))
+        .catch(() => setApiError(true))
+        .finally(() => setLoading(false));
+    };
+    load();
   }, [periodo]);
 
   const enriquecidos = useMemo(

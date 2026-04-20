@@ -176,8 +176,6 @@ export const DocenteEstudianteDetallePage = () => {
               )}
               {tab === 'sat' && (
                 <TabSAT
-                  materiaKey={materiaKey}
-                  estudianteId={estudianteId}
                   onPostular={() => navigate(`/docente/materias/${materiaKey}/estudiante/${estudianteId}/postular`)}
                 />
               )}
@@ -399,12 +397,8 @@ const TabRiesgo = ({
 // ─── TAB: SAT ─────────────────────────────────────────────────────────────────
 
 const TabSAT = ({
-  materiaKey,
-  estudianteId,
   onPostular,
 }: {
-  materiaKey: string;
-  estudianteId: string;
   onPostular: () => void;
 }) => (
   <div className="space-y-5">

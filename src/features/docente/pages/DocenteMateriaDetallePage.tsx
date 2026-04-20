@@ -61,8 +61,6 @@ export const DocenteMateriaDetallePage = () => {
     fetchEstudiantes();
   }, [carrera, materia, grupo]);
 
-  if (!carrera || !materia || !grupo) return <Navigate to="/docente/materias" replace />;
-
   const counts = useMemo(() => ({
     total:    estudiantes.length,
     leve:     estudiantes.filter((e) => e.nivelRiesgo === 'Leve').length,
@@ -70,6 +68,8 @@ export const DocenteMateriaDetallePage = () => {
     critico:  estudiantes.filter((e) => e.nivelRiesgo === 'Crítico').length,
     ac012:    estudiantes.filter((e) => e.nivelRiesgo === 'AC012').length,
   }), [estudiantes]);
+
+  if (!carrera || !materia || !grupo) return <Navigate to="/docente/materias" replace />;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">

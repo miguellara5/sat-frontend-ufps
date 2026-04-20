@@ -75,12 +75,15 @@ export const DirectorEstudianteDetallePage = () => {
 
   useEffect(() => {
     if (tab !== 'academico' || !estudianteId || cursos.length > 0) return;
-    setLoadingCursos(true);
-    siaApi
-      .get<CursoEstudiante[]>(`/api/sia/estudiantes/${estudianteId}/cursos`)
-      .then((r) => setCursos(r.data))
-      .catch(() => {})
-      .finally(() => setLoadingCursos(false));
+    const load = () => {
+      setLoadingCursos(true);
+      siaApi
+        .get<CursoEstudiante[]>(`/api/sia/estudiantes/${estudianteId}/cursos`)
+        .then((r) => setCursos(r.data))
+        .catch(() => {})
+        .finally(() => setLoadingCursos(false));
+    };
+    load();
   }, [tab, estudianteId, cursos.length]);
 
   if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;

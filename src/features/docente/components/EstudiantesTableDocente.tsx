@@ -43,7 +43,7 @@ export const EstudiantesTableDocente = ({
   const toggleFiltro = (value: NonNullable<NivelRiesgoDocente>) => {
     setFiltros((prev) => {
       const next = new Set(prev);
-      next.has(value) ? next.delete(value) : next.add(value);
+      if (next.has(value)) { next.delete(value); } else { next.add(value); }
       return next;
     });
     setPage(1);
