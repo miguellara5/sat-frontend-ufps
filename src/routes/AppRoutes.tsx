@@ -7,6 +7,7 @@ import { useAuthStore } from '../store/authStore';
 // Auth
 const LoginAdminPage      = lazy(() => import('../features/auth/pages/LoginAdminPage'));
 const LoginEstudiantePage = lazy(() => import('../features/auth/pages/LoginEstudiantePage'));
+const GoogleCallbackPage  = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
 
 // Dashboard
 const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage'));
@@ -66,6 +67,7 @@ export const AppRoutes = () => (
         <Route path="/login"           element={<RedirectIfAuthenticated><LoginAdminPage /></RedirectIfAuthenticated>} />
         <Route path="/login/admin"     element={<RedirectIfAuthenticated><LoginAdminPage /></RedirectIfAuthenticated>} />
         <Route path="/login/estudiante" element={<RedirectIfAuthenticated><LoginEstudiantePage /></RedirectIfAuthenticated>} />
+        <Route path="/login/estudiante/google-callback" element={<GoogleCallbackPage />} />
 
         {/* Rutas protegidas */}
         <Route path="/" element={<PrivateRoute><MainLayout /></PrivateRoute>}>

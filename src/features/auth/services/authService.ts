@@ -65,6 +65,24 @@ export const authService = {
     return response.data;
   },
 
+  /**
+   * Login con Google OAuth2 (flujo Authorization Code).
+   * El backend valida que el correo sea @ufps.edu.co antes de emitir el JWT.
+   */
+  loginWithGoogle: async (code: string, redirectUri: string) => {
+    const response = await apiClient.post('/api/auth/google', { code, redirectUri });
+    const raw = response.data as Record<string, unknown>;
+    const accessToken = extractAccessToken(raw) ?? (raw.accessToken as string);
+    if (!accessToken) throw new Error('Login Google sin accessToken');
+    const refreshToken = (raw.refreshToken as string | undefined) ?? '';
+    const payload = parseJwt(accessToken);
+    const user: User = payload
+      ? { sub: payload.sub, roles: payload.roles, exp: payload.exp, rol: payload.roles[0] }
+      : { sub: '', roles: [] };
+    useAuthStore.getState().login(accessToken, refreshToken, user);
+    return response.data;
+  },
+
   logout: () => {
     useAuthStore.getState().logout();
   },
