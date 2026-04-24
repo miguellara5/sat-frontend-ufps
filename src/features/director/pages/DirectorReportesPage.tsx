@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { Download, ChevronLeft, BarChart3, ListChecks } from 'lucide-react';
+import { Download, BarChart3, ListChecks } from 'lucide-react';
 import type { EstudianteMateria, Materia } from '../../materias/types';
 import materiasData    from '../../materias/mocks/materias.json';
 import estudiantesData from '../../materias/mocks/estudiantes.json';
@@ -93,12 +92,6 @@ export const DirectorReportesPage = () => {
 
   return (
     <div className="space-y-8 max-w-6xl mx-auto">
-      <Link
-        to="/director/inicio"
-        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
-      >
-        <ChevronLeft size={16} /> Volver al inicio
-      </Link>
 
       <div>
         <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>
