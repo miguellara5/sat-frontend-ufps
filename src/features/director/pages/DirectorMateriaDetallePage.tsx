@@ -12,8 +12,6 @@ const estudiantes = estudiantesData as EstudianteMateria[];
 
 export const DirectorMateriaDetallePage = () => {
   const { id } = useParams<{ id: string }>();
-  const materia = materias.find((m) => m.id === id);
-  if (!materia) return <Navigate to="/director/materias" replace />;
 
   const estudiantesMateria = useMemo(
     () => estudiantes.filter((e) => e.materiaId === id),
@@ -27,6 +25,9 @@ export const DirectorMateriaDetallePage = () => {
     critico:  estudiantesMateria.filter((e) => e.nivelRiesgo === 'Crítico').length,
     ac012:    estudiantesMateria.filter((e) => e.nivelRiesgo === 'AC012').length,
   }), [estudiantesMateria]);
+
+  const materia = materias.find((m) => m.id === id);
+  if (!materia) return <Navigate to="/director/materias" replace />;
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">

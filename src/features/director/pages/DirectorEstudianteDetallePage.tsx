@@ -19,14 +19,15 @@ function periodoStyle(p: PeriodoCursado) {
 
 export const DirectorEstudianteDetallePage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
-  if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
-
-  const estudiante  = getEstudianteDetalle(estudianteId);
-  if (!estudiante) return <Navigate to={`/director/materias/${materiaId}`} replace />;
 
   const postulacion = usePostulacionesStore((s) =>
     s.postulaciones.find((p) => p.estudianteId === estudianteId && p.materiaId === materiaId)
   );
+
+  if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
+
+  const estudiante  = getEstudianteDetalle(estudianteId);
+  if (!estudiante) return <Navigate to={`/director/materias/${materiaId}`} replace />;
 
   const ESTADO_ICON = { PENDIENTE: Clock, APROBADA: CheckCircle2, RECHAZADA: XCircle };
   const ESTADO_COLOR = { PENDIENTE: 'amber', APROBADA: 'green', RECHAZADA: 'red' } as const;

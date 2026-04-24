@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 
@@ -11,21 +12,17 @@ export const PrivateRoute = ({ children }: PrivateRouteProps) => {
   const lastActivityAt = useAuthStore((state) => state.lastActivityAt);
   const logout = useAuthStore((state) => state.logout);
 
-  const now = Date.now();
+  const isExpired = useMemo(() => {
+    if (!tokenExpiresAt || !lastActivityAt) return true;
+    const now = Date.now();
+    return (now - lastActivityAt > 15 * 60 * 1000) || (now > tokenExpiresAt);
+  }, [tokenExpiresAt, lastActivityAt]);
 
   if (!token) {
     return <Navigate to="/login" replace />;
   }
 
-  if (!tokenExpiresAt || !lastActivityAt) {
-    logout();
-    return <Navigate to="/login" replace />;
-  }
-
-  const isInactiveTooLong = now - lastActivityAt > 15 * 60 * 1000; // 15 min
-  const isMaxSessionExceeded = now > tokenExpiresAt;
-
-  if (isInactiveTooLong || isMaxSessionExceeded) {
+  if (isExpired) {
     logout();
     return <Navigate to="/login" replace />;
   }
