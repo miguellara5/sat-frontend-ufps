@@ -6,7 +6,7 @@ import mockData from '../mocks/alertas.json';
 export const alertasService = {
   getAlertas: async (filtros?: FiltrosAlertas) => {
     try {
-      const response = await alertsApi.get<Alerta[]>('/api/v1/alerts/risk/students/ac012');
+      const response = await alertsApi.get<Alerta[]>('/alertas/riesgo/estudiantes/ac012');
       let data = response.data;
 
       // Filtrado en cliente ya que el backend retorna la lista completa
@@ -38,7 +38,7 @@ export const alertasService = {
   
   getAlertaByCodigo: async (codigo: string) => {
     try {
-      const response = await alertsApi.get<Alerta[]>('/api/v1/alerts/risk/students/ac012');
+      const response = await alertsApi.get<Alerta[]>('/alertas/riesgo/estudiantes/ac012');
       const alerta = response.data.find(a => a.codigo === codigo);
       if (!alerta) throw new Error('Estudiante no encontrado en riesgo AC012');
       return { data: alerta };

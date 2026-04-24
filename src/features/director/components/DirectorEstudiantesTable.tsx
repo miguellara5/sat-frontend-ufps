@@ -108,7 +108,7 @@ export const DirectorEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
   const toggleFiltro = (value: NonNullable<NivelRiesgo>) => {
     setFiltros((prev) => {
       const next = new Set(prev);
-      if (next.has(value)) { next.delete(value); } else { next.add(value); }
+      next.has(value) ? next.delete(value) : next.add(value);
       return next;
     });
     setPage(1);
