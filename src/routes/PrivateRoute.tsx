@@ -1,44 +1,33 @@
-import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import type { UserRole } from '../store/authStore';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
-  allowedRoles?: UserRole[];
 }
 
-export const PrivateRoute = ({ children, allowedRoles }: PrivateRouteProps) => {
+export const PrivateRoute = ({ children }: PrivateRouteProps) => {
   const token = useAuthStore((state) => state.token);
-  const user = useAuthStore((state) => state.user);
+  const tokenExpiresAt = useAuthStore((state) => state.tokenExpiresAt);
   const lastActivityAt = useAuthStore((state) => state.lastActivityAt);
   const logout = useAuthStore((state) => state.logout);
 
-  // Captura el timestamp una sola vez al montar (useState lazy initializer es puro)
-  const [now] = useState(() => Date.now());
+  const now = Date.now();
 
-  if (!token || !user) {
+  if (!token) {
     return <Navigate to="/login" replace />;
   }
 
-  // Sesión inactiva por más de 15 min
-  if (lastActivityAt && now - lastActivityAt > 15 * 60 * 1000) {
+  if (!tokenExpiresAt || !lastActivityAt) {
     logout();
     return <Navigate to="/login" replace />;
   }
 
-  // Token JWT expirado
-  if (user.exp && now > user.exp * 1000) {
+  const isInactiveTooLong = now - lastActivityAt > 15 * 60 * 1000; // 15 min
+  const isMaxSessionExceeded = now > tokenExpiresAt;
+
+  if (isInactiveTooLong || isMaxSessionExceeded) {
     logout();
     return <Navigate to="/login" replace />;
-  }
-
-  // Verificar roles si se especifican
-  if (allowedRoles && allowedRoles.length > 0) {
-    const hasAccess = allowedRoles.some((role) => user.roles?.includes(role));
-    if (!hasAccess) {
-      return <Navigate to="/dashboard" replace />;
-    }
   }
 
   return <>{children}</>;
