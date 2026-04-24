@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { BookOpen, GraduationCap, FileBarChart, ArrowRight, ClipboardList } from 'lucide-react';
+import { GraduationCap } from 'lucide-react';
 import type { Materia, EstudianteMateria } from '../../materias/types';
 import materiasData    from '../../materias/mocks/materias.json';
 import estudiantesData from '../../materias/mocks/estudiantes.json';
@@ -48,32 +47,8 @@ export const DirectorHomePage = () => {
             <GraduationCap size={16} className="text-gray-400 shrink-0" />
             <span className="font-medium text-gray-700">{NOMBRE_PROGRAMA_DIRECTOR}</span>
             <span className="text-gray-300">·</span>
-            <span>Semáforo de riesgo del programa (solo este plan)</span>
+            <span>Semáforo de riesgo del programa</span>
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/director/materias"
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:border-red-200 hover:bg-red-50/50 transition-colors"
-          >
-            <BookOpen size={16} className="text-red-500" />
-            Ver materias
-            <ArrowRight size={14} className="text-gray-400" />
-          </Link>
-          <Link
-            to="/director/postulaciones"
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:border-red-200 hover:bg-red-50/50 transition-colors"
-          >
-            <ClipboardList size={16} className="text-red-500" />
-            Postulaciones
-          </Link>
-          <Link
-            to="/director/reportes"
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:border-red-200 hover:bg-red-50/50 transition-colors"
-          >
-            <FileBarChart size={16} className="text-red-500" />
-            Reportes
-          </Link>
         </div>
       </div>
 
