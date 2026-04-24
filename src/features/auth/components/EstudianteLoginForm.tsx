@@ -95,8 +95,8 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
       {alertType === 'google_no_client' && (
         <Alert
           variant="warning"
-          title="Google OAuth no configurado"
-          message="El administrador debe configurar VITE_GOOGLE_CLIENT_ID para habilitar el inicio con Google."
+          title="Acceso restringido"
+          message="El inicio con Google solo está disponible para cuentas institucionales @ufps.edu.co."
           className="mb-5"
         />
       )}
