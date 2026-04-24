@@ -1,0 +1,221 @@
+name: SAT Frontend – CI/CD
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'nginx.conf'
+      - 'Dockerfile'
+      - 'package.json'
+      - 'package-lock.yaml'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: sat/frontend
+  EC2_USER: ubuntu
+  DEPLOY_DIR: /opt/sat
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+
+  # ──────────────────────────────────────────────────────────
+  # JOB 1: Lint y TypeCheck
+  # ──────────────────────────────────────────────────────────
+  build-and-test:
+    name: 🧪 Lint & TypeCheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: TypeCheck
+        run: npx tsc --noEmit
+
+  # ──────────────────────────────────────────────────────────
+  # JOB 2: Build de imagen Docker y push a ECR
+  # ──────────────────────────────────────────────────────────
+  docker-build-push:
+    name: 🐳 Docker Build & Push ECR
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tag }}
+      ecr_registry: ${{ steps.login-ecr.outputs.registry }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar credenciales AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login en Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Generar tag de imagen
+        id: meta
+        run: |
+          SHORT_SHA="${{ github.sha }}"
+          echo "tag=${SHORT_SHA:0:8}" >> $GITHUB_OUTPUT
+
+      - name: Crear repositorio ECR si no existe
+        run: |
+          aws ecr describe-repositories --repository-names "${{ env.ECR_REPOSITORY }}" 2>/dev/null || \
+          aws ecr create-repository \
+            --repository-name "${{ env.ECR_REPOSITORY }}" \
+            --image-scanning-configuration scanOnPush=true \
+            --region ${{ env.AWS_REGION }}
+          echo "✅ ECR repo listo: ${{ env.ECR_REPOSITORY }}"
+
+      - name: Build y push imagen Docker
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          docker build \
+            --build-arg VITE_API_BASE_URL="" \
+            --build-arg VITE_GOOGLE_CLIENT_ID="${{ secrets.VITE_GOOGLE_CLIENT_ID }}" \
+            -t $ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:$IMAGE_TAG \
+            -t $ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:latest \
+            .
+          docker push $ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:$IMAGE_TAG
+          docker push $ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:latest
+          echo "✅ Imagen publicada: $ECR_REGISTRY/${{ env.ECR_REPOSITORY }}:$IMAGE_TAG"
+
+  # ──────────────────────────────────────────────────────────
+  # JOB 3: Deploy en EC2
+  # ──────────────────────────────────────────────────────────
+  deploy:
+    name: 🚀 Deploy en EC2
+    runs-on: ubuntu-latest
+    needs: docker-build-push
+    environment: production
+
+    steps:
+      - name: Configurar credenciales AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login en Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Generar ECR password para EC2
+        id: ecr-pass
+        run: |
+          ECR_PASS=$(aws ecr get-login-password --region ${{ env.AWS_REGION }})
+          echo "::add-mask::$ECR_PASS"
+          echo "password=$ECR_PASS" >> $GITHUB_OUTPUT
+
+      - name: Deploy frontend en EC2 via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          ECR_PASSWORD: ${{ steps.ecr-pass.outputs.password }}
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ env.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          timeout: 180s
+          envs: ECR_PASSWORD,ECR_REGISTRY
+          script: |
+            set -e
+
+            echo "=========================================="
+            echo "🚀 Deploy SAT Frontend - $(date)"
+            echo "=========================================="
+
+            # Login en ECR
+            echo "$ECR_PASSWORD" | docker login --username AWS \
+              --password-stdin "$ECR_REGISTRY"
+
+            # Pull de la nueva imagen
+            echo ">> Pulling imagen del frontend..."
+            docker pull "$ECR_REGISTRY/sat/frontend:latest"
+
+            # La red del backend tiene nombre explícito "sat-net" en docker-compose.aws.yml
+            NETWORK="sat-net"
+            echo ">> Usando red Docker: $NETWORK"
+
+            # Detener y eliminar el contenedor sat-frontend si existe
+            docker stop sat-frontend 2>/dev/null || true
+            docker rm   sat-frontend 2>/dev/null || true
+
+            # Arrancar el nuevo contenedor
+            echo ">> Iniciando frontend..."
+            docker run -d \
+              --name sat-frontend \
+              --restart unless-stopped \
+              -p 3000:80 \
+              -e GATEWAY_HOST=gateway-service \
+              --network "$NETWORK" \
+              "$ECR_REGISTRY/sat/frontend:latest"
+
+            # Verificar que levantó
+            sleep 5
+            if curl -sf --max-time 10 "http://localhost:3000" > /dev/null 2>&1; then
+              echo "✅ Frontend UP en puerto 3000"
+            else
+              echo "⚠️  Frontend no responde aún (puede estar iniciando)"
+            fi
+
+            # Configurar nginx del host como proxy 80 → contenedor 3000
+            echo ">> Configurando nginx..."
+            sudo tee /etc/nginx/sites-available/sat-frontend > /dev/null <<'NGINX'
+            server {
+                listen 80;
+                server_name _;
+
+                location / {
+                    proxy_pass http://localhost:3000;
+                    proxy_http_version 1.1;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                }
+            }
+            NGINX
+            sudo ln -sf /etc/nginx/sites-available/sat-frontend \
+                        /etc/nginx/sites-enabled/sat-frontend
+            sudo rm -f /etc/nginx/sites-enabled/default
+            sudo nginx -t && sudo systemctl reload nginx
+            echo "✅ Nginx configurado: puerto 80 → contenedor 3000"
+
+            echo "=========================================="
+            echo "✅ Deploy frontend completado - $(date)"
+            echo "=========================================="
+
+      - name: Notificar resultado
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "✅ Frontend desplegado exitosamente en EC2 ${{ secrets.EC2_HOST }}"
+          else
+            echo "❌ Deploy del frontend fallido - revisar logs"
+          fi
