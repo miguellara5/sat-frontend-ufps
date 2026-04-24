@@ -1,229 +1,204 @@
-import { useMemo, useRef } from 'react';
-import { Printer, TrendingDown, Users, CheckCircle2, XCircle, Clock, BarChart3 } from 'lucide-react';
+import { useMemo } from 'react';
+import { Download, BarChart3, ListChecks } from 'lucide-react';
+import type { EstudianteMateria, Materia } from '../../materias/types';
+import materiasData    from '../../materias/mocks/materias.json';
+import estudiantesData from '../../materias/mocks/estudiantes.json';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
+import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
+import { NOMBRE_PROGRAMA_DIRECTOR, PERIODO_SISTEMA } from '../config/programaDirector';
+import { estudiantesDelProgramaEnPeriodo } from '../utils/listadoPrograma';
+import { abrirVistaImprimibleListado } from '../utils/imprimirListadoHTML';
+import { Badge } from '../../../components/ui/Badge';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const materias = materiasData as Materia[];
+const todosEst = estudiantesData as EstudianteMateria[];
 
-const FECHA = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long' }).format(new Date());
-
-// ─── Subcomponentes ───────────────────────────────────────────────────────────
-
-const StatCard = ({
-  label,
-  value,
-  icon,
-  bg,
-  text,
-}: {
-  label: string;
-  value: number;
-  icon: React.ReactNode;
-  bg: string;
-  text: string;
-}) => (
-  <div className={`${bg} rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-4`}>
-    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${text} bg-white/60`}>
-      {icon}
-    </div>
-    <div>
-      <p className="text-2xl font-bold text-gray-900">{value}</p>
-      <p className={`text-xs font-medium ${text}`}>{label}</p>
-    </div>
-  </div>
-);
-
-// ─── Página ───────────────────────────────────────────────────────────────────
+function conteosRiesgo(list: EstudianteMateria[]) {
+  return {
+    total:    list.length,
+    leve:     list.filter((e) => e.nivelRiesgo === 'Leve').length,
+    moderado: list.filter((e) => e.nivelRiesgo === 'Moderado').length,
+    critico:  list.filter((e) => e.nivelRiesgo === 'Crítico').length,
+    ac012:    list.filter((e) => e.nivelRiesgo === 'AC012').length,
+  };
+}
 
 export const DirectorReportesPage = () => {
   const postulaciones = usePostulacionesStore((s) => s.postulaciones);
-  const printRef = useRef<HTMLDivElement>(null);
 
-  const stats = useMemo(() => {
-    const total      = postulaciones.length;
-    const aprobadas  = postulaciones.filter((p) => p.estado === 'APROBADA').length;
-    const pendientes = postulaciones.filter((p) => p.estado === 'PENDIENTE').length;
-    const rechazadas = postulaciones.filter((p) => p.estado === 'RECHAZADA').length;
+  const enPrograma = useMemo(
+    () => estudiantesDelProgramaEnPeriodo(todosEst, materias, PERIODO_SISTEMA),
+    []
+  );
+  const countsRiesgo = useMemo(() => conteosRiesgo(enPrograma), [enPrograma]);
 
-    const porCategoria = postulaciones.reduce<Record<string, number>>((acc, p) => {
-      acc[p.categoria] = (acc[p.categoria] ?? 0) + 1;
-      return acc;
-    }, {});
+  const postulacionesPrograma = useMemo(
+    () => postulaciones.filter((p) => p.carrera === NOMBRE_PROGRAMA_DIRECTOR),
+    [postulaciones]
+  );
 
-    const porDocente = postulaciones.reduce<Record<string, number>>((acc, p) => {
-      const key = p.docenteNombre ?? 'Desconocido';
-      acc[key] = (acc[key] ?? 0) + 1;
-      return acc;
-    }, {});
+  const resumenPost = useMemo(() => {
+    const p = postulacionesPrograma;
+    return {
+      total:  p.length,
+      pend:   p.filter((x) => x.estado === 'PENDIENTE').length,
+      aprob:  p.filter((x) => x.estado === 'APROBADA').length,
+      rech:   p.filter((x) => x.estado === 'RECHAZADA').length,
+    };
+  }, [postulacionesPrograma]);
 
-    return { total, aprobadas, pendientes, rechazadas, porCategoria, porDocente };
-  }, [postulaciones]);
+  const recientes = useMemo(
+    () => [...postulacionesPrograma].sort((a, b) => b.fechaPostulacion - a.fechaPostulacion).slice(0, 15),
+    [postulacionesPrograma]
+  );
 
-  const handlePrint = () => window.print();
+  const imprimirReporteRiesgo = () => {
+    abrirVistaImprimibleListado({
+      titulo: 'Reporte de riesgo académico (SAT)',
+      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${PERIODO_SISTEMA} · Resumen y detalle de estudiantes`,
+      columnas: ['Indicador', 'Cantidad'],
+      filas: [
+        ['Total estudiantes (listado simulado)', String(countsRiesgo.total)],
+        ['Riesgo leve', String(countsRiesgo.leve)],
+        ['Riesgo moderado', String(countsRiesgo.moderado)],
+        ['Riesgo crítico', String(countsRiesgo.critico)],
+        ['AC012', String(countsRiesgo.ac012)],
+        ['', ''],
+        ['Postulaciones totales (seguimiento)', String(resumenPost.total)],
+        ['Pendientes de aprobación', String(resumenPost.pend)],
+        ['Aprobadas', String(resumenPost.aprob)],
+        ['Rechazadas', String(resumenPost.rech)],
+      ],
+    });
+  };
 
-  const ESTADO_ICON  = { PENDIENTE: Clock, APROBADA: CheckCircle2, RECHAZADA: XCircle };
-  const ESTADO_COLOR = {
-    PENDIENTE: 'bg-amber-50 text-amber-700',
-    APROBADA:  'bg-green-50 text-green-700',
-    RECHAZADA: 'bg-red-50 text-red-700',
-  } as const;
+  const imprimirSeguimientos = () => {
+    abrirVistaImprimibleListado({
+      titulo: 'Reporte de seguimiento — postulaciones SAT',
+      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Últimas ${recientes.length} entradas`,
+      columnas: ['Fecha', 'Estudiante', 'Materia', 'Estado', 'Categoría'],
+      filas: recientes.map((p) => {
+        const fecha = new Date(p.fechaPostulacion).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
+        return [
+          fecha,
+          `${p.estudianteApellidos} ${p.estudianteNombres}`,
+          p.materiaNombre,
+          p.estado,
+          p.categoria,
+        ];
+      }),
+    });
+  };
 
   return (
-    <>
-      {/* Estilos de impresión */}
-      <style>{`
-        @media print {
-          body * { visibility: hidden; }
-          #reporte-print, #reporte-print * { visibility: visible; }
-          #reporte-print { position: absolute; inset: 0; padding: 24px; }
-          .no-print { display: none !important; }
-        }
-      `}</style>
+    <div className="space-y-8 max-w-6xl mx-auto">
 
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Cabecera */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Reportes del Plan</h1>
-            <p className="text-sm text-gray-500 mt-1">Generado el {FECHA}</p>
-          </div>
+      <div>
+        <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>
+          Reportes
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Resumen de riesgo y seguimiento (postulaciones) para {NOMBRE_PROGRAMA_DIRECTOR} · {PERIODO_SISTEMA}
+        </p>
+      </div>
+
+      {/* Riesgo */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+            <BarChart3 size={18} className="text-red-500" />
+            Riesgo académico en el programa
+          </h2>
           <button
             type="button"
-            onClick={handlePrint}
-            className="no-print inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold"
-            style={{ backgroundColor: '#C0392B' }}
+            onClick={imprimirReporteRiesgo}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
           >
-            <Printer size={15} />
-            Exportar PDF
+            <Download size={14} />
+            PDF / imprimir resumen
+          </button>
+        </div>
+        <RiskSummaryCards counts={countsRiesgo} />
+      </section>
+
+      {/* Postulaciones como seguimiento */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+            <ListChecks size={18} className="text-red-500" />
+            Seguimiento — postulaciones SAT
+          </h2>
+          <button
+            type="button"
+            onClick={imprimirSeguimientos}
+            disabled={recientes.length === 0}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          >
+            <Download size={14} />
+            PDF / imprimir listado
           </button>
         </div>
 
-        <div id="reporte-print" ref={printRef} className="space-y-6">
-          {/* Título del reporte (solo en impresión) */}
-          <div className="hidden print:block mb-6 pb-4 border-b-2 border-gray-200">
-            <h1 className="text-2xl font-bold text-gray-900">Reporte de Postulaciones SAT</h1>
-            <p className="text-sm text-gray-500 mt-1">Fecha de generación: {FECHA}</p>
-          </div>
-
-          {/* Estadísticas rápidas */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <StatCard label="Total postulaciones" value={stats.total}     icon={<Users size={20} />}        bg="bg-white"      text="text-gray-500" />
-            <StatCard label="Aprobadas"            value={stats.aprobadas}  icon={<CheckCircle2 size={20} />} bg="bg-green-50"   text="text-green-700" />
-            <StatCard label="Pendientes"           value={stats.pendientes} icon={<Clock size={20} />}        bg="bg-amber-50"   text="text-amber-700" />
-            <StatCard label="Rechazadas"           value={stats.rechazadas} icon={<XCircle size={20} />}      bg="bg-red-50"     text="text-red-700" />
-          </div>
-
-          {/* Por categoría */}
-          {Object.keys(stats.porCategoria).length > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <BarChart3 size={18} className="text-red-500" />
-                <h2 className="text-base font-semibold text-gray-800">Postulaciones por Categoría</h2>
-              </div>
-              <div className="space-y-3">
-                {Object.entries(stats.porCategoria)
-                  .sort(([, a], [, b]) => b - a)
-                  .map(([cat, count]) => {
-                    const pct = stats.total > 0 ? Math.round((count / stats.total) * 100) : 0;
-                    return (
-                      <div key={cat} className="flex items-center gap-3">
-                        <span className="text-sm text-gray-700 w-28 shrink-0 truncate">{cat}</span>
-                        <div className="flex-1 bg-gray-100 rounded-full h-2">
-                          <div className="h-2 rounded-full" style={{ width: `${pct}%`, backgroundColor: '#C0392B' }} />
-                        </div>
-                        <span className="text-sm font-semibold text-gray-900 w-6 text-right">{count}</span>
-                        <span className="text-xs text-gray-400 w-10 text-right">{pct}%</span>
-                      </div>
-                    );
-                  })}
-              </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: 'Total',      value: resumenPost.total,  color: 'bg-gray-50 text-gray-800 border-gray-200' },
+            { label: 'Pendientes', value: resumenPost.pend,   color: 'bg-amber-50 text-amber-900 border-amber-200' },
+            { label: 'Aprobadas',  value: resumenPost.aprob,  color: 'bg-green-50 text-green-900 border-green-200' },
+            { label: 'Rechazadas', value: resumenPost.rech,   color: 'bg-red-50 text-red-900 border-red-200' },
+          ].map((x) => (
+            <div key={x.label} className={`rounded-2xl border p-4 ${x.color}`}>
+              <p className="text-xs font-semibold opacity-80">{x.label}</p>
+              <p className="text-2xl font-bold mt-0.5">{x.value}</p>
             </div>
-          )}
-
-          {/* Por docente */}
-          {Object.keys(stats.porDocente).length > 0 && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <TrendingDown size={18} className="text-red-500" />
-                <h2 className="text-base font-semibold text-gray-800">Postulaciones por Docente</h2>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                      <th className="text-left py-2 pr-6">Docente</th>
-                      <th className="text-right py-2">Postulaciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-50">
-                    {Object.entries(stats.porDocente)
-                      .sort(([, a], [, b]) => b - a)
-                      .map(([docente, count]) => (
-                        <tr key={docente} className="hover:bg-gray-50/50">
-                          <td className="py-3 pr-6 font-medium text-gray-800">{docente}</td>
-                          <td className="py-3 text-right font-bold text-gray-900">{count}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* Listado completo de postulaciones */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Users size={18} className="text-red-500" />
-              <h2 className="text-base font-semibold text-gray-800">
-                Todas las Postulaciones
-                <span className="ml-2 text-xs font-normal text-gray-400">({postulaciones.length})</span>
-              </h2>
-            </div>
-
-            {postulaciones.length === 0 ? (
-              <div className="py-10 text-center">
-                <Users size={36} className="text-gray-200 mx-auto mb-3" />
-                <p className="text-sm text-gray-400">Aún no hay postulaciones registradas.</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                      <th className="text-left py-2 pr-4">Estudiante</th>
-                      <th className="text-left py-2 pr-4">Materia</th>
-                      <th className="text-left py-2 pr-4">Categoría</th>
-                      <th className="text-left py-2 pr-4">Docente</th>
-                      <th className="text-left py-2">Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-50">
-                    {postulaciones.map((p) => {
-                      const Icon = ESTADO_ICON[p.estado];
-                      return (
-                        <tr key={p.id} className="hover:bg-gray-50/50">
-                          <td className="py-3 pr-4">
-                            <p className="font-medium text-gray-900">{p.estudianteApellidos}, {p.estudianteNombres}</p>
-                            <p className="text-xs text-gray-400">{p.estudianteId}</p>
-                          </td>
-                          <td className="py-3 pr-4 text-gray-600">{p.materiaNombre} — G{p.materiaGrupo}</td>
-                          <td className="py-3 pr-4 text-gray-600">{p.categoria}</td>
-                          <td className="py-3 pr-4 text-gray-600">{p.docenteNombre}</td>
-                          <td className="py-3">
-                            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-1 rounded-lg ${ESTADO_COLOR[p.estado]}`}>
-                              <Icon size={11} />{p.estado}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+          ))}
         </div>
-      </div>
-    </>
+
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <span className="text-sm font-semibold text-gray-800">Últimas postulaciones</span>
+            <span className="text-xs text-gray-400">Orden: más reciente primero</span>
+          </div>
+          {recientes.length === 0 ? (
+            <p className="px-6 py-10 text-center text-sm text-gray-400 italic">
+              Aún no hay postulaciones registradas en el programa.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    <th className="px-6 py-3">Estudiante</th>
+                    <th className="px-6 py-3">Materia</th>
+                    <th className="px-6 py-3">Estado</th>
+                    <th className="px-6 py-3">Categoría</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {recientes.map((p) => (
+                    <tr key={p.id} className="hover:bg-gray-50/80">
+                      <td className="px-6 py-3.5 text-gray-800">
+                        {p.estudianteApellidos}, {p.estudianteNombres}
+                        <span className="block text-xs text-gray-400 font-mono">{p.estudianteCodigo}</span>
+                      </td>
+                      <td className="px-6 py-3.5 text-gray-600">
+                        {p.materiaNombre} · {p.materiaGrupo}
+                      </td>
+                      <td className="px-6 py-3.5">
+                        {p.estado === 'PENDIENTE' && <Badge color="amber">{p.estado}</Badge>}
+                        {p.estado === 'APROBADA'  && <Badge color="green">{p.estado}</Badge>}
+                        {p.estado === 'RECHAZADA' && <Badge color="red">{p.estado}</Badge>}
+                      </td>
+                      <td className="px-6 py-3.5 text-gray-600">{p.categoria}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+    </div>
   );
 };
 

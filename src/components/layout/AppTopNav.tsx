@@ -11,7 +11,12 @@ interface NavItem {
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
   DOCENTE:     [{ to: '/materias',             label: 'Materias' }],
-  DIRECTOR:    [{ to: '/director/materias',    label: 'Materias' }, { to: '/director/postulaciones', label: 'Postulaciones' }],
+  DIRECTOR:    [
+    { to: '/director/inicio',         label: 'Inicio' },
+    { to: '/director/materias',       label: 'Materias' },
+    { to: '/director/postulaciones',  label: 'Postulaciones' },
+    { to: '/director/reportes',      label: 'Reportes' },
+  ],
   ADMIN:       [],
   PSICOLOGO:   [],
   COORDINADOR: [],
@@ -20,7 +25,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
 
 const HOME_POR_ROL: Record<string, string> = {
   DOCENTE:     '/materias',
-  DIRECTOR:    '/director/materias',
+  DIRECTOR:    '/director/inicio',
   ADMIN:       '/perfil',
   PSICOLOGO:   '/perfil',
   COORDINADOR: '/perfil',
