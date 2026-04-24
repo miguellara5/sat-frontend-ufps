@@ -10,13 +10,13 @@ interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
-  ({ label, icon, error, hasError, rightElement, labelSuffix, className: _className, ...props }, ref) => {
+  ({ label, icon, error, hasError, rightElement, labelSuffix, className, ...props }, ref) => {
     const borderClass = hasError
       ? 'border-red-500 ring-1 ring-red-400'
       : 'border-gray-300 focus-within:border-red-400 focus-within:ring-1 focus-within:ring-red-300';
 
     return (
-      <div>
+      <div className={className}>
         {(label || labelSuffix) && (
           <div className="flex items-center justify-between mb-1">
             {label && <label className="block text-sm font-medium text-gray-700">{label}</label>}

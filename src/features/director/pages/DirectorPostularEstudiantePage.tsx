@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link, Navigate, useNavigate } from 'react-router-dom';
-import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, CheckCircle2, ShieldCheck } from 'lucide-react';
-import { EstudianteCard } from '../../materias/components/EstudianteCard';
-import { getEstudianteDetalle } from '../../materias/services/estudianteService';
+import {
+  ChevronLeft, GraduationCap, DollarSign, User, Building2,
+  UserPlus, CheckCircle2, ShieldCheck,
+} from 'lucide-react';
 import { usePostulacionesStore, usePostulacionEstudiante } from '../../../store/postulacionesStore';
-import type { CategoriaRiesgo, Materia } from '../../materias/types';
-import materiasData from '../../materias/mocks/materias.json';
+import { useAuthStore } from '../../../store/authStore';
+import { siaApi } from '../../../lib/axios';
 import { toast } from 'react-hot-toast';
-
-const materias = materiasData as Materia[];
+import type { CategoriaRiesgo } from '../../materias/types';
+import type { EstudianteSIAPerfil } from '../../estudiante/services/estudiantePropioService';
 
 interface Categoria {
   id: CategoriaRiesgo;
@@ -26,43 +27,58 @@ const CATEGORIAS: Categoria[] = [
 export const DirectorPostularEstudiantePage = () => {
   const navigate = useNavigate();
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
-
   const postularDirector  = usePostulacionesStore((s) => s.postularDirector);
   const postulacionActual = usePostulacionEstudiante(estudianteId ?? '', materiaId ?? '');
+  const user              = useAuthStore((s) => s.user);
 
-  const [categoria,     setCategoria]     = useState<CategoriaRiesgo>('Académico');
+  const [perfil, setPerfil]               = useState<EstudianteSIAPerfil | null>(null);
+  const [loading, setLoading]             = useState(true);
+  const [categoria, setCategoria]         = useState<CategoriaRiesgo>('Académico');
   const [justificacion, setJustificacion] = useState('');
-  const [submitting,    setSubmitting]    = useState(false);
-  const [exito,         setExito]         = useState(false);
+  const [submitting, setSubmitting]       = useState(false);
+  const [exito, setExito]                 = useState(false);
+
+  useEffect(() => {
+    if (!estudianteId) return;
+    siaApi
+      .get<EstudianteSIAPerfil>(`/api/sia/estudiantes/${estudianteId}`)
+      .then((r) => setPerfil(r.data))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [estudianteId]);
 
   if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
 
-  const estudiante = getEstudianteDetalle(estudianteId);
-  if (!estudiante) return <Navigate to={`/director/materias/${materiaId}`} replace />;
-
-  const materia = materias.find((m) => m.id === materiaId);
   const baseUrl = `/director/materias/${materiaId}/estudiante/${estudianteId}`;
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-16">
+        <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!perfil) {
+    return <Navigate to={`/director/materias/${materiaId}`} replace />;
+  }
 
   if (postulacionActual) {
     return (
-      <div className="max-w-4xl mx-auto space-y-6">
-        <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
-          <ChevronLeft size={16} /> Volver al estudiante
-        </Link>
-        <EstudianteCard estudiante={estudiante} />
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center space-y-3">
-          <CheckCircle2 size={48} className="text-green-500 mx-auto" />
-          <h2 className="text-xl font-bold text-gray-800">Estudiante ya postulado</h2>
-          <p className="text-sm text-gray-500">
-            Este estudiante fue postulado en categoría <span className="font-semibold">{postulacionActual.categoria}</span>.
-            Estado actual: <span className="font-semibold">{postulacionActual.estado}</span>
-          </p>
-          <button onClick={() => navigate(baseUrl)}
-            className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
-            style={{ backgroundColor: '#C0392B' }}>
-            Volver al perfil
-          </button>
-        </div>
+      <div className="max-w-xl mx-auto py-16 text-center space-y-4">
+        <CheckCircle2 size={48} className="text-green-500 mx-auto" />
+        <h2 className="text-xl font-bold text-gray-800">Estudiante ya postulado</h2>
+        <p className="text-sm text-gray-500">
+          Categoría: <span className="font-semibold">{postulacionActual.categoria}</span>
+          {' · '}Estado: <span className="font-semibold">{postulacionActual.estado}</span>
+        </p>
+        <button
+          onClick={() => navigate(baseUrl)}
+          className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
+          style={{ backgroundColor: '#C0392B' }}
+        >
+          Volver al perfil
+        </button>
       </div>
     );
   }
@@ -74,17 +90,17 @@ export const DirectorPostularEstudiantePage = () => {
 
     postularDirector({
       estudianteId,
-      estudianteNombres:   estudiante.nombres,
-      estudianteApellidos: estudiante.apellidos,
-      estudianteCodigo:    estudiante.codigo,
+      estudianteNombres:   perfil.nombre,
+      estudianteApellidos: perfil.apellido,
+      estudianteCodigo:    perfil.codigo,
       materiaId,
-      materiaNombre:   materia?.nombre     ?? 'Materia',
-      materiaGrupo:    materia?.grupo      ?? '',
-      docenteUsername: materia?.docenteNombre?.toLowerCase().replace(/\s/g, '.') ?? 'docente',
-      docenteNombre:   materia?.docenteNombre ?? 'Docente',
-      carrera:         materia?.programa   ?? 'Ingeniería de Sistemas',
+      materiaNombre:   materiaId,
+      materiaGrupo:    '',
+      docenteUsername: user?.sub ?? 'director',
+      docenteNombre:   user?.sub ?? 'Director',
+      carrera:         perfil.programa,
       categoria,
-      justificacion: justificacion.trim(),
+      justificacion:   justificacion.trim(),
     });
 
     setSubmitting(false);
@@ -94,69 +110,84 @@ export const DirectorPostularEstudiantePage = () => {
 
   if (exito) {
     return (
-      <div className="max-w-4xl mx-auto space-y-6">
-        <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
-          <ChevronLeft size={16} /> Volver al estudiante
-        </Link>
-        <EstudianteCard estudiante={estudiante} />
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center space-y-3">
-          <ShieldCheck size={48} className="text-green-500 mx-auto" />
-          <h2 className="text-xl font-bold text-gray-800">¡Postulación aprobada!</h2>
-          <p className="text-sm text-gray-500">
-            La postulación fue aprobada automáticamente. El docente de la materia ha sido notificado.
-          </p>
-          <button onClick={() => navigate(baseUrl)}
-            className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
-            style={{ backgroundColor: '#C0392B' }}>
-            Volver al perfil
-          </button>
-        </div>
+      <div className="max-w-xl mx-auto py-16 text-center space-y-4">
+        <ShieldCheck size={48} className="text-green-500 mx-auto" />
+        <h2 className="text-xl font-bold text-gray-800">¡Postulación aprobada!</h2>
+        <p className="text-sm text-gray-500">
+          La postulación fue aprobada automáticamente. El docente ha sido notificado.
+        </p>
+        <button
+          onClick={() => navigate(baseUrl)}
+          className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
+          style={{ backgroundColor: '#C0392B' }}
+        >
+          Volver al perfil
+        </button>
       </div>
     );
   }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors">
+      <Link
+        to={baseUrl}
+        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
+      >
         <ChevronLeft size={16} /> Volver al estudiante
       </Link>
 
-      <EstudianteCard estudiante={estudiante} />
+      {/* Student header */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center text-red-600 font-bold">
+            {perfil.nombre.charAt(0)}{perfil.apellido.charAt(0)}
+          </div>
+          <div>
+            <p className="text-base font-semibold text-gray-900">
+              {perfil.apellido}, {perfil.nombre}
+            </p>
+            <p className="text-xs text-gray-500">{perfil.programa} · Código {perfil.codigo}</p>
+          </div>
+          {perfil.ac012 && (
+            <span className="ml-auto text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full font-semibold">
+              AC012
+            </span>
+          )}
+        </div>
+      </div>
 
-      {/* Aviso Director */}
+      {/* Director notice */}
       <div className="flex items-start gap-3 rounded-xl bg-green-50 border border-green-200 px-4 py-3">
         <ShieldCheck size={18} className="text-green-600 mt-0.5 shrink-0" />
         <p className="text-sm text-green-800">
-          Como <span className="font-semibold">Director de Plan de Estudios</span>, tu postulación queda aprobada
-          de forma inmediata. El docente de la materia recibirá una notificación.
+          Como <span className="font-semibold">Director de Plan de Estudios</span>, tu postulación queda
+          aprobada de forma inmediata.
         </p>
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-6">
         <h2 className="text-xl font-bold text-gray-900">Postular Estudiante al SAT</h2>
 
-        {/* Materia info */}
-        {materia && (
-          <div className="rounded-xl bg-gray-50 border border-gray-100 px-4 py-3 text-sm text-gray-700">
-            <span className="font-semibold">{materia.nombre}</span> · Grupo {materia.grupo}
-            {materia.docenteNombre && <span className="text-gray-500"> · Docente: {materia.docenteNombre}</span>}
-          </div>
-        )}
-
-        {/* Categorías */}
         <div>
-          <div className="flex items-baseline justify-between flex-wrap gap-2 mb-4">
-            <p className="text-sm font-semibold text-gray-700">Categoría de Riesgo</p>
-            <p className="text-xs text-gray-400">Seleccione la categoría principal</p>
-          </div>
+          <p className="text-sm font-semibold text-gray-700 mb-3">Categoría de Riesgo</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {CATEGORIAS.map((cat) => {
               const active = categoria === cat.id;
               return (
-                <button key={cat.id} type="button" onClick={() => setCategoria(cat.id)}
-                  className={`rounded-xl border-2 p-4 text-left transition-all ${active ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-white hover:border-red-200 hover:bg-red-50/40'}`}>
-                  <span className={`mb-2 block ${active ? 'text-red-600' : 'text-gray-400'}`}>{cat.icon}</span>
-                  <p className={`text-sm font-semibold mb-1 ${active ? 'text-red-700' : 'text-gray-700'}`}>{cat.id}</p>
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoria(cat.id)}
+                  className={`rounded-xl border-2 p-4 text-left transition-all ${
+                    active ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-white hover:border-red-200'
+                  }`}
+                >
+                  <span className={`mb-2 block ${active ? 'text-red-600' : 'text-gray-400'}`}>
+                    {cat.icon}
+                  </span>
+                  <p className={`text-sm font-semibold mb-1 ${active ? 'text-red-700' : 'text-gray-700'}`}>
+                    {cat.id}
+                  </p>
                   <p className="text-xs text-gray-500 leading-snug">{cat.descripcion}</p>
                 </button>
               );
@@ -164,29 +195,35 @@ export const DirectorPostularEstudiantePage = () => {
           </div>
         </div>
 
-        {/* Justificación */}
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-2">
             Justificación — {categoria}
           </label>
-          <textarea rows={5} value={justificacion} onChange={(e) => setJustificacion(e.target.value)}
+          <textarea
+            rows={5}
+            value={justificacion}
+            onChange={(e) => setJustificacion(e.target.value)}
             placeholder="Describa brevemente la situación del estudiante..."
-            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-700 placeholder-gray-400 resize-none focus:outline-none focus:border-red-400 transition-colors" />
+            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-700 placeholder-gray-400 resize-none focus:outline-none focus:border-red-400 transition-colors"
+          />
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-3 pt-1">
-          <button type="button" onClick={handlePostular}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handlePostular}
             disabled={submitting || !justificacion.trim()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ backgroundColor: '#C0392B' }}
-            onMouseEnter={(e) => { if (!submitting) e.currentTarget.style.backgroundColor = '#a93226'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#C0392B'; }}>
+          >
             <UserPlus size={16} />
             {submitting ? 'Postulando...' : 'Postular y Aprobar'}
           </button>
-          <button type="button" onClick={() => navigate(baseUrl)}
-            className="px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors">
+          <button
+            type="button"
+            onClick={() => navigate(baseUrl)}
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100 transition-colors"
+          >
             Cancelar
           </button>
         </div>

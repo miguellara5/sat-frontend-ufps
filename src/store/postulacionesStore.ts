@@ -12,8 +12,8 @@ export interface Notificacion {
   timestamp: number;
   leida: boolean;
   postulacionId: string;
-  /** DIRECTOR = notificación para el director del plan. DOCENTE = de vuelta al docente. */
-  paraRol: 'DIRECTOR' | 'DOCENTE';
+  /** DIRECTOR = notificación para el director del plan. DOCENTE = de vuelta al docente. VICERRECTOR = escalada al Vicerrector. */
+  paraRol: 'DIRECTOR' | 'DOCENTE' | 'VICERRECTOR';
   /** username del docente destinatario cuando paraRol === 'DOCENTE' */
   paraUsuario?: string;
 }
@@ -34,7 +34,7 @@ interface PostulacionesState {
   postularDirector: (data: PostulacionInput) => string;
 
   marcarNotifLeida: (id: string) => void;
-  marcarTodasLeidas: (rol: 'DIRECTOR' | 'DOCENTE', paraUsuario?: string) => void;
+  marcarTodasLeidas: (rol: 'DIRECTOR' | 'DOCENTE' | 'VICERRECTOR', paraUsuario?: string) => void;
 }
 
 function genId(): string {
@@ -70,7 +70,7 @@ export const usePostulacionesStore = create<PostulacionesState>()(
         const p = get().postulaciones.find((x) => x.id === postulacionId);
         if (!p) return;
 
-        const notif: Notificacion = {
+        const notifDocente: Notificacion = {
           id: genId(),
           tipo: 'postulacion_aprobada',
           titulo: '✅ Postulación aprobada',
@@ -82,13 +82,24 @@ export const usePostulacionesStore = create<PostulacionesState>()(
           paraUsuario: p.docenteUsername,
         };
 
+        const notifVice: Notificacion = {
+          id: genId(),
+          tipo: 'postulacion_aprobada',
+          titulo: '📋 Seguimiento SAT aprobado',
+          mensaje: `El Director aprobó el seguimiento de ${p.estudianteNombres} ${p.estudianteApellidos} (${p.categoria}) en ${p.materiaNombre}.`,
+          timestamp: Date.now(),
+          leida: false,
+          postulacionId,
+          paraRol: 'VICERRECTOR',
+        };
+
         set((s) => ({
           postulaciones: s.postulaciones.map((x) =>
             x.id === postulacionId
               ? { ...x, estado: 'APROBADA' as EstadoPostulacion, fechaResolucion: Date.now(), observacion }
               : x
           ),
-          notificaciones: [...s.notificaciones, notif],
+          notificaciones: [...s.notificaciones, notifDocente, notifVice],
         }));
       },
 
@@ -162,7 +173,7 @@ export const usePostulacionesStore = create<PostulacionesState>()(
 );
 
 /** Hook: conteo de no leídas para el usuario actual */
-export function useUnreadCount(rol: 'DIRECTOR' | 'DOCENTE', paraUsuario?: string) {
+export function useUnreadCount(rol: 'DIRECTOR' | 'DOCENTE' | 'VICERRECTOR', paraUsuario?: string) {
   return usePostulacionesStore((s) =>
     s.notificaciones.filter((n) => {
       if (n.leida) return false;

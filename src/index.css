@@ -1,1 +1,76 @@
 @import "tailwindcss";
+
+/* ============================================================
+   Tokens del sistema de diseño SAT — Material Design 3
+   ============================================================ */
+@theme {
+  /* Colores */
+  --color-primary:                 #a7000a;
+  --color-on-primary:              #ffffff;
+  --color-primary-container:       #ffdad6;
+  --color-on-primary-container:    #410002;
+  --color-secondary:               #775652;
+  --color-on-secondary:            #ffffff;
+  --color-secondary-container:     #ffdad6;
+  --color-on-secondary-container:  #2c1512;
+  --color-tertiary:                #715b2e;
+  --color-on-tertiary:             #ffffff;
+  --color-tertiary-container:      #fddfa6;
+  --color-on-tertiary-container:   #261a00;
+  --color-error:                   #ba1a1a;
+  --color-on-error:                #ffffff;
+  --color-error-container:         #ffdad6;
+  --color-on-error-container:      #93000a;
+  --color-surface:                 #fff8f7;
+  --color-on-surface:              #201a19;
+  --color-surface-variant:         #f5ddda;
+  --color-on-surface-variant:      #534341;
+  --color-outline:                 #857370;
+  --color-outline-variant:         #d8c2be;
+  --color-surface-container-lowest:  #ffffff;
+  --color-surface-container-low:     #fff0ee;
+  --color-surface-container:         #fde8e5;
+  --color-surface-container-high:    #f7e3e0;
+  --color-surface-container-highest: #f1ddda;
+  --color-inverse-surface:           #362f2e;
+  --color-inverse-on-surface:        #fbeeec;
+  --color-inverse-primary:           #ffb4ab;
+
+  /* Tipografía */
+  --font-headline: 'Manrope', sans-serif;
+  --font-body:     'Inter', sans-serif;
+  --font-label:    'Inter', sans-serif;
+
+  /* Radios */
+  --radius-xl:  16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
+
+  /* Sombras */
+  --shadow-card:     0 20px 40px rgba(41,23,21,0.06);
+  --shadow-elevated: 0 4px 16px rgba(41,23,21,0.08);
+  --shadow-ambient:  0 2px 8px rgba(41,23,21,0.05);
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-on-surface font-body;
+  }
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+}
+
+@layer utilities {
+  .bg-geometric-circles {
+    background-color: #fff8f7;
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(167, 0, 10, 0.03) 0%, transparent 20%),
+      radial-gradient(circle at 90% 80%, rgba(167, 0, 10, 0.03) 0%, transparent 30%),
+      radial-gradient(circle at 50% 50%, rgba(167, 0, 10, 0.02) 0%, transparent 50%);
+  }
+  .gradient-primary {
+    background: linear-gradient(135deg, #a7000a 0%, #d21116 100%);
+  }
+}
+
