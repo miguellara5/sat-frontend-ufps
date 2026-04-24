@@ -2,6 +2,14 @@ import { authApi } from '../../../lib/axios';
 import { useAuthStore } from '../../../store/authStore';
 import type { User } from '../../../store/authStore';
 
+function parseJwt(token: string) {
+  try {
+    return JSON.parse(atob(token.split('.')[1]));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Datos de prueba locales (alineados con `sat-backend/docker/mongodb/mongo-init.js` cuando aplica).
  * Contraseña común del seed: Admin123!
@@ -148,5 +156,27 @@ export const authService = {
 
   logout: () => {
     useAuthStore.getState().logout();
+  },
+
+  /**
+   * Login con Google OAuth2 (flujo Authorization Code).
+   * El backend valida que el correo sea @ufps.edu.co antes de emitir el JWT.
+   */
+  loginWithGoogle: async (code: string, redirectUri: string) => {
+    const response = await authApi.post('/auth/google', { code, redirectUri });
+    const raw = response.data as Record<string, unknown>;
+    const accessToken =
+      (raw.accessToken as string | undefined) ?? (raw.access_token as string | undefined);
+    if (!accessToken) throw new Error('Login Google sin accessToken');
+    const payload = parseJwt(accessToken);
+    const user: User = payload
+      ? {
+          username: payload.sub ?? '',
+          rol: (payload.roles?.[0] as string) ?? 'ESTUDIANTE',
+          nombre: payload.nombre,
+        }
+      : { username: '', rol: 'ESTUDIANTE' };
+    useAuthStore.getState().login(accessToken, user);
+    return response.data;
   },
 };

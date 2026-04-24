@@ -21,6 +21,8 @@ const PostulacionDetallePage               = lazy(() => import('../features/dire
 const DirectorPostularEstudiantePage       = lazy(() => import('../features/director/pages/DirectorPostularEstudiantePage'));
 const DirectorHomePage                      = lazy(() => import('../features/director/pages/DirectorHomePage'));
 const DirectorReportesPage                  = lazy(() => import('../features/director/pages/DirectorReportesPage'));
+const DashboardPage                         = lazy(() => import('../features/dashboard/pages/DashboardPage'));
+const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -29,8 +31,10 @@ const LoginRoute = () => {
 
 const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
-  if (rol === 'DOCENTE')  return <Navigate to="/materias"          replace />;
-  if (rol === 'DIRECTOR') return <Navigate to="/director/inicio" replace />;
+  if (rol === 'DOCENTE')   return <Navigate to="/materias"         replace />;
+  if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
+  if (rol === 'ADMIN' || rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
+    return <Navigate to="/dashboard" replace />;
   return <Navigate to="/perfil" replace />;
 };
 
@@ -44,6 +48,9 @@ export const AppRoutes = () => (
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginRoute />} />
           </Route>
+
+          {/* Callback de Google OAuth2 — fuera del layout autenticado */}
+          <Route path="/login/estudiante/google-callback" element={<GoogleCallbackPage />} />
 
           {/* Rutas privadas */}
           <Route
@@ -64,6 +71,9 @@ export const AppRoutes = () => (
             </Route>
 
             <Route path="perfil" element={<PerfilPage />} />
+
+            {/* Panel administrativo (ADMIN / VICERRECTOR / PSICOLOGO / MEDICO) */}
+            <Route path="dashboard" element={<DashboardPage />} />
 
             {/* Director de Plan de Estudios */}
             <Route path="director/inicio" element={<DirectorHomePage />} />
