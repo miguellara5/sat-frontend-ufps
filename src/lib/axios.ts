@@ -37,11 +37,14 @@ const createClient = (baseURL: string): AxiosInstance => {
   return client;
 };
 
-export const authApi = createClient(import.meta.env.VITE_AUTH_API_URL);
-export const alertsApi = createClient(import.meta.env.VITE_ALERTS_API_URL);
-export const studentApi = createClient(import.meta.env.VITE_STUDENT_API_URL);
-export const followupApi = createClient(import.meta.env.VITE_FOLLOWUP_API_URL);
-export const siaApi = createClient(import.meta.env.VITE_SIA_API_URL);
+// URL relativa: en dev el proxy de Vite enruta por prefijo de path,
+// en producción nginx hace lo mismo hacia el gateway.
+const API_BASE = '/api';
 
-// Mantener 'api' para compatibilidad o como cliente por defecto
+export const authApi     = createClient(API_BASE);
+export const alertsApi   = createClient(API_BASE);
+export const studentApi  = createClient(API_BASE);
+export const followupApi = createClient(API_BASE);
+export const siaApi      = createClient(API_BASE);
+
 export const api = authApi;
