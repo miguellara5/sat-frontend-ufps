@@ -4,7 +4,7 @@ import { ChevronLeft, AlertTriangle, Shield, Gift } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService';
-import type { TipoRiesgo, NivelIndicador, IndicadorRiesgo, Beneficio } from '../types';
+import type { TipoRiesgo, NivelIndicador, Beneficio } from '../types';
 
 // ─── Helpers de color ─────────────────────────────────────────────────────────
 const TIPOS: TipoRiesgo[] = ['Académico', 'Económico', 'Individual', 'Institucional'];
