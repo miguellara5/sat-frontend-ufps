@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Users, ChevronRight, GraduationCap } from 'lucide-react';
+import { BookOpen, Users, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
 import type { Materia, EstudianteMateria } from '../../materias/types';
 import materiasData    from '../../materias/mocks/materias.json';
 import estudiantesData from '../../materias/mocks/estudiantes.json';
@@ -26,6 +26,12 @@ export const DirectorMateriasListPage = () => {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
+      <Link
+        to="/director/inicio"
+        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors w-fit"
+      >
+        <ChevronLeft size={16} /> Volver al inicio
+      </Link>
       <div>
         <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>
           Materias del Plan de Estudios

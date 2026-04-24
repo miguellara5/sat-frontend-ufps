@@ -37,7 +37,7 @@ export const PersonalLoginForm = ({ onBack }: PersonalLoginFormProps) => {
       toast.success('¡Bienvenido al sistema SAT!');
       const rol = response?.user?.rol ?? '';
       if (rol === 'DOCENTE')       navigate('/materias');
-      else if (rol === 'DIRECTOR') navigate('/director/materias');
+      else if (rol === 'DIRECTOR') navigate('/director/inicio');
       else                         navigate('/perfil');
     } catch {
       setHasError(true);

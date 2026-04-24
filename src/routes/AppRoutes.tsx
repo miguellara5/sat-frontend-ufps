@@ -19,6 +19,8 @@ const DirectorEstudianteDetallePage = lazy(() => import('../features/director/pa
 const PostulacionesListPage       = lazy(() => import('../features/director/pages/PostulacionesListPage'));
 const PostulacionDetallePage               = lazy(() => import('../features/director/pages/PostulacionDetallePage'));
 const DirectorPostularEstudiantePage       = lazy(() => import('../features/director/pages/DirectorPostularEstudiantePage'));
+const DirectorHomePage                      = lazy(() => import('../features/director/pages/DirectorHomePage'));
+const DirectorReportesPage                  = lazy(() => import('../features/director/pages/DirectorReportesPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -28,7 +30,7 @@ const LoginRoute = () => {
 const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
   if (rol === 'DOCENTE')  return <Navigate to="/materias"          replace />;
-  if (rol === 'DIRECTOR') return <Navigate to="/director/materias" replace />;
+  if (rol === 'DIRECTOR') return <Navigate to="/director/inicio" replace />;
   return <Navigate to="/perfil" replace />;
 };
 
@@ -64,6 +66,9 @@ export const AppRoutes = () => (
             <Route path="perfil" element={<PerfilPage />} />
 
             {/* Director de Plan de Estudios */}
+            <Route path="director/inicio" element={<DirectorHomePage />} />
+            <Route path="director/reportes" element={<DirectorReportesPage />} />
+            <Route path="director" element={<Navigate to="/director/inicio" replace />} />
             <Route path="director/materias">
               <Route index element={<DirectorMateriasListPage />} />
               <Route path=":id" element={<DirectorMateriaDetallePage />} />
