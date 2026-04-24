@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { usePostulacionEstudiante } from '../../../store/postulacionesStore';
 import type { EstadoPostulacion } from '../types';
 
+export type ModoAcciones = 'datos' | 'asignaturas' | 'riesgos' | 'postular';
+
 interface Props {
-  mode: 'detalle' | 'postular';
+  mode: ModoAcciones;
   materiaId: string;
   estudianteId: string;
 }
@@ -16,12 +18,26 @@ const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; I
 };
 
 export const AccionesGestion = ({ mode, materiaId, estudianteId }: Props) => {
-  const navigate = useNavigate();
-  const baseUrl  = `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const navigate    = useNavigate();
+  const baseUrl     = `/materias/${materiaId}/estudiante/${estudianteId}`;
   const postulacion = usePostulacionEstudiante(estudianteId, materiaId);
 
-  const estadoCfg = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
+  const estadoCfg   = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
   const yaPostulado = !!postulacion;
+  const enPostular  = mode === 'postular';
+
+  // Links que se muestran según la vista activa (todo excepto la actual)
+  const LINKS: Record<ModoAcciones, Array<{ label: string; path: string }>> = {
+    datos:       [{ label: 'Riesgos',              path: `${baseUrl}/riesgos`           },
+                  { label: 'Perfil Académico',      path: `${baseUrl}/perfil-academico`  }],
+    asignaturas: [{ label: 'Datos del Estudiante', path: baseUrl                        },
+                  { label: 'Riesgos',              path: `${baseUrl}/riesgos`           }],
+    riesgos:     [{ label: 'Datos del Estudiante', path: baseUrl                        },
+                  { label: 'Perfil Académico',     path: `${baseUrl}/perfil-academico`  }],
+    postular:    [{ label: 'Datos del Estudiante', path: baseUrl                        },
+                  { label: 'Riesgos',              path: `${baseUrl}/riesgos`           },
+                  { label: 'Perfil Académico',     path: `${baseUrl}/perfil-academico`  }],
+  };
 
   return (
     <aside className="w-72 shrink-0">
@@ -42,29 +58,25 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId }: Props) => {
           </div>
         )}
 
-        {mode === 'detalle' ? (
-          <>
-            <button
-              onClick={() => !yaPostulado && navigate(`${baseUrl}/postular`)}
-              disabled={yaPostulado}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: '#C0392B' }}
-              onMouseEnter={(e) => { if (!yaPostulado) e.currentTarget.style.backgroundColor = '#a93226'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#C0392B'; }}
-            >
-              <UserPlus size={16} />
-              {yaPostulado ? 'Ya postulado' : 'Postular Estudiante'}
-            </button>
-            <ActionLink label="Riesgos"          onClick={() => {}} />
-            <ActionLink label="Perfil Académico" onClick={() => {}} />
-          </>
-        ) : (
-          <>
-            <ActionLink label="Datos del Estudiante" onClick={() => navigate(baseUrl)} />
-            <ActionLink label="Riesgos"               onClick={() => {}} />
-            <ActionLink label="Perfil Académico"      onClick={() => {}} />
-          </>
+        {/* Botón Postular (en todas las vistas excepto la de postular) */}
+        {!enPostular && (
+          <button
+            onClick={() => !yaPostulado && navigate(`${baseUrl}/postular`)}
+            disabled={yaPostulado}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ backgroundColor: '#C0392B' }}
+            onMouseEnter={(e) => { if (!yaPostulado) e.currentTarget.style.backgroundColor = '#a93226'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#C0392B'; }}
+          >
+            <UserPlus size={16} />
+            {yaPostulado ? 'Ya postulado' : 'Postular Estudiante'}
+          </button>
         )}
+
+        {/* Links de navegación */}
+        {LINKS[mode].map(({ label, path }) => (
+          <ActionLink key={path} label={label} onClick={() => navigate(path)} />
+        ))}
       </div>
     </aside>
   );

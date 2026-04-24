@@ -11,6 +11,8 @@ const MateriasListPage            = lazy(() => import('../features/materias/page
 const MateriaDetallePage          = lazy(() => import('../features/materias/pages/MateriaDetallePage'));
 const EstudianteDetallePage       = lazy(() => import('../features/materias/pages/EstudianteDetallePage'));
 const PostularEstudiantePage      = lazy(() => import('../features/materias/pages/PostularEstudiantePage'));
+const PerfilAcademicoPage         = lazy(() => import('../features/materias/pages/PerfilAcademicoPage'));
+const RiesgosPage                 = lazy(() => import('../features/materias/pages/RiesgosPage'));
 const LoginPage                   = lazy(() => import('../features/auth/pages/LoginPage'));
 const PerfilPage                  = lazy(() => import('../features/perfil/pages/PerfilPage'));
 const DirectorMateriasListPage    = lazy(() => import('../features/director/pages/DirectorMateriasListPage'));
@@ -66,8 +68,10 @@ export const AppRoutes = () => (
             <Route path="materias">
               <Route index element={<MateriasListPage />} />
               <Route path=":id" element={<MateriaDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId"            element={<EstudianteDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId/postular"   element={<PostularEstudiantePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId"                        element={<EstudianteDetallePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/postular"              element={<PostularEstudiantePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/perfil-academico"      element={<PerfilAcademicoPage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/riesgos"               element={<RiesgosPage />} />
             </Route>
 
             <Route path="perfil" element={<PerfilPage />} />

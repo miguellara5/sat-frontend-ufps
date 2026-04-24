@@ -114,7 +114,7 @@ export const EstudianteDetallePage = () => {
         </div>
 
         {/* Sidebar */}
-        <AccionesGestion mode="detalle" materiaId={materiaId} estudianteId={estudianteId} />
+        <AccionesGestion mode="datos" materiaId={materiaId} estudianteId={estudianteId} />
       </div>
     </div>
   );
