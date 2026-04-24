@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { useAuthStore } from '../../../store/authStore';
 import { Mail, LogIn, ChevronLeft } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { authService } from '../services/authService';
@@ -33,11 +34,13 @@ export const PersonalLoginForm = ({ onBack }: PersonalLoginFormProps) => {
     setIsLoading(true);
     setHasError(false);
     try {
-      const response = await authService.loginPersonal(data.correo, data.password);
+      await authService.loginPersonal(data.correo, data.password);
       toast.success('¡Bienvenido al sistema SAT!');
-      const rol = response?.user?.rol ?? '';
+      const rol = useAuthStore.getState().user?.rol ?? '';
       if (rol === 'DOCENTE')       navigate('/materias');
       else if (rol === 'DIRECTOR') navigate('/director/inicio');
+      else if (rol === 'ADMIN' || rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
+        navigate('/dashboard');
       else                         navigate('/perfil');
     } catch {
       setHasError(true);
@@ -77,8 +80,8 @@ export const PersonalLoginForm = ({ onBack }: PersonalLoginFormProps) => {
           {...register('correo', {
             required: 'El correo es obligatorio',
             pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Ingrese un correo válido' },
+            onChange: clearError,
           })}
-          onChange={clearError}
         />
 
         <PasswordField
