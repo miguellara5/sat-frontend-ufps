@@ -19,10 +19,28 @@ interface FormData {
   rememberMe: boolean;
 }
 
-type AlertType = 'credentials' | 'google' | null;
+type AlertType = 'credentials' | 'google_no_client' | null;
 
 interface EstudianteLoginFormProps {
   onBack: () => void;
+}
+
+function redirectToGoogle() {
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+  if (!clientId) {
+    return false;
+  }
+  const redirectUri = `${window.location.origin}/login/estudiante/google-callback`;
+  const params = new URLSearchParams({
+    client_id:     clientId,
+    redirect_uri:  redirectUri,
+    response_type: 'code',
+    scope:         'openid email profile',
+    access_type:   'offline',
+    prompt:        'select_account',
+  });
+  window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  return true;
 }
 
 export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
@@ -48,6 +66,13 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
     }
   };
 
+  const handleGoogleLogin = () => {
+    const started = redirectToGoogle();
+    if (!started) {
+      setAlertType('google_no_client');
+    }
+  };
+
   return (
     <Card className="w-full max-w-md px-8 py-8">
       <button
@@ -67,11 +92,11 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
           className="mb-5"
         />
       )}
-      {alertType === 'google' && (
+      {alertType === 'google_no_client' && (
         <Alert
           variant="warning"
-          title="Acceso restringido"
-          message="El inicio con Google solo está disponible para cuentas institucionales @ufps.edu.co."
+          title="Google OAuth no configurado"
+          message="El administrador debe configurar VITE_GOOGLE_CLIENT_ID para habilitar el inicio con Google."
           className="mb-5"
         />
       )}
@@ -118,7 +143,7 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
         </Button>
       </form>
 
-      <GoogleLoginButton onClick={() => setAlertType('google')} />
+      <GoogleLoginButton onClick={handleGoogleLogin} />
 
       <div className="mt-5 p-4 rounded-xl border border-blue-200 bg-blue-50">
         <p className="text-xs text-blue-700 leading-relaxed">
