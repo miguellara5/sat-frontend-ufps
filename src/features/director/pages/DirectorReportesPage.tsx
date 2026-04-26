@@ -1,14 +1,15 @@
-import { useMemo } from 'react';
-import { Download, BarChart3, ListChecks } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Download, BarChart3, ListChecks, Calendar } from 'lucide-react';
 import type { EstudianteMateria, Materia } from '../../materias/types';
 import materiasData    from '../../materias/mocks/materias.json';
 import estudiantesData from '../../materias/mocks/estudiantes.json';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
-import { NOMBRE_PROGRAMA_DIRECTOR, PERIODO_SISTEMA } from '../config/programaDirector';
+import { NOMBRE_PROGRAMA_DIRECTOR, PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../config/programaDirector';
 import { estudiantesDelProgramaEnPeriodo } from '../utils/listadoPrograma';
 import { abrirVistaImprimibleListado } from '../utils/imprimirListadoHTML';
 import { Badge } from '../../../components/ui/Badge';
+import { periodoAcademicoDeEstudiante } from '../utils/periodoEstudiante';
 
 const materias = materiasData as Materia[];
 const todosEst = estudiantesData as EstudianteMateria[];
@@ -24,17 +25,22 @@ function conteosRiesgo(list: EstudianteMateria[]) {
 }
 
 export const DirectorReportesPage = () => {
+  const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_SISTEMA);
   const postulaciones = usePostulacionesStore((s) => s.postulaciones);
 
   const enPrograma = useMemo(
-    () => estudiantesDelProgramaEnPeriodo(todosEst, materias, PERIODO_SISTEMA),
-    []
+    () => estudiantesDelProgramaEnPeriodo(todosEst, materias, periodo),
+    [periodo]
   );
   const countsRiesgo = useMemo(() => conteosRiesgo(enPrograma), [enPrograma]);
 
   const postulacionesPrograma = useMemo(
-    () => postulaciones.filter((p) => p.carrera === NOMBRE_PROGRAMA_DIRECTOR),
-    [postulaciones]
+    () => postulaciones.filter((p) => {
+      const enPlan = p.carrera === NOMBRE_PROGRAMA_DIRECTOR;
+      const esPeriodo = periodoAcademicoDeEstudiante({ id: p.estudianteId } as EstudianteMateria) === periodo;
+      return enPlan && esPeriodo;
+    }),
+    [postulaciones, periodo]
   );
 
   const resumenPost = useMemo(() => {
@@ -55,10 +61,10 @@ export const DirectorReportesPage = () => {
   const imprimirReporteRiesgo = () => {
     abrirVistaImprimibleListado({
       titulo: 'Reporte de riesgo académico (SAT)',
-      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${PERIODO_SISTEMA} · Resumen y detalle de estudiantes`,
+      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${periodo} · Resumen y detalle de estudiantes`,
       columnas: ['Indicador', 'Cantidad'],
       filas: [
-        ['Total estudiantes (listado simulado)', String(countsRiesgo.total)],
+        ['Total estudiantes (en este período)', String(countsRiesgo.total)],
         ['Riesgo leve', String(countsRiesgo.leve)],
         ['Riesgo moderado', String(countsRiesgo.moderado)],
         ['Riesgo crítico', String(countsRiesgo.critico)],
@@ -75,7 +81,7 @@ export const DirectorReportesPage = () => {
   const imprimirSeguimientos = () => {
     abrirVistaImprimibleListado({
       titulo: 'Reporte de seguimiento — postulaciones SAT',
-      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Últimas ${recientes.length} entradas`,
+      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${periodo} · Últimas ${recientes.length} entradas`,
       columnas: ['Fecha', 'Estudiante', 'Materia', 'Estado', 'Categoría'],
       filas: recientes.map((p) => {
         const fecha = new Date(p.fechaPostulacion).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
@@ -93,13 +99,32 @@ export const DirectorReportesPage = () => {
   return (
     <div className="space-y-8 max-w-6xl mx-auto">
 
-      <div>
-        <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>
-          Reportes
-        </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Resumen de riesgo y seguimiento (postulaciones) para {NOMBRE_PROGRAMA_DIRECTOR} · {PERIODO_SISTEMA}
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>
+            Reportes
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Resumen de riesgo y seguimiento para {NOMBRE_PROGRAMA_DIRECTOR}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-gray-200 shadow-sm">
+          <div className="pl-3 text-gray-400">
+            <Calendar size={16} />
+          </div>
+          <select
+            value={periodo}
+            onChange={(e) => setPeriodo(e.target.value as PeriodoPrograma)}
+            className="bg-transparent border-none text-sm font-semibold text-gray-700 focus:ring-0 pr-8"
+          >
+            {PERIODOS_PROGRAMA.map((p) => (
+              <option key={p} value={p}>
+                Período {p} {p === PERIODO_SISTEMA ? '(Actual)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Riesgo */}
@@ -107,7 +132,7 @@ export const DirectorReportesPage = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
             <BarChart3 size={18} className="text-red-500" />
-            Riesgo académico en el programa
+            Riesgo académico en el programa ({periodo})
           </h2>
           <button
             type="button"
@@ -126,7 +151,7 @@ export const DirectorReportesPage = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
             <ListChecks size={18} className="text-red-500" />
-            Seguimiento — postulaciones SAT
+            Seguimiento — postulaciones SAT ({periodo})
           </h2>
           <button
             type="button"
@@ -155,12 +180,12 @@ export const DirectorReportesPage = () => {
 
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-800">Últimas postulaciones</span>
+            <span className="text-sm font-semibold text-gray-800">Postulaciones del período</span>
             <span className="text-xs text-gray-400">Orden: más reciente primero</span>
           </div>
           {recientes.length === 0 ? (
             <p className="px-6 py-10 text-center text-sm text-gray-400 italic">
-              Aún no hay postulaciones registradas en el programa.
+              No hay postulaciones registradas para el período {periodo}.
             </p>
           ) : (
             <div className="overflow-x-auto">
