@@ -9,6 +9,24 @@ import materiasData    from '../mocks/materias.json';
 const estudiantes = estudiantesData as EstudianteMateria[];
 const materias    = materiasData    as Materia[];
 
+/**
+ * Busca un EstudianteMateria por id O por codigo.
+ * Si no existe en el mock (p. ej. estudiante real del SIA), devuelve un objeto
+ * sintético que permite generar datos deterministas a partir del código.
+ */
+function findOrSynth(id: string): EstudianteMateria {
+  return (
+    estudiantes.find((e) => e.id === id || e.codigo === id) ?? {
+      id,
+      codigo: id,
+      nombres: 'Estudiante',
+      apellidos: 'SAT',
+      nivelRiesgo: null,
+      materiaId: '',
+    }
+  );
+}
+
 // ---------- helpers deterministas (sin random) ----------
 function det(seed: number, index: number): number {
   return ((seed * 1664525 + 1013904223 + index * 214013) & 0x7fffffff) / 0x7fffffff;
@@ -143,8 +161,7 @@ function clampGrade(v: number | null): number | null {
 }
 
 export function getAsignaturas(estudianteId: string): Asignatura[] {
-  const base = estudiantes.find((e) => e.id === estudianteId);
-  if (!base) return [];
+  const base = findOrSynth(estudianteId);
 
   const numCod = parseInt(base.codigo.replace(/\D/g, '')) || 1152000;
   const count  = 5 + (numCod % 3); // 5–7 asignaturas
@@ -188,8 +205,7 @@ export function getAsignaturas(estudianteId: string): Asignatura[] {
 export function getRiesgos(
   estudianteId: string,
 ): { indicadores: IndicadorRiesgo[]; beneficios: Beneficio[] } {
-  const base = estudiantes.find((e) => e.id === estudianteId);
-  if (!base) return { indicadores: [], beneficios: [] };
+  const base = findOrSynth(estudianteId);
 
   const numCod = parseInt(base.codigo.replace(/\D/g, '')) || 1152000;
 
@@ -240,8 +256,7 @@ export function getRiesgos(
 }
 
 export function getEstudianteDetalle(id: string): EstudianteDetalle | null {
-  const base = estudiantes.find((e) => e.id === id);
-  if (!base) return null;
+  const base = findOrSynth(id);
 
   const materia  = materias.find((m) => m.id === base.materiaId);
   const numCod   = parseInt(base.codigo.replace(/\D/g, '')) || 1152000;

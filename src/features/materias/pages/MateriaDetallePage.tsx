@@ -1,33 +1,56 @@
-import { useMemo } from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useParams, useLocation, Link, Navigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
-import { RiskSummaryCards } from '../components/RiskSummaryCards';
-import { EstudiantesTable } from '../components/EstudiantesTable';
+import { RiskSummaryCards }      from '../components/RiskSummaryCards';
+import { EstudiantesTable }      from '../components/EstudiantesTable';
+import { LoadingState }          from '../../../components/feedback/LoadingState';
 import type { Materia, EstudianteMateria } from '../types';
-import materiasData    from '../mocks/materias.json';
-import estudiantesData from '../mocks/estudiantes.json';
+import { siaDocenteService }     from '../services/siaDocenteService';
 
-const materias    = materiasData    as Materia[];
-const estudiantes = estudiantesData as EstudianteMateria[];
+/** Parsea el id compuesto "codCarMat-codMatMat-grupo" en sus tres partes. */
+function parseId(id: string): [string, string, string] | null {
+  const parts = id.split('-');
+  if (parts.length < 3) return null;
+  // El grupo es el último segmento; el código de materia puede tener letras (p. ej. "AC012")
+  const grupo     = parts[parts.length - 1];
+  const codCarMat = parts[0];
+  const codMatMat = parts.slice(1, parts.length - 1).join('-');
+  return [codCarMat, codMatMat, grupo];
+}
 
 export const MateriaDetallePage = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id }                     = useParams<{ id: string }>();
+  const location                   = useLocation();
+  const materiaState                = (location.state as { materia?: Materia } | null)?.materia;
 
-  const estudiantesMateria = useMemo(
-    () => estudiantes.filter((e) => e.materiaId === id),
-    [id]
-  );
+  const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
+  const [loading, setLoading]         = useState(true);
+
+  const parsed = id ? parseId(id) : null;
+
+  useEffect(() => {
+    if (!parsed) return;
+    const [codCarMat, codMatMat, grupo] = parsed;
+    setLoading(true);
+    siaDocenteService
+      .getEstudiantesEnCurso(codCarMat, codMatMat, grupo)
+      .then(setEstudiantes)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   const counts = useMemo(() => ({
-    total:    estudiantesMateria.length,
-    leve:     estudiantesMateria.filter((e) => e.nivelRiesgo === 'Leve').length,
-    moderado: estudiantesMateria.filter((e) => e.nivelRiesgo === 'Moderado').length,
-    critico:  estudiantesMateria.filter((e) => e.nivelRiesgo === 'Crítico').length,
-    ac012:    estudiantesMateria.filter((e) => e.nivelRiesgo === 'AC012').length,
-  }), [estudiantesMateria]);
+    total:    estudiantes.length,
+    leve:     estudiantes.filter((e) => e.nivelRiesgo === 'Leve').length,
+    moderado: estudiantes.filter((e) => e.nivelRiesgo === 'Moderado').length,
+    critico:  estudiantes.filter((e) => e.nivelRiesgo === 'Crítico').length,
+    ac012:    estudiantes.filter((e) => e.nivelRiesgo === 'AC012').length,
+  }), [estudiantes]);
 
-  const materia = materias.find((m) => m.id === id);
-  if (!materia) return <Navigate to="/materias" replace />;
+  if (!id || !parsed) return <Navigate to="/materias" replace />;
+
+  const materia = materiaState;
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -43,23 +66,29 @@ export const MateriaDetallePage = () => {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold leading-tight" style={{ color: '#C0392B' }}>
-          {materia.nombre}
+          {materia?.nombre ?? parsed[1]}
         </h1>
         <div className="flex items-center gap-3 mt-2 text-sm text-gray-500">
-          <span className="font-medium text-gray-700">Grupo {materia.grupo}</span>
+          <span className="font-medium text-gray-700">Grupo {materia?.grupo ?? parsed[2]}</span>
           <span className="text-gray-300">|</span>
-          <span>Semestre {materia.semestre}</span>
+          <span>Semestre {materia?.semestre ?? '2026-I'}</span>
         </div>
       </div>
 
-      {/* Risk summary cards */}
-      <RiskSummaryCards counts={counts} />
+      {loading ? (
+        <LoadingState message="Cargando estudiantes..." />
+      ) : (
+        <>
+          {/* Risk summary cards */}
+          <RiskSummaryCards counts={counts} />
 
-      {/* Students table */}
-      <EstudiantesTable
-        estudiantes={estudiantesMateria}
-        materiaId={materia.id}
-      />
+          {/* Students table */}
+          <EstudiantesTable
+            estudiantes={estudiantes}
+            materiaId={id}
+          />
+        </>
+      )}
     </div>
   );
 };
