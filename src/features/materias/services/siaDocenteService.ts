@@ -21,6 +21,7 @@ interface CursoSia {
   grupo: string;
   horario: string;
   codigoDocente: string;
+  numAlumMatriculados?: number;
 }
 
 interface EstudianteEnCurso {
@@ -55,7 +56,7 @@ function cursoToMateria(c: CursoSia): Materia {
     nombre:           c.nombre,
     grupo:            c.grupo,
     programa:         CODCAR_TO_PROGRAMA[c.codCarMat] ?? c.codCarMat,
-    totalEstudiantes: 0,
+    totalEstudiantes: c.numAlumMatriculados ?? 0,
     semestre:         '2026-I',
     docenteId:        c.codigoDocente,
   };
