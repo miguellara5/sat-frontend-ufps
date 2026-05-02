@@ -36,8 +36,11 @@ export default function PsicologoBitacoraPage() {
 
   useEffect(() => {
     if (!codigoEstudiante) return;
-    setLoading(true);
-    followupApi.get<BitacoraEntry[]>(`/binnacle/${codigoEstudiante}`)
+    void Promise.resolve()
+      .then(() => {
+        setLoading(true);
+        return followupApi.get<BitacoraEntry[]>(`/binnacle/${codigoEstudiante}`);
+      })
       .then(r => setEntries(r.data.map(normalizeEntry)))
       .catch(() => setError('No se pudo cargar la bitácora.'))
       .finally(() => setLoading(false));

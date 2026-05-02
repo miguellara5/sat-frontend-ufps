@@ -208,7 +208,7 @@ export default function UsuariosPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const showToast = (msg: string) => {
     setToast(msg);

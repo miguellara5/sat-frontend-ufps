@@ -39,7 +39,7 @@ export const PostulacionesListPage = () => {
       });
   };
 
-  useEffect(() => { fetchApi(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { fetchApi(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- fetchApi es estable (no deps externos)
 
   // Merge: API tiene prioridad; las locales que no están en la API se muestran igual (offline)
   const apiIds = new Set(apiPostulaciones.map((p) => p.id));
