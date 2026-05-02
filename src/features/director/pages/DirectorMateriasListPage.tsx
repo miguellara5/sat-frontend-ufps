@@ -66,9 +66,8 @@ export const DirectorMateriasListPage = () => {
   }, []);
 
   /** Cuenta estudiantes en riesgo para una materia según el snapshot. */
-  function enRiesgoPorMateria(materiaId: string): { enRiesgo: number; criticos: number } {
+  function enRiesgoPorMateria(_materiaId: string): { enRiesgo: number; criticos: number } {
     if (!riesgoData) return { enRiesgo: 0, criticos: 0 };
-    const [, codMat, grupo] = materiaId.split('-');
     const est = riesgoData.estudiantes.filter(
       (e) => e.programa === COD_PROGRAMA
     );

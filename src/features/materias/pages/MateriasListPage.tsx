@@ -14,15 +14,19 @@ export const MateriasListPage = () => {
 
   useEffect(() => {
     if (!email) return;
-    setLoading(true);
-    setError(null);
+    let cancelled = false;
     siaDocenteService
       .getCursosDocente(email)
-      .then(setMaterias)
-      .catch((e: unknown) =>
-        setError(e instanceof Error ? e.message : 'Error al cargar materias'),
-      )
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (!cancelled) { setMaterias(data); setLoading(false); setError(null); }
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : 'Error al cargar materias');
+          setLoading(false);
+        }
+      });
+    return () => { cancelled = true; };
   }, [email]);
 
   if (loading) return <LoadingState message="Cargando materias..." />;

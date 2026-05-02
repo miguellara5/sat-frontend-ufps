@@ -27,15 +27,23 @@ export const PostulacionesListPage = () => {
   const [busqueda, setBusqueda]                 = useState('');
 
   const fetchApi = () => {
-    setLoadingApi(true);
     postulacionService
       .listar()
-      .then(setApiPostulaciones)
-      .catch(console.error)
-      .finally(() => setLoadingApi(false));
+      .then((data) => {
+        setApiPostulaciones(data);
+        setLoadingApi(false);
+      })
+      .catch((err) => {
+        console.error(err);
+        setLoadingApi(false);
+      });
   };
 
-  useEffect(() => { fetchApi(); }, []);
+  useEffect(() => {
+    setLoadingApi(true);
+    fetchApi();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Merge: API tiene prioridad; las locales que no están en la API se muestran igual (offline)
   const apiIds = new Set(apiPostulaciones.map((p) => p.id));

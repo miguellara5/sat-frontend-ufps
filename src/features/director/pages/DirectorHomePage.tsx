@@ -151,57 +151,5 @@ export const DirectorHomePage = () => {
     </div>
   );
 };
-      <div>
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Período académico</p>
-        <div className="flex flex-wrap gap-2">
-          {PERIODOS_PROGRAMA.map((p) => {
-            const active = periodo === p;
-            return (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPeriodo(p)}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border-2 ${
-                  active
-                    ? 'text-white border-transparent shadow-sm'
-                    : 'bg-white text-gray-600 border-gray-200 hover:border-red-200'
-                }`}
-                style={active ? { backgroundColor: '#C0392B' } : {}}
-              >
-                {p}
-                {p === PERIODO_SISTEMA && (
-                  <span className={`ml-1.5 text-[10px] font-bold uppercase ${active ? 'text-white/90' : 'text-gray-400'}`}>
-                    (actual)
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-xs text-gray-400 mt-2">
-          La vista inicia en el período de funcionamiento del sistema ({PERIODO_SISTEMA}). Cambie de período para ver el histórico.
-        </p>
-      </div>
-
-      <div>
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">Resumen de riesgo en el programa · {periodo}</h2>
-        <RiskSummaryCards counts={counts} />
-      </div>
-
-      <div>
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">Estudiantes del programa en {periodo}</h2>
-        {loading ? (
-          <div className="flex justify-center py-16 text-gray-400 text-sm">Cargando datos del programa...</div>
-        ) : (
-          <DirectorProgramaEstudiantesTable
-            estudiantes={estudiantes}
-            materias={[]}
-            periodoLabel={periodo}
-          />
-        )}
-      </div>
-    </div>
-  );
-};
 
 export default DirectorHomePage;
