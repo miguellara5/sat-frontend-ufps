@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import {
   LogOut, LayoutDashboard, ClipboardList,
-  Users, UserCircle, ShieldAlert,
+  Users, UserCircle, ShieldAlert, Stethoscope,
 } from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
 
@@ -21,8 +21,9 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/perfil',     label: 'Mi perfil',    icon: UserCircle      },
   ],
   PSICOLOGO: [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
+    { to: '/dashboard',     label: 'Dashboard',  icon: LayoutDashboard },
+    { to: '/psicologo/casos', label: 'Mis casos',  icon: Stethoscope     },
+    { to: '/perfil',        label: 'Mi perfil',  icon: UserCircle      },
   ],
   MEDICO: [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },

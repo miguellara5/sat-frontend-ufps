@@ -12,9 +12,9 @@ import {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  SIN_ATENDER:            { label: 'Sin atender',       color: 'bg-gray-100   text-gray-600',    Icon: Clock          },
-  EN_REVISION:            { label: 'En revisión',       color: 'bg-amber-100  text-amber-700',   Icon: Clock          },
-  NOTIFICADO_PARA_CITA:   { label: 'Cita agendada',     color: 'bg-green-100  text-green-700',   Icon: CheckCircle2   },
+  SIN_ATENDER:            { label: 'Pendiente revisión',  color: 'bg-gray-100   text-gray-600',    Icon: Clock          },
+  EN_REVISION:            { label: 'En revisión',          color: 'bg-amber-100  text-amber-700',   Icon: Clock          },
+  NOTIFICADO_PARA_CITA:   { label: 'Cita programada',      color: 'bg-green-100  text-green-700',   Icon: CheckCircle2   },
   ATENDIDO:               { label: 'Atendido',          color: 'bg-blue-100   text-blue-700',    Icon: CheckCircle2   },
   RECHAZADO:              { label: 'Rechazado',         color: 'bg-red-100    text-red-700',     Icon: XCircle        },
 };
@@ -174,7 +174,7 @@ export default function VicerrectorPostuladosPage() {
               <tbody className="divide-y divide-gray-50">
                 {lista.map((p) => {
                   const cfg = ESTADO_CFG[p.estado] ?? ESTADO_CFG.SIN_ATENDER;
-                  const puedeActuar = p.estado === 'SIN_ATENDER' || p.estado === 'EN_REVISION';
+                  const puedeActuar = p.estado === 'EN_REVISION';
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">

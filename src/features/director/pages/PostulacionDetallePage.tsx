@@ -54,8 +54,8 @@ export const PostulacionDetallePage = () => {
 
   const handleAprobar = async () => {
     setSubmitting(true);
-    // Backend: NOTIFICADO_PARA_CITA = aprobado para seguimiento
-    await postulacionService.actualizarEstado(postulacion.id, 'NOTIFICADO_PARA_CITA', observacion.trim() || undefined);
+    // Director mueve a EN_REVISION: indica que revisó y eleva al vicerrector
+    await postulacionService.actualizarEstado(postulacion.id, 'EN_REVISION', observacion.trim() || undefined);
     // Store local para notificaciones inmediatas
     aprobarLocal(postulacion.id);
     setResultado('aprobada');
@@ -79,7 +79,7 @@ export const PostulacionDetallePage = () => {
 
       {/* Resultado */}
       {resultado === 'aprobada' && (
-        <Alert variant="success" title="Postulación aprobada" message="La notificación fue enviada al docente." className="mb-2" />
+        <Alert variant="success" title="Enviada a vicerrectoría" message="La postulación fue elevada para revisión por vicerrectoría." className="mb-2" />
       )}
       {resultado === 'rechazada' && (
         <Alert variant="error" title="Postulación rechazada" message="La notificación fue enviada al docente." className="mb-2" />
@@ -149,7 +149,7 @@ export const PostulacionDetallePage = () => {
           {modo === 'idle' && (
             <div className="flex gap-3">
               <Button variant="danger" leftIcon={<ThumbsUp size={16} />} isLoading={submitting} onClick={handleAprobar}>
-                Aprobar postulación
+                Enviar a vicerrectoría
               </Button>
               <Button variant="outline" leftIcon={<ThumbsDown size={16} />} onClick={() => setModo('rechazando')}>
                 Rechazar
