@@ -19,8 +19,31 @@ interface BinnacleEntry {
 
 type EntryRole = 'tutor' | 'psicologo' | 'coordinador';
 
+// Mapea nombres de rol uppercase del seed a los valores lowercase del frontend
+const SEED_ROLE_TO_ENTRY: Record<string, EntryRole> = {
+  DOCENTE: 'tutor', TUTOR: 'tutor',
+  PSICOLOGO: 'psicologo',
+  DIRECTOR: 'coordinador', VICERRECTOR: 'coordinador',
+  MEDICO: 'coordinador', COORDINADOR: 'coordinador', ADMIN: 'coordinador',
+};
+
+/** Normaliza la respuesta del backend (que puede tener 'texto', 'rol', 'fecha')
+ *  al formato esperado por la UI ('text', 'role', 'fechaRegistro'). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeEntry(raw: any): BinnacleEntry {
+  const role: string = raw.role ?? raw.rol ?? '';
+  return {
+    id:            raw.id,
+    student:       raw.student ?? raw.codigoEstudiante ?? '',
+    text:          raw.text   ?? raw.texto ?? '',
+    role:          SEED_ROLE_TO_ENTRY[role] ?? role,
+    fechaRegistro: raw.fechaRegistro ?? raw.fecha,
+  };
+}
+
 // ── Mapeos ───────────────────────────────────────────────────────────────────
 
+/** Rol del usuario autenticado → rol a enviar en la bitácora */
 const ROLE_MAP: Record<string, EntryRole> = {
   DOCENTE:     'tutor',
   DIRECTOR:    'coordinador',
@@ -67,8 +90,8 @@ export const BitacoraPage = () => {
     if (!estudianteId) return;
     let cancelled = false;
     followupApi
-      .get<BinnacleEntry[]>(`/binnacle/${estudianteId}`)
-      .then((r) => { if (!cancelled) setEntries(r.data); })
+      .get<unknown[]>(`/binnacle/${estudianteId}`)
+      .then((r) => { if (!cancelled) setEntries(r.data.map(normalizeEntry)); })
       .catch(() => { if (!cancelled) setEntries([]); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -98,7 +121,7 @@ export const BitacoraPage = () => {
         role: roleBackend,
       })
       .then((r) => {
-        setEntries((prev) => [r.data, ...prev]);
+        setEntries((prev) => [normalizeEntry(r.data), ...prev]);
         setTexto('');
         setShowForm(false);
       })

@@ -5,6 +5,7 @@ import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService';
 import { riesgoService, type EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
+import { siaDocenteService } from '../services/siaDocenteService';
 import { useAuthStore } from '../../../store/authStore';
 import type { TipoRiesgo, NivelIndicador, Beneficio } from '../types';
 
@@ -46,13 +47,23 @@ export const RiesgosPage = () => {
 
   useEffect(() => {
     if (!estudianteId) return;
-    const fetchRiesgo = isDirector
-      ? riesgoService.porPrograma('2118', PERIODO)
-      : user?.username
-      ? riesgoService.porDocente(user.username, PERIODO)
-      : Promise.resolve(null);
 
-    fetchRiesgo.then((resp) => {
+    const resolveAndFetch = async (): Promise<ReturnType<typeof riesgoService.porPrograma> extends Promise<infer T> ? T : never> => {
+      if (isDirector) {
+        return riesgoService.porPrograma('2118', PERIODO);
+      }
+      if (!user?.username) return Promise.resolve(null);
+      // Resolver el código numérico del docente desde SIA (el backend guarda código, no correo)
+      try {
+        const docente = await siaDocenteService.getDocentePorEmail(user.username);
+        const codigo = docente?.codigo ?? user.username;
+        return riesgoService.porDocente(codigo, PERIODO);
+      } catch {
+        return riesgoService.porDocente(user.username, PERIODO);
+      }
+    };
+
+    resolveAndFetch().then((resp) => {
       if (!resp) return;
       const found = resp.estudiantes.find(
         (e) => e.codigoEstudiante === estudianteId || e.documento === estudianteId,
