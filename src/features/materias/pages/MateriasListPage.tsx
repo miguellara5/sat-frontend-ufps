@@ -41,8 +41,8 @@ export const MateriasListPage = () => {
           Materias que se encuentran activas durante el semestre actual.
         </p>
         {error && (
-          <p className="text-sm text-amber-600 mt-1">
-            No se pudo conectar con el SIA. Mostrando datos de ejemplo.
+          <p className="text-sm text-red-600 mt-1">
+            No se pudo conectar con el backend: {error}
           </p>
         )}
       </div>

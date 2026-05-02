@@ -25,6 +25,7 @@ export const MateriaDetallePage = () => {
 
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
   const [loading, setLoading]         = useState(true);
+  const [error, setError]             = useState<string | null>(null);
 
   const parsed = id ? parseId(id) : null;
 
@@ -32,10 +33,13 @@ export const MateriaDetallePage = () => {
     if (!parsed) return;
     const [codCarMat, codMatMat, grupo] = parsed;
     setLoading(true);
+    setError(null);
     siaDocenteService
       .getEstudiantesEnCurso(codCarMat, codMatMat, grupo)
-      .then(setEstudiantes)
-      .catch(console.error)
+      .then((data) => { setEstudiantes(data); })
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : 'Error al cargar estudiantes');
+      })
       .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -77,6 +81,10 @@ export const MateriaDetallePage = () => {
 
       {loading ? (
         <LoadingState message="Cargando estudiantes..." />
+      ) : error ? (
+        <div className="rounded-xl border border-red-100 bg-red-50 px-6 py-5 text-sm text-red-700">
+          No se pudo conectar con el backend: {error}
+        </div>
       ) : (
         <>
           {/* Risk summary cards */}

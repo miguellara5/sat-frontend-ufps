@@ -1,7 +1,5 @@
 import { siaApi } from '../../../lib/axios';
 import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
-import materiasData    from '../mocks/materias.json';
-import estudiantesData from '../mocks/estudiantes.json';
 
 // ── Tipos internos de la API SIA ─────────────────────────────────────────────
 
@@ -83,38 +81,27 @@ function estudianteEnCursoToEstudianteMateria(
 export const siaDocenteService = {
   /**
    * Obtiene el perfil de un docente por correo institucional.
-   * Retorna null si no se encuentra.
+   * Retorna null si no se encuentra (404).
    */
   async getDocentePorEmail(email: string): Promise<DocenteSia | null> {
-    try {
-      const r = await siaApi.get<DocenteSia>(
-        `/sia/docentes/email/${encodeURIComponent(email)}`,
-      );
-      return r.data;
-    } catch {
-      return null;
-    }
+    const r = await siaApi.get<DocenteSia>(
+      `/sia/docentes/email/${encodeURIComponent(email)}`,
+    );
+    return r.data;
   },
 
   /**
    * Obtiene las materias del docente autenticado (resuelve email → código → cursos).
-   * Si la API falla, retorna los datos del mock local como fallback.
    */
   async getCursosDocente(email: string): Promise<Materia[]> {
-    try {
-      const docente = await siaDocenteService.getDocentePorEmail(email);
-      if (!docente) throw new Error('Docente no encontrado en SIA');
-      const r = await siaApi.get<CursoSia[]>(`/sia/docentes/${docente.codigo}/cursos`);
-      return r.data.map(cursoToMateria);
-    } catch (err) {
-      console.warn('siaDocenteService.getCursosDocente: fallo API, usando mock', err);
-      return materiasData as Materia[];
-    }
+    const docente = await siaDocenteService.getDocentePorEmail(email);
+    if (!docente) throw new Error('Docente no encontrado en SIA');
+    const r = await siaApi.get<CursoSia[]>(`/sia/docentes/${docente.codigo}/cursos`);
+    return r.data.map(cursoToMateria);
   },
 
   /**
    * Obtiene los estudiantes matriculados en un curso específico.
-   * Carga todas las páginas si el total supera el tamaño por defecto.
    */
   async getEstudiantesEnCurso(
     codCarMat: string,
@@ -122,21 +109,12 @@ export const siaDocenteService = {
     grupo: string,
   ): Promise<EstudianteMateria[]> {
     const materiaId = `${codCarMat}-${codMatMat}-${grupo}`;
-    try {
-      const r = await siaApi.get<PaginaEstudiantes>(
-        `/sia/docentes/${codCarMat}/cursos/${codMatMat}/grupo/${grupo}/estudiantes`,
-        { params: { pagina: 0, tamano: 100 } },
-      );
-      return r.data.estudiantes.map((e) =>
-        estudianteEnCursoToEstudianteMateria(e, materiaId),
-      );
-    } catch (err) {
-      console.warn('siaDocenteService.getEstudiantesEnCurso: fallo API, usando mock', err);
-      // Fallback: devuelve todos los estudiantes mock con el materiaId correcto
-      return (estudiantesData as EstudianteMateria[]).map((e) => ({
-        ...e,
-        materiaId,
-      }));
-    }
+    const r = await siaApi.get<PaginaEstudiantes>(
+      `/sia/docentes/${codCarMat}/cursos/${codMatMat}/grupo/${grupo}/estudiantes`,
+      { params: { pagina: 0, tamano: 100 } },
+    );
+    return r.data.estudiantes.map((e) =>
+      estudianteEnCursoToEstudianteMateria(e, materiaId),
+    );
   },
 };
