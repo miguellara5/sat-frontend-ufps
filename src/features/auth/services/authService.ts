@@ -18,19 +18,19 @@ export const SEED_CREDENTIALS = {
   estudiante: {
     codigo: '20021151935',
     documento: '1090123456',
-    password: 'Admin123!',
+    password: 'MiClave123!',
   },
   docente: {
     correo: 'docente@ufps.edu.co',
-    password: 'Admin123!',
+    password: 'MiClave123!',
   },
   director: {
     correo: 'director@ufps.edu.co',
-    password: 'Admin123!',
+    password: 'MiClave123!',
   },
   administrativo: {
     correo: 'admin@ufps.edu.co',
-    password: 'Admin123!',
+    password: 'MiClave123!',
   },
 } as const;
 
