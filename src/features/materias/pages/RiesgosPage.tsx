@@ -1,14 +1,18 @@
-import { useState } from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
-import { ChevronLeft, AlertTriangle, Shield, Gift } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useParams, Link, Navigate, useLocation } from 'react-router-dom';
+import { ChevronLeft, AlertTriangle, Shield, Gift, TrendingUp } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService';
+import { riesgoService, type EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
+import { useAuthStore } from '../../../store/authStore';
 import type { TipoRiesgo, NivelIndicador, Beneficio } from '../types';
 
-// ─── Helpers de color ─────────────────────────────────────────────────────────
+// ─── Constantes ───────────────────────────────────────────────────────────────
 const TIPOS: TipoRiesgo[] = ['Académico', 'Económico', 'Individual', 'Institucional'];
+const PERIODO = '2026-I';
 
+// ─── Helpers de color ─────────────────────────────────────────────────────────
 function dotColor(nivel: NivelIndicador): string {
   if (nivel === 'Crítico')   return 'bg-red-500';
   if (nivel === 'Moderado')  return 'bg-orange-400';
@@ -23,24 +27,78 @@ function badgeStyle(nivel: NivelIndicador): string {
   return                            'bg-green-100  text-green-700  border-green-300';
 }
 
+function nivelFromSnapshot(s: EstudianteRiesgoSnapshot): NivelIndicador {
+  if (s.nivelRiesgo === 'ROJO')    return 'Crítico';
+  if (s.nivelRiesgo === 'NARANJA') return 'Moderado';
+  if (s.nivelRiesgo === 'AMARILLO') return 'Leve';
+  return 'Sin riesgo';
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export const RiesgosPage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
+  const location = useLocation();
+  const user = useAuthStore((s) => s.user);
   const [activeTab, setActiveTab] = useState<TipoRiesgo>('Académico');
+  const [snapshot, setSnapshot] = useState<EstudianteRiesgoSnapshot | null>(null);
+
+  const isDirector = location.pathname.startsWith('/director/');
+
+  useEffect(() => {
+    if (!estudianteId) return;
+    const fetchRiesgo = isDirector
+      ? riesgoService.porPrograma('2118', PERIODO)
+      : user?.username
+      ? riesgoService.porDocente(user.username, PERIODO)
+      : Promise.resolve(null);
+
+    fetchRiesgo.then((resp) => {
+      if (!resp) return;
+      const found = resp.estudiantes.find(
+        (e) => e.codigoEstudiante === estudianteId || e.documento === estudianteId,
+      );
+      if (found) setSnapshot(found);
+    }).catch(() => {});
+  }, [estudianteId, user?.username, isDirector]);
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
   const estudiante = getEstudianteDetalle(estudianteId);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
-  const { indicadores, beneficios } = getRiesgos(estudianteId);
+  // Indicadores base (deterministas para tipos sin backend)
+  const { indicadores: indicadoresMock, beneficios } = getRiesgos(estudianteId);
+
+  // Sobrescribir el indicador académico con datos reales del snapshot si están disponibles
+  const indicadores = snapshot
+    ? indicadoresMock.map((ind) => {
+        if (ind.tipo !== 'Académico') return ind;
+        const nivelReal = nivelFromSnapshot(snapshot);
+        return {
+          ...ind,
+          nivel: nivelReal,
+          descripcion:
+            nivelReal === 'Crítico'
+              ? 'Riesgo crítico: promedio muy bajo. Requiere intervención inmediata.'
+              : nivelReal === 'Moderado'
+              ? 'Riesgo moderado: indicadores académicos por debajo del umbral esperado.'
+              : nivelReal === 'Leve'
+              ? 'Riesgo leve o matriculado en AC012. Se recomienda seguimiento preventivo.'
+              : 'Sin riesgo académico identificado en el periodo actual.',
+        };
+      })
+    : indicadoresMock;
+
   const activo = indicadores.find((i) => i.tipo === activeTab)!;
+  const backUrl = isDirector
+    ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
+    : `/materias/${materiaId}/estudiante/${estudianteId}`;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Back */}
       <Link
-        to={`/materias/${materiaId}/estudiante/${estudianteId}`}
+        to={backUrl}
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
       >
         <ChevronLeft size={16} />
@@ -51,6 +109,26 @@ export const RiesgosPage = () => {
       <div className="flex gap-6 items-start">
         <div className="flex-1 min-w-0 space-y-5">
           <EstudianteCard estudiante={estudiante} />
+
+          {/* Datos reales del snapshot (si disponible) */}
+          {snapshot && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
+              <div className="flex items-center gap-2 text-sm">
+                <TrendingUp size={16} className="text-gray-400" />
+                <span className="text-gray-500 font-medium">Promedio periodo {snapshot.periodo}:</span>
+                <span className={`font-bold ${
+                  snapshot.promedio >= 4.0 ? 'text-green-600' :
+                  snapshot.promedio >= 3.0 ? 'text-yellow-600' : 'text-red-600'
+                }`}>{snapshot.promedio.toFixed(2)}</span>
+              </div>
+              {snapshot.esAc012 && (
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">
+                  AC012
+                </span>
+              )}
+              <span className="text-xs text-gray-400 ml-auto">Datos del sistema de alertas</span>
+            </div>
+          )}
 
           {/* Tabs de riesgo */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">

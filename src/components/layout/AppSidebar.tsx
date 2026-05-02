@@ -1,14 +1,18 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
-import { LogOut, LayoutDashboard, Bell, Users, BookOpen, UserCircle } from 'lucide-react';
+import {
+  LogOut, LayoutDashboard, ClipboardList, Building2,
+  Users, Activity, UserCircle,
+} from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
 
 const NAV_ITEMS = [
-  { to: '/dashboard',  label: 'Dashboard',   icon: LayoutDashboard },
-  { to: '/alertas',    label: 'Alertas',      icon: Bell },
-  { to: '/estudiantes',label: 'Estudiantes',  icon: Users },
-  { to: '/materias',   label: 'Materias',     icon: BookOpen },
-  { to: '/perfil',     label: 'Mi perfil',    icon: UserCircle },
+  { to: '/dashboard',   label: 'Dashboard',   icon: LayoutDashboard },
+  { to: '/postulados',  label: 'Postulados',   icon: ClipboardList },
+  { to: '/facultades',  label: 'Facultades',   icon: Building2 },
+  { to: '/usuarios',    label: 'Usuarios',     icon: Users },
+  { to: '/actividades', label: 'Actividades',  icon: Activity },
+  { to: '/perfil',      label: 'Mi perfil',    icon: UserCircle },
 ];
 
 export const AppSidebar = () => {

@@ -1,14 +1,16 @@
 import { ChevronRight, UserPlus, Clock, CheckCircle2, XCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { usePostulacionEstudiante } from '../../../store/postulacionesStore';
 import type { EstadoPostulacion } from '../types';
 
-export type ModoAcciones = 'datos' | 'asignaturas' | 'riesgos' | 'postular';
+export type ModoAcciones = 'datos' | 'asignaturas' | 'riesgos' | 'postular' | 'bitacora';
 
 interface Props {
   mode: ModoAcciones;
   materiaId: string;
   estudianteId: string;
+  /** Override del prefijo de ruta. Si no se pasa, se detecta automáticamente desde la URL. */
+  baseUrl?: string;
 }
 
 const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; Icon: React.ElementType }> = {
@@ -17,26 +19,41 @@ const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; I
   RECHAZADA: { label: 'Postulación rechazada',   color: 'text-red-700  bg-red-50  border-red-200',    Icon: XCircle },
 };
 
-export const AccionesGestion = ({ mode, materiaId, estudianteId }: Props) => {
+export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp }: Props) => {
   const navigate    = useNavigate();
-  const baseUrl     = `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const location    = useLocation();
+
+  // Detecta si estamos dentro del flujo del director para construir las URLs correctas
+  const isDirector  = location.pathname.startsWith('/director/');
+  const url = baseUrlProp
+    ?? (isDirector
+      ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
+      : `/materias/${materiaId}/estudiante/${estudianteId}`);
+
   const postulacion = usePostulacionEstudiante(estudianteId, materiaId);
 
   const estadoCfg   = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
   const yaPostulado = !!postulacion;
   const enPostular  = mode === 'postular';
 
-  // Links que se muestran según la vista activa (todo excepto la actual)
+  // Links de navegación según la vista activa (se muestran todas excepto la actual)
   const LINKS: Record<ModoAcciones, Array<{ label: string; path: string }>> = {
-    datos:       [{ label: 'Riesgos',              path: `${baseUrl}/riesgos`           },
-                  { label: 'Perfil Académico',      path: `${baseUrl}/perfil-academico`  }],
-    asignaturas: [{ label: 'Datos del Estudiante', path: baseUrl                        },
-                  { label: 'Riesgos',              path: `${baseUrl}/riesgos`           }],
-    riesgos:     [{ label: 'Datos del Estudiante', path: baseUrl                        },
-                  { label: 'Perfil Académico',     path: `${baseUrl}/perfil-academico`  }],
-    postular:    [{ label: 'Datos del Estudiante', path: baseUrl                        },
-                  { label: 'Riesgos',              path: `${baseUrl}/riesgos`           },
-                  { label: 'Perfil Académico',     path: `${baseUrl}/perfil-academico`  }],
+    datos:       [{ label: 'Riesgos',              path: `${url}/riesgos`          },
+                  { label: 'Perfil Académico',      path: `${url}/perfil-academico` },
+                  { label: 'Bitácora',              path: `${url}/bitacora`         }],
+    asignaturas: [{ label: 'Datos del Estudiante',  path: url                       },
+                  { label: 'Riesgos',               path: `${url}/riesgos`          },
+                  { label: 'Bitácora',              path: `${url}/bitacora`         }],
+    riesgos:     [{ label: 'Datos del Estudiante',  path: url                       },
+                  { label: 'Perfil Académico',      path: `${url}/perfil-academico` },
+                  { label: 'Bitácora',              path: `${url}/bitacora`         }],
+    bitacora:    [{ label: 'Datos del Estudiante',  path: url                       },
+                  { label: 'Riesgos',               path: `${url}/riesgos`          },
+                  { label: 'Perfil Académico',      path: `${url}/perfil-academico` }],
+    postular:    [{ label: 'Datos del Estudiante',  path: url                       },
+                  { label: 'Riesgos',               path: `${url}/riesgos`          },
+                  { label: 'Perfil Académico',      path: `${url}/perfil-academico` },
+                  { label: 'Bitácora',              path: `${url}/bitacora`         }],
   };
 
   return (
@@ -61,7 +78,7 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId }: Props) => {
         {/* Botón Postular (en todas las vistas excepto la de postular) */}
         {!enPostular && (
           <button
-            onClick={() => !yaPostulado && navigate(`${baseUrl}/postular`)}
+            onClick={() => !yaPostulado && navigate(`${url}/postular`)}
             disabled={yaPostulado}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ backgroundColor: '#C0392B' }}

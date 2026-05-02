@@ -13,6 +13,7 @@ const EstudianteDetallePage       = lazy(() => import('../features/materias/page
 const PostularEstudiantePage      = lazy(() => import('../features/materias/pages/PostularEstudiantePage'));
 const PerfilAcademicoPage         = lazy(() => import('../features/materias/pages/PerfilAcademicoPage'));
 const RiesgosPage                 = lazy(() => import('../features/materias/pages/RiesgosPage'));
+const BitacoraPage                = lazy(() => import('../features/seguimiento/pages/BitacoraPage'));
 const LoginPage                   = lazy(() => import('../features/auth/pages/LoginPage'));
 const PerfilPage                  = lazy(() => import('../features/perfil/pages/PerfilPage'));
 const DirectorMateriasListPage    = lazy(() => import('../features/director/pages/DirectorMateriasListPage'));
@@ -24,6 +25,7 @@ const DirectorPostularEstudiantePage       = lazy(() => import('../features/dire
 const DirectorHomePage                      = lazy(() => import('../features/director/pages/DirectorHomePage'));
 const DirectorReportesPage                  = lazy(() => import('../features/director/pages/DirectorReportesPage'));
 const DashboardPage                         = lazy(() => import('../features/dashboard/pages/DashboardPage'));
+const VicerrectorPostuladosPage             = lazy(() => import('../features/dashboard/pages/VicerrectorPostuladosPage'));
 const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
 
 const LoginRoute = () => {
@@ -72,12 +74,14 @@ export const AppRoutes = () => (
               <Route path=":materiaId/estudiante/:estudianteId/postular"              element={<PostularEstudiantePage />} />
               <Route path=":materiaId/estudiante/:estudianteId/perfil-academico"      element={<PerfilAcademicoPage />} />
               <Route path=":materiaId/estudiante/:estudianteId/riesgos"               element={<RiesgosPage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/bitacora"              element={<BitacoraPage />} />
             </Route>
 
             <Route path="perfil" element={<PerfilPage />} />
 
             {/* Panel administrativo (ADMIN / VICERRECTOR / PSICOLOGO / MEDICO) */}
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="postulados" element={<VicerrectorPostuladosPage />} />
 
             {/* Director de Plan de Estudios */}
             <Route path="director/inicio" element={<DirectorHomePage />} />
@@ -86,8 +90,11 @@ export const AppRoutes = () => (
             <Route path="director/materias">
               <Route index element={<DirectorMateriasListPage />} />
               <Route path=":id" element={<DirectorMateriaDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId"             element={<DirectorEstudianteDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId/postular"   element={<DirectorPostularEstudiantePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId"                    element={<DirectorEstudianteDetallePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/postular"          element={<DirectorPostularEstudiantePage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/perfil-academico"  element={<PerfilAcademicoPage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/riesgos"           element={<RiesgosPage />} />
+              <Route path=":materiaId/estudiante/:estudianteId/bitacora"          element={<BitacoraPage />} />
             </Route>
             <Route path="director/postulaciones">
               <Route index element={<PostulacionesListPage />} />
