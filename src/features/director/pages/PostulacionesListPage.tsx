@@ -22,7 +22,7 @@ function dateStr(ts: number) {
 export const PostulacionesListPage = () => {
   const localPostulaciones = usePostulacionesStore((s) => s.postulaciones);
   const [apiPostulaciones, setApiPostulaciones] = useState<Postulacion[]>([]);
-  const [loadingApi, setLoadingApi]             = useState(true);
+  const [loadingApi, setLoadingApi]             = useState(true); // true initial — el efecto carga al montar
   const [filtro, setFiltro]                     = useState<Filtro>('TODAS');
   const [busqueda, setBusqueda]                 = useState('');
 
@@ -39,11 +39,7 @@ export const PostulacionesListPage = () => {
       });
   };
 
-  useEffect(() => {
-    setLoadingApi(true);
-    fetchApi();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => { fetchApi(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Merge: API tiene prioridad; las locales que no están en la API se muestran igual (offline)
   const apiIds = new Set(apiPostulaciones.map((p) => p.id));
@@ -86,7 +82,7 @@ export const PostulacionesListPage = () => {
         </div>
         <button
           type="button"
-          onClick={fetchApi}
+          onClick={() => { setLoadingApi(true); fetchApi(); }}
           disabled={loadingApi}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-500 hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-50"
         >

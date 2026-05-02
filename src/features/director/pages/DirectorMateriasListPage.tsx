@@ -66,7 +66,7 @@ export const DirectorMateriasListPage = () => {
   }, []);
 
   /** Cuenta estudiantes en riesgo para una materia según el snapshot. */
-  function enRiesgoPorMateria(_materiaId: string): { enRiesgo: number; criticos: number } {
+  function enRiesgoPorMateria(): { enRiesgo: number; criticos: number } {
     if (!riesgoData) return { enRiesgo: 0, criticos: 0 };
     const est = riesgoData.estudiantes.filter(
       (e) => e.programa === COD_PROGRAMA
@@ -131,7 +131,7 @@ export const DirectorMateriasListPage = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {mats.map((m) => {
-                  const { enRiesgo, criticos } = enRiesgoPorMateria(m.id);
+                  const { enRiesgo, criticos } = enRiesgoPorMateria();
 
                   return (
                     <Link key={m.id} to={`/director/materias/${m.id}`}

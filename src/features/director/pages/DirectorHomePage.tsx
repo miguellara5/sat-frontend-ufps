@@ -35,12 +35,12 @@ function snapshotToEstudianteMateria(s: RiesgoListResponse['estudiantes'][0]): E
 export const DirectorHomePage = () => {
   const [periodo,   setPeriodo]   = useState<PeriodoPrograma>(PERIODO_SISTEMA);
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
-  const [loading,   setLoading]   = useState(false);
+  const [loading,   setLoading]   = useState(true);
   const [usandoMock, setUsandoMock] = useState(false);
 
+  // Usado por el botón "Sincronizar" (event handler — setState síncrono permitido)
   const cargarRiesgo = async (p: string) => {
     setLoading(true);
-    // Primero disparar sync para que el snapshot esté actualizado
     await riesgoService.sync(COD_PROGRAMA, p);
     const data = await riesgoService.porPrograma(COD_PROGRAMA, p);
     if (data) {
@@ -52,7 +52,21 @@ export const DirectorHomePage = () => {
     setLoading(false);
   };
 
-  useEffect(() => { cargarRiesgo(periodo); }, [periodo]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Solo promise chains en el efecto — sin setState síncrono
+  useEffect(() => {
+    let cancelled = false;
+    riesgoService
+      .sync(COD_PROGRAMA, periodo)
+      .then(() => riesgoService.porPrograma(COD_PROGRAMA, periodo))
+      .then((data) => {
+        if (cancelled) return;
+        setRiesgoData(data ?? null);
+        setUsandoMock(!data);
+        setLoading(false);
+      })
+      .catch(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [periodo]);
 
   const estudiantes: EstudianteMateria[] = riesgoData
     ? riesgoData.estudiantes.map(snapshotToEstudianteMateria)
