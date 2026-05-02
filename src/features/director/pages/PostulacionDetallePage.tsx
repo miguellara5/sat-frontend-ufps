@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import {
   ChevronLeft, Clock, CheckCircle2, XCircle,
@@ -6,10 +6,11 @@ import {
   ThumbsUp, ThumbsDown,
 } from 'lucide-react';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
+import { postulacionService } from '../../materias/services/postulacionService';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Alert } from '../../../components/ui/Alert';
-import type { EstadoPostulacion } from '../../materias/types';
+import type { EstadoPostulacion, Postulacion } from '../../materias/types';
 import type { BadgeColor } from '../../../components/ui/Badge';
 
 const ESTADO_CFG: Record<EstadoPostulacion, { color: BadgeColor; label: string; Icon: React.ElementType }> = {
@@ -27,14 +28,24 @@ function dateStr(ts: number) {
 export const PostulacionDetallePage = () => {
   const { id }       = useParams<{ id: string }>();
   const navigate     = useNavigate();
-  const aprobar      = usePostulacionesStore((s) => s.aprobar);
-  const rechazar     = usePostulacionesStore((s) => s.rechazar);
-  const postulacion  = usePostulacionesStore((s) => s.postulaciones.find((p) => p.id === id));
+  const aprobarLocal = usePostulacionesStore((s) => s.aprobar);
+  const rechazarLocal = usePostulacionesStore((s) => s.rechazar);
+  const localPost    = usePostulacionesStore((s) => s.postulaciones.find((p) => p.id === id));
 
+  const [postulacion, setPostulacion] = useState<Postulacion | undefined>(localPost);
   const [modo,         setModo]         = useState<'idle' | 'rechazando'>('idle');
   const [observacion,  setObservacion]  = useState('');
   const [submitting,   setSubmitting]   = useState(false);
   const [resultado,    setResultado]    = useState<'aprobada' | 'rechazada' | null>(null);
+
+  // Intentar cargar desde API si no está en el store local
+  useEffect(() => {
+    if (!id || postulacion) return;
+    postulacionService.listar().then((lista) => {
+      const found = lista.find((p) => p.id === id);
+      if (found) setPostulacion(found);
+    });
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!id) return <Navigate to="/director/postulaciones" replace />;
   if (!postulacion) return <Navigate to="/director/postulaciones" replace />;
@@ -43,16 +54,18 @@ export const PostulacionDetallePage = () => {
 
   const handleAprobar = async () => {
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 500));
-    aprobar(postulacion.id);
+    // Backend: NOTIFICADO_PARA_CITA = aprobado para seguimiento
+    await postulacionService.actualizarEstado(postulacion.id, 'NOTIFICADO_PARA_CITA', observacion.trim() || undefined);
+    // Store local para notificaciones inmediatas
+    aprobarLocal(postulacion.id);
     setResultado('aprobada');
     setSubmitting(false);
   };
 
   const handleRechazar = async () => {
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 500));
-    rechazar(postulacion.id, observacion.trim() || undefined);
+    await postulacionService.actualizarEstado(postulacion.id, 'RECHAZADO', observacion.trim() || undefined);
+    rechazarLocal(postulacion.id, observacion.trim() || undefined);
     setResultado('rechazada');
     setSubmitting(false);
     setModo('idle');

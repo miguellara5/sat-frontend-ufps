@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Clock, CheckCircle2, XCircle, ClipboardList, Search } from 'lucide-react';
+import { ChevronRight, Clock, CheckCircle2, XCircle, ClipboardList, Search, RefreshCw } from 'lucide-react';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
+import { postulacionService } from '../../materias/services/postulacionService';
 import { Badge } from '../../../components/ui/Badge';
 import type { EstadoPostulacion, Postulacion } from '../../materias/types';
 import type { BadgeColor } from '../../../components/ui/Badge';
@@ -19,9 +20,29 @@ function dateStr(ts: number) {
 }
 
 export const PostulacionesListPage = () => {
-  const postulaciones = usePostulacionesStore((s) => s.postulaciones);
-  const [filtro, setFiltro]     = useState<Filtro>('TODAS');
-  const [busqueda, setBusqueda] = useState('');
+  const localPostulaciones = usePostulacionesStore((s) => s.postulaciones);
+  const [apiPostulaciones, setApiPostulaciones] = useState<Postulacion[]>([]);
+  const [loadingApi, setLoadingApi]             = useState(true);
+  const [filtro, setFiltro]                     = useState<Filtro>('TODAS');
+  const [busqueda, setBusqueda]                 = useState('');
+
+  const fetchApi = () => {
+    setLoadingApi(true);
+    postulacionService
+      .listar()
+      .then(setApiPostulaciones)
+      .catch(console.error)
+      .finally(() => setLoadingApi(false));
+  };
+
+  useEffect(() => { fetchApi(); }, []);
+
+  // Merge: API tiene prioridad; las locales que no están en la API se muestran igual (offline)
+  const apiIds = new Set(apiPostulaciones.map((p) => p.id));
+  const postulaciones: Postulacion[] = [
+    ...apiPostulaciones,
+    ...localPostulaciones.filter((p) => !apiIds.has(p.id)),
+  ];
 
   const visible = postulaciones
     .filter((p) => filtro === 'TODAS' || p.estado === filtro)
@@ -48,11 +69,22 @@ export const PostulacionesListPage = () => {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Postulaciones</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Solicitudes de permanencia enviadas por los docentes de tu carrera
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Postulaciones</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Solicitudes de permanencia enviadas por los docentes de tu carrera
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={fetchApi}
+          disabled={loadingApi}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-500 hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-50"
+        >
+          <RefreshCw size={14} className={loadingApi ? 'animate-spin' : ''} />
+          Actualizar
+        </button>
       </div>
 
       {/* Filtros */}

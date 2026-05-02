@@ -1,25 +1,19 @@
 import { useEffect, useState } from 'react';
 import { alertsApi } from '../../../lib/axios';
 
-interface EstudianteRiesgo {
+interface EstudianteAC012 {
+  documento: string;
   codigo: string;
-  nombre: string;
-  programa: string;
-  nivel: 'ALTO' | 'MEDIO' | 'BAJO';
-  motivo?: string;
+  primerNombre: string;
+  segundoNombre?: string;
+  primerApellido: string;
+  segundoApellido?: string;
+  moduloAcu012: string;
 }
 
-function RiskChip({ nivel }: { nivel: EstudianteRiesgo['nivel'] }) {
-  const styles = {
-    ALTO:  'bg-red-100 text-red-700',
-    MEDIO: 'bg-yellow-100 text-yellow-700',
-    BAJO:  'bg-green-100 text-green-700',
-  };
-  return (
-    <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold ${styles[nivel]}`}>
-      {nivel}
-    </span>
-  );
+function nombreCompleto(e: EstudianteAC012) {
+  return [e.primerNombre, e.segundoNombre, e.primerApellido, e.segundoApellido]
+    .filter(Boolean).join(' ');
 }
 
 function StatCard({ label, value, colorClass }: {
@@ -34,13 +28,13 @@ function StatCard({ label, value, colorClass }: {
 }
 
 export default function DashboardPage() {
-  const [estudiantes, setEstudiantes] = useState<EstudianteRiesgo[]>([]);
+  const [estudiantes, setEstudiantes] = useState<EstudianteAC012[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     alertsApi
-      .get<EstudianteRiesgo[]>('/alertas/riesgo/estudiantes/ac012')
+      .get<EstudianteAC012[]>('/alertas/riesgo/estudiantes/ac012')
       .then((r) => setEstudiantes(r.data))
       .catch(() => setError('No se pudieron cargar las alertas de riesgo.'))
       .finally(() => setLoading(false));
@@ -48,9 +42,6 @@ export default function DashboardPage() {
 
   const stats = {
     total: estudiantes.length,
-    alto:  estudiantes.filter((e) => e.nivel === 'ALTO').length,
-    medio: estudiantes.filter((e) => e.nivel === 'MEDIO').length,
-    bajo:  estudiantes.filter((e) => e.nivel === 'BAJO').length,
   };
 
   return (
@@ -62,11 +53,8 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total estudiantes" value={stats.total} colorClass="text-gray-800" />
-        <StatCard label="Riesgo Alto"        value={stats.alto}  colorClass="text-red-600" />
-        <StatCard label="Riesgo Medio"       value={stats.medio} colorClass="text-yellow-600" />
-        <StatCard label="Riesgo Bajo"        value={stats.bajo}  colorClass="text-green-600" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <StatCard label="Estudiantes en AC012" value={stats.total} colorClass="text-gray-800" />
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
@@ -100,8 +88,8 @@ export default function DashboardPage() {
                 <tr className="bg-gray-50">
                   <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
                   <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Programa</th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Riesgo</th>
+                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Documento</th>
+                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Módulo AC012</th>
                 </tr>
               </thead>
               <tbody>
@@ -111,9 +99,9 @@ export default function DashboardPage() {
                     className={`${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-gray-100 transition-colors`}
                   >
                     <td className="px-6 py-4 text-sm font-semibold text-gray-800">{est.codigo}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{est.nombre}</td>
-                    <td className="px-6 py-4 text-sm text-gray-500">{est.programa}</td>
-                    <td className="px-6 py-4"><RiskChip nivel={est.nivel} /></td>
+                    <td className="px-6 py-4 text-sm text-gray-700">{nombreCompleto(est)}</td>
+                    <td className="px-6 py-4 text-sm text-gray-500">{est.documento}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600">{est.moduloAcu012}</td>
                   </tr>
                 ))}
               </tbody>

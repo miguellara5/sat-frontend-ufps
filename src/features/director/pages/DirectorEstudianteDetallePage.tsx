@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import {
   ChevronLeft, Mail, Phone, MapPin, IdCard,
@@ -6,6 +7,7 @@ import {
 import { EstudianteCard } from '../../materias/components/EstudianteCard';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
+import { postulacionService, type PostulacionBackend } from '../../materias/services/postulacionService';
 import { Badge } from '../../../components/ui/Badge';
 import type { PeriodoCursado } from '../../materias/types';
 
@@ -20,14 +22,26 @@ function periodoStyle(p: PeriodoCursado) {
 export const DirectorEstudianteDetallePage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
 
-  const postulacion = usePostulacionesStore((s) =>
+  const postulacionLocal = usePostulacionesStore((s) =>
     s.postulaciones.find((p) => p.estudianteId === estudianteId && p.materiaId === materiaId)
   );
 
+  const [postulacionApi, setPostulacionApi] = useState<PostulacionBackend | null>(null);
+
+  useEffect(() => {
+    if (!estudianteId) return;
+    postulacionService.porEstudiante(estudianteId).then((list) => {
+      if (list.length > 0) setPostulacionApi(list[0]);
+    }).catch(() => {});
+  }, [estudianteId]);
+
   if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
 
-  const estudiante  = getEstudianteDetalle(estudianteId);
+  const estudiante = getEstudianteDetalle(estudianteId);
   if (!estudiante) return <Navigate to={`/director/materias/${materiaId}`} replace />;
+
+  // Mostrar postulación de API si existe, si no la local
+  const postulacion = postulacionLocal;
 
   const ESTADO_ICON = { PENDIENTE: Clock, APROBADA: CheckCircle2, RECHAZADA: XCircle };
   const ESTADO_COLOR = { PENDIENTE: 'amber', APROBADA: 'green', RECHAZADA: 'red' } as const;
@@ -43,34 +57,57 @@ export const DirectorEstudianteDetallePage = () => {
           <EstudianteCard estudiante={estudiante} />
 
 
-          {/* Postulación si existe */}
-          {postulacion && (
+          {/* Postulación si existe (local o API) */}
+          {(postulacion || postulacionApi) && (
             <Section title="Postulación SAT" icon={<ClipboardList size={18} className="text-red-500" />}>
-              <div className="flex flex-wrap gap-4 items-start">
-                <div className="space-y-1">
-                  <p className="text-xs text-gray-400">Estado</p>
-                  <div className="flex items-center gap-2">
-                    {(() => { const Icon = ESTADO_ICON[postulacion.estado]; return <Icon size={14} />; })()}
-                    <Badge color={ESTADO_COLOR[postulacion.estado]}>{postulacion.estado}</Badge>
+              {postulacion ? (
+                <div className="flex flex-wrap gap-4 items-start">
+                  <div className="space-y-1">
+                    <p className="text-xs text-gray-400">Estado</p>
+                    <div className="flex items-center gap-2">
+                      {(() => { const Icon = ESTADO_ICON[postulacion.estado]; return <Icon size={14} />; })()}
+                      <Badge color={ESTADO_COLOR[postulacion.estado]}>{postulacion.estado}</Badge>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs text-gray-400">Categoría</p>
+                    <p className="text-sm font-medium text-gray-800">{postulacion.categoria}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs text-gray-400">Docente</p>
+                    <p className="text-sm font-medium text-gray-800">{postulacion.docenteNombre}</p>
                   </div>
                 </div>
-                <div className="space-y-1">
-                  <p className="text-xs text-gray-400">Categoría</p>
-                  <p className="text-sm font-medium text-gray-800">{postulacion.categoria}</p>
+              ) : postulacionApi ? (
+                <div className="flex flex-wrap gap-4 items-start">
+                  <div className="space-y-1">
+                    <p className="text-xs text-gray-400">Estado</p>
+                    <Badge color="amber">{postulacionApi.estado}</Badge>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs text-gray-400">Remitente</p>
+                    <p className="text-sm font-medium text-gray-800">{postulacionApi.codigoRemitente}</p>
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <p className="text-xs text-gray-400">Docente</p>
-                  <p className="text-sm font-medium text-gray-800">{postulacion.docenteNombre}</p>
-                </div>
-              </div>
-              <div className="mt-4 space-y-1">
-                <p className="text-xs text-gray-400">Justificación</p>
-                <p className="text-sm text-gray-700 bg-gray-50 rounded-xl p-3 leading-relaxed">{postulacion.justificacion}</p>
-              </div>
-              {postulacion.observacion && (
-                <div className="mt-3 space-y-1">
-                  <p className="text-xs text-gray-400">Observación del director</p>
-                  <p className="text-sm text-gray-700 italic">{postulacion.observacion}</p>
+              ) : null}
+              {postulacion && (
+                <>
+                  <div className="mt-4 space-y-1">
+                    <p className="text-xs text-gray-400">Justificación</p>
+                    <p className="text-sm text-gray-700 bg-gray-50 rounded-xl p-3 leading-relaxed">{postulacion.justificacion}</p>
+                  </div>
+                  {postulacion.observacion && (
+                    <div className="mt-3 space-y-1">
+                      <p className="text-xs text-gray-400">Observación del director</p>
+                      <p className="text-sm text-gray-700 italic">{postulacion.observacion}</p>
+                    </div>
+                  )}
+                </>
+              )}
+              {postulacionApi && !postulacion && (
+                <div className="mt-4 space-y-1">
+                  <p className="text-xs text-gray-400">Motivo (backend)</p>
+                  <p className="text-sm text-gray-700 bg-gray-50 rounded-xl p-3 leading-relaxed">{postulacionApi.motivo}</p>
                 </div>
               )}
             </Section>

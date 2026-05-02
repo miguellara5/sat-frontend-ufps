@@ -4,11 +4,10 @@ import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, Chec
 import { EstudianteCard } from '../../materias/components/EstudianteCard';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
 import { usePostulacionesStore, usePostulacionEstudiante } from '../../../store/postulacionesStore';
-import type { CategoriaRiesgo, Materia } from '../../materias/types';
-import materiasData from '../../materias/mocks/materias.json';
+import { postulacionService } from '../../materias/services/postulacionService';
+import { useAuthStore } from '../../../store/authStore';
+import type { CategoriaRiesgo } from '../../materias/types';
 import { toast } from 'react-hot-toast';
-
-const materias = materiasData as Materia[];
 
 interface Categoria {
   id: CategoriaRiesgo;
@@ -27,8 +26,9 @@ export const DirectorPostularEstudiantePage = () => {
   const navigate = useNavigate();
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
 
-  const postularDirector  = usePostulacionesStore((s) => s.postularDirector);
-  const postulacionActual = usePostulacionEstudiante(estudianteId ?? '', materiaId ?? '');
+  const postularDirectorLocal = usePostulacionesStore((s) => s.postularDirector);
+  const postulacionActual     = usePostulacionEstudiante(estudianteId ?? '', materiaId ?? '');
+  const user                  = useAuthStore((s) => s.user);
 
   const [categoria,     setCategoria]     = useState<CategoriaRiesgo>('Académico');
   const [justificacion, setJustificacion] = useState('');
@@ -40,7 +40,6 @@ export const DirectorPostularEstudiantePage = () => {
   const estudiante = getEstudianteDetalle(estudianteId);
   if (!estudiante) return <Navigate to={`/director/materias/${materiaId}`} replace />;
 
-  const materia = materias.find((m) => m.id === materiaId);
   const baseUrl = `/director/materias/${materiaId}/estudiante/${estudianteId}`;
 
   if (postulacionActual) {
@@ -70,19 +69,37 @@ export const DirectorPostularEstudiantePage = () => {
   const handlePostular = async () => {
     if (!justificacion.trim()) return;
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 500));
 
-    postularDirector({
+    const motivo = `[${categoria}] ${justificacion.trim()}`;
+
+    // Persistir en backend (ATENDIDO porque lo pone el director directamente)
+    try {
+      const creada = await postulacionService.crear({
+        codigoEstudiante: estudiante.codigo,
+        nombreEstudiante: `${estudiante.nombres} ${estudiante.apellidos}`,
+        programa:         estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
+        codigoRemitente:  user?.username ?? 'director',
+        rolRemitente:     'DIRECTOR',
+        motivo,
+      });
+      // Auto-aprobar en backend
+      await postulacionService.actualizarEstado(creada.id, 'NOTIFICADO_PARA_CITA');
+    } catch (err) {
+      console.warn('DirectorPostularEstudiantePage: backend no disponible, guardando local', err);
+    }
+
+    // Store local para notificaciones
+    postularDirectorLocal({
       estudianteId,
       estudianteNombres:   estudiante.nombres,
       estudianteApellidos: estudiante.apellidos,
       estudianteCodigo:    estudiante.codigo,
       materiaId,
-      materiaNombre:   materia?.nombre     ?? 'Materia',
-      materiaGrupo:    materia?.grupo      ?? '',
-      docenteUsername: materia?.docenteNombre?.toLowerCase().replace(/\s/g, '.') ?? 'docente',
-      docenteNombre:   materia?.docenteNombre ?? 'Docente',
-      carrera:         materia?.programa   ?? 'Ingeniería de Sistemas',
+      materiaNombre:   materiaId,
+      materiaGrupo:    '',
+      docenteUsername: user?.username ?? 'director',
+      docenteNombre:   user?.nombre   ?? 'Director',
+      carrera:         estudiante.carrera ?? 'Ingeniería de Sistemas',
       categoria,
       justificacion: justificacion.trim(),
     });
@@ -136,12 +153,9 @@ export const DirectorPostularEstudiantePage = () => {
         <h2 className="text-xl font-bold text-gray-900">Postular Estudiante al SAT</h2>
 
         {/* Materia info */}
-        {materia && (
-          <div className="rounded-xl bg-gray-50 border border-gray-100 px-4 py-3 text-sm text-gray-700">
-            <span className="font-semibold">{materia.nombre}</span> · Grupo {materia.grupo}
-            {materia.docenteNombre && <span className="text-gray-500"> · Docente: {materia.docenteNombre}</span>}
-          </div>
-        )}
+        <div className="rounded-xl bg-gray-50 border border-gray-100 px-4 py-3 text-sm text-gray-700">
+          <span className="font-semibold">Código materia:</span> {materiaId}
+        </div>
 
         {/* Categorías */}
         <div>

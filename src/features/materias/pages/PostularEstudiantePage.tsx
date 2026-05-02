@@ -5,12 +5,10 @@ import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle } from '../services/estudianteService';
 import { usePostulacionesStore, usePostulacionEstudiante } from '../../../store/postulacionesStore';
+import { postulacionService } from '../services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
-import type { CategoriaRiesgo, Materia } from '../types';
-import materiasData from '../mocks/materias.json';
+import type { CategoriaRiesgo } from '../types';
 import { toast } from 'react-hot-toast';
-
-const materias = materiasData as Materia[];
 
 interface Categoria {
   id: CategoriaRiesgo;
@@ -29,7 +27,7 @@ export const PostularEstudiantePage = () => {
   const navigate  = useNavigate();
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
 
-  const postular        = usePostulacionesStore((s) => s.postular);
+  const postularLocal   = usePostulacionesStore((s) => s.postular);
   const user            = useAuthStore((s) => s.user);
   const postulacionActual = usePostulacionEstudiante(estudianteId ?? '', materiaId ?? '');
 
@@ -43,7 +41,7 @@ export const PostularEstudiantePage = () => {
   const estudiante = getEstudianteDetalle(estudianteId);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
-  const materia = materias.find((m) => m.id === materiaId);
+  // El id de materia puede ser compuesto ("codCarMat-codMatMat-grupo"); extraemos partes legibles
   const baseUrl = `/materias/${materiaId}/estudiante/${estudianteId}`;
 
   /* Si ya existe postulación, mostrar estado */
@@ -79,19 +77,35 @@ export const PostularEstudiantePage = () => {
   const handlePostular = async () => {
     if (!justificacion.trim()) return;
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 600));
 
-    postular({
+    const motivo = `[${categoria}] ${justificacion.trim()}`;
+
+    // 1. Intentar persisitir en backend
+    try {
+      await postulacionService.crear({
+        codigoEstudiante: estudiante.codigo,
+        nombreEstudiante: `${estudiante.nombres} ${estudiante.apellidos}`,
+        programa:         estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
+        codigoRemitente:  user?.username ?? 'docente',
+        rolRemitente:     user?.rol ?? 'DOCENTE',
+        motivo,
+      });
+    } catch (err) {
+      console.warn('PostularEstudiantePage: backend no disponible, guardando local', err);
+    }
+
+    // 2. Siempre guardar en store local (notificaciones + caché offline)
+    postularLocal({
       estudianteId,
       estudianteNombres:   estudiante.nombres,
       estudianteApellidos: estudiante.apellidos,
       estudianteCodigo:    estudiante.codigo,
       materiaId,
-      materiaNombre:  materia?.nombre  ?? 'Materia',
-      materiaGrupo:   materia?.grupo   ?? '',
+      materiaNombre:  materiaId,
+      materiaGrupo:   '',
       docenteUsername: user?.username  ?? 'docente',
       docenteNombre:   user?.nombre    ?? 'Docente',
-      carrera:         materia?.programa ?? 'Ingeniería de Sistemas',
+      carrera:         estudiante.carrera ?? 'Ingeniería de Sistemas',
       categoria,
       justificacion: justificacion.trim(),
     });

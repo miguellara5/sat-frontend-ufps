@@ -7,7 +7,7 @@ const bitacoraMock = mockBitacora as Seguimiento[];
 export const seguimientoService = {
   getTodos: async () => {
     try {
-      return await followupApi.get<Seguimiento[]>('/bitacora');
+      return await followupApi.get<Seguimiento[]>('/binnacle');
     } catch {
       return { data: bitacoraMock };
     }
@@ -15,7 +15,7 @@ export const seguimientoService = {
 
   getByEstudiante: async (codigoEstudiante: string) => {
     try {
-      return await followupApi.get<Seguimiento[]>(`/bitacora/${codigoEstudiante}`);
+      return await followupApi.get<Seguimiento[]>(`/binnacle/${codigoEstudiante}`);
     } catch {
       const filtered = bitacoraMock.filter((b) => b.codigoEstudiante === codigoEstudiante);
       return { data: filtered };
@@ -23,5 +23,5 @@ export const seguimientoService = {
   },
 
   crear: (data: RegistrarSeguimientoRequest) =>
-    followupApi.post<Seguimiento>('/bitacora', data),
+    followupApi.post<Seguimiento>('/binnacle', data),
 };
