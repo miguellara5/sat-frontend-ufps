@@ -26,10 +26,11 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
 const HOME_POR_ROL: Record<string, string> = {
   DOCENTE:     '/materias',
   DIRECTOR:    '/director/inicio',
-  ADMIN:       '/perfil',
-  PSICOLOGO:   '/perfil',
-  COORDINADOR: '/perfil',
-  VICERRECTOR: '/perfil',
+  ADMIN:       '/dashboard',
+  PSICOLOGO:   '/dashboard',
+  MEDICO:      '/dashboard',
+  COORDINADOR: '/dashboard',
+  VICERRECTOR: '/dashboard',
 };
 
 interface AppTopNavProps {

@@ -40,7 +40,7 @@ const HomeRedirect = () => {
   if (rol === 'DOCENTE')   return <Navigate to="/materias"         replace />;
   if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
   if (rol === 'ADMIN')     return <Navigate to="/dashboard"        replace />;
-  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
+  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO' || rol === 'COORDINADOR')
     return <Navigate to="/dashboard" replace />;
   return <Navigate to="/perfil" replace />;
 };
@@ -102,8 +102,8 @@ export const AppRoutes = () => (
               </Route>
             </Route>
 
-            {/* ── ADMIN / VICERRECTOR / PSICOLOGO / MEDICO ───────────── */}
-            <Route element={<RoleRoute roles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO']} />}>
+            {/* ── ADMIN / VICERRECTOR / PSICOLOGO / MEDICO / COORDINADOR ── */}
+            <Route element={<RoleRoute roles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'COORDINADOR']} />}>
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="postulados" element={<VicerrectorPostuladosPage />} />
             </Route>

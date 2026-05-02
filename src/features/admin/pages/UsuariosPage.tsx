@@ -15,10 +15,10 @@ const ROL_COLOR: Record<string, string> = {
   PSICOLOGO:   'bg-teal-100   text-teal-700',
   MEDICO:      'bg-green-100  text-green-700',
   COORDINADOR: 'bg-slate-100  text-slate-700',
-  TUTOR:       'bg-orange-100 text-orange-700',
+  ESTUDIANTE:  'bg-gray-100   text-gray-600',
 };
 
-const ROLES_DEFAULT = ['ADMIN', 'DIRECTOR', 'DOCENTE', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'COORDINADOR', 'TUTOR'];
+const ROLES_DEFAULT = ['ADMIN', 'DOCENTE', 'PSICOLOGO', 'COORDINADOR', 'VICERRECTOR', 'MEDICO', 'DIRECTOR', 'ESTUDIANTE'];
 
 // ── Formulario de creación ────────────────────────────────────────────────────
 
