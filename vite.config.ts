@@ -10,11 +10,9 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '/api/auth':     { target: 'http://localhost:8080', changeOrigin: true },
-      '/api/alertas':  { target: 'http://localhost:8085', changeOrigin: true },
-      '/api/bitacora': { target: 'http://localhost:8083', changeOrigin: true },
-      '/api/student':  { target: 'http://localhost:8082', changeOrigin: true },
-      '/api/sia':      { target: 'http://localhost:8081', changeOrigin: true },
+      // Todo el tráfico /api/* va al gateway, que enruta internamente a cada servicio.
+      // Frontend → Gateway(:8090) → [auth|alerts|student|followup|sia]-service
+      '/api': { target: 'http://localhost:8090', changeOrigin: true },
     },
   },
 })
