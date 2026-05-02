@@ -28,6 +28,7 @@ const DirectorReportesPage                  = lazy(() => import('../features/dir
 const DashboardPage                         = lazy(() => import('../features/dashboard/pages/DashboardPage'));
 const VicerrectorPostuladosPage             = lazy(() => import('../features/dashboard/pages/VicerrectorPostuladosPage'));
 const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
+const UsuariosPage                          = lazy(() => import('../features/admin/pages/UsuariosPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -38,7 +39,8 @@ const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
   if (rol === 'DOCENTE')   return <Navigate to="/materias"         replace />;
   if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
-  if (rol === 'ADMIN' || rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
+  if (rol === 'ADMIN')     return <Navigate to="/dashboard"        replace />;
+  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
     return <Navigate to="/dashboard" replace />;
   return <Navigate to="/perfil" replace />;
 };
@@ -104,6 +106,11 @@ export const AppRoutes = () => (
             <Route element={<RoleRoute roles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO']} />}>
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="postulados" element={<VicerrectorPostuladosPage />} />
+            </Route>
+
+            {/* ── ADMIN (exclusivo) ───────────────────────────────────── */}
+            <Route element={<RoleRoute roles={['ADMIN']} />}>
+              <Route path="admin/usuarios" element={<UsuariosPage />} />
             </Route>
 
             {/* ── Compartido (todos los roles autenticados) ───────────── */}

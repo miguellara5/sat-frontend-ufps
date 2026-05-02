@@ -1,28 +1,56 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import {
-  LogOut, LayoutDashboard, ClipboardList, Building2,
-  Users, Activity, UserCircle,
+  LogOut, LayoutDashboard, ClipboardList,
+  Users, UserCircle, ShieldAlert,
 } from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
 
-const NAV_ITEMS = [
-  { to: '/dashboard',   label: 'Dashboard',   icon: LayoutDashboard },
-  { to: '/postulados',  label: 'Postulados',   icon: ClipboardList },
-  { to: '/facultades',  label: 'Facultades',   icon: Building2 },
-  { to: '/usuarios',    label: 'Usuarios',     icon: Users },
-  { to: '/actividades', label: 'Actividades',  icon: Activity },
-  { to: '/perfil',      label: 'Mi perfil',    icon: UserCircle },
+type NavItem = { to: string; label: string; icon: React.ElementType };
+
+const NAV_POR_ROL: Record<string, NavItem[]> = {
+  ADMIN: [
+    { to: '/dashboard',     label: 'Dashboard',   icon: LayoutDashboard },
+    { to: '/postulados',    label: 'Postulados',   icon: ClipboardList   },
+    { to: '/admin/usuarios',label: 'Usuarios',     icon: Users           },
+    { to: '/perfil',        label: 'Mi perfil',    icon: UserCircle      },
+  ],
+  VICERRECTOR: [
+    { to: '/dashboard',  label: 'Dashboard',   icon: LayoutDashboard },
+    { to: '/postulados', label: 'Postulados',   icon: ClipboardList   },
+    { to: '/perfil',     label: 'Mi perfil',    icon: UserCircle      },
+  ],
+  PSICOLOGO: [
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
+  ],
+  MEDICO: [
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
+  ],
+  COORDINADOR: [
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/postulados',label: 'Postulados', icon: ClipboardList   },
+    { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
+  ],
+};
+
+const DEFAULT_NAV: NavItem[] = [
+  { to: '/dashboard', label: 'Dashboard', icon: ShieldAlert  },
+  { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle   },
 ];
 
 export const AppSidebar = () => {
   const logout   = useAuthStore((state) => state.logout);
+  const user     = useAuthStore((state) => state.user);
   const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
+
+  const navItems = NAV_POR_ROL[user?.rol ?? ''] ?? DEFAULT_NAV;
 
   return (
     <aside className="w-64 bg-slate-800 text-white flex flex-col shrink-0">
@@ -34,9 +62,19 @@ export const AppSidebar = () => {
         </span>
       </div>
 
+      {/* Info del usuario */}
+      {user && (
+        <div className="px-4 py-3 border-b border-slate-700/60">
+          <p className="text-xs text-slate-400 truncate">{user.nombre ?? user.username}</p>
+          <span className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600/30 text-red-300">
+            {user.rol}
+          </span>
+        </div>
+      )}
+
       {/* Navegación */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
