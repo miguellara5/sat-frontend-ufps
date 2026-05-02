@@ -14,8 +14,8 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
   DIRECTOR:    [
     { to: '/director/inicio',         label: 'Inicio' },
     { to: '/director/materias',       label: 'Materias' },
-    { to: '/director/postulaciones',  label: 'Postulaciones' },
-    { to: '/director/reportes',      label: 'Reportes' },
+    { to: '/director/postulaciones',  label: 'Postulados' },
+    { to: '/director/reportes',       label: 'Reportes' },
   ],
   ADMIN:       [],
   PSICOLOGO:   [],
