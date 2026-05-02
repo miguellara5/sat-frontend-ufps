@@ -7,9 +7,9 @@ import {
 import { EstudianteCard } from '../../materias/components/EstudianteCard';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
-import { postulacionService, type PostulacionBackend } from '../../materias/services/postulacionService';
+import { postulacionService } from '../../materias/services/postulacionService';
 import { Badge } from '../../../components/ui/Badge';
-import type { PeriodoCursado } from '../../materias/types';
+import type { PeriodoCursado, Postulacion } from '../../materias/types';
 
 function periodoStyle(p: PeriodoCursado) {
   if (p.estado === 'Cancelado') return { bg: 'bg-gray-100', border: 'border-l-gray-400 border-gray-200', text: 'text-gray-500', chip: 'text-gray-400' };
@@ -26,7 +26,7 @@ export const DirectorEstudianteDetallePage = () => {
     s.postulaciones.find((p) => p.estudianteId === estudianteId && p.materiaId === materiaId)
   );
 
-  const [postulacionApi, setPostulacionApi] = useState<PostulacionBackend | null>(null);
+  const [postulacionApi, setPostulacionApi] = useState<Postulacion | null>(null);
 
   useEffect(() => {
     if (!estudianteId) return;
@@ -86,7 +86,7 @@ export const DirectorEstudianteDetallePage = () => {
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs text-gray-400">Remitente</p>
-                    <p className="text-sm font-medium text-gray-800">{postulacionApi.codigoRemitente}</p>
+                    <p className="text-sm font-medium text-gray-800">{postulacionApi.docenteNombre}</p>
                   </div>
                 </div>
               ) : null}
@@ -107,7 +107,7 @@ export const DirectorEstudianteDetallePage = () => {
               {postulacionApi && !postulacion && (
                 <div className="mt-4 space-y-1">
                   <p className="text-xs text-gray-400">Motivo (backend)</p>
-                  <p className="text-sm text-gray-700 bg-gray-50 rounded-xl p-3 leading-relaxed">{postulacionApi.motivo}</p>
+                  <p className="text-sm text-gray-700 bg-gray-50 rounded-xl p-3 leading-relaxed">{postulacionApi.justificacion}</p>
                 </div>
               )}
             </Section>
