@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
-  ChevronRight, Stethoscope, BookOpen, X,
+  Stethoscope, BookOpen, X,
 } from 'lucide-react';
 import {
   postulacionService,
@@ -291,12 +291,6 @@ export default function PsicologoCasosPage() {
                             title="Ver bitácora"
                             className="p-1.5 rounded-lg text-gray-400 hover:text-teal-600 hover:bg-teal-50 transition-colors">
                             <BookOpen size={16} />
-                          </button>
-                          <button
-                            onClick={() => navigate(`/postulados/${p.id}`)}
-                            title="Ver detalle"
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
-                            <ChevronRight size={16} />
                           </button>
                         </div>
                       </td>
