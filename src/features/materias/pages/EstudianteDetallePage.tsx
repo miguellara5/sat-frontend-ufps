@@ -1,4 +1,4 @@
-import { useParams, Link, Navigate } from 'react-router-dom';
+import { useParams, Link, Navigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, Mail, Phone, MapPin, IdCard, CheckCircle2, XCircle } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
@@ -25,10 +25,12 @@ function periodoStyle(p: PeriodoCursado): { bg: string; border: string; text: st
 // ---------- Page ----------
 export const EstudianteDetallePage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
+  const location = useLocation();
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
-  const estudiante = getEstudianteDetalle(estudianteId);
+  const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
   return (

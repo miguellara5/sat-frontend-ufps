@@ -22,6 +22,7 @@ const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; I
 export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp }: Props) => {
   const navigate    = useNavigate();
   const location    = useLocation();
+  const navState    = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
 
   // Detecta si estamos dentro del flujo del director para construir las URLs correctas
   const isDirector  = location.pathname.startsWith('/director/');
@@ -78,7 +79,7 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
         {/* Botón Postular (en todas las vistas excepto la de postular) */}
         {!enPostular && (
           <button
-            onClick={() => !yaPostulado && navigate(`${url}/postular`)}
+            onClick={() => !yaPostulado && navigate(`${url}/postular`, { state: navState })}
             disabled={yaPostulado}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ backgroundColor: '#C0392B' }}
@@ -92,7 +93,7 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
 
         {/* Links de navegación */}
         {LINKS[mode].map(({ label, path }) => (
-          <ActionLink key={path} label={label} onClick={() => navigate(path)} />
+          <ActionLink key={path} label={label} onClick={() => navigate(path, { state: navState })} />
         ))}
       </div>
     </aside>

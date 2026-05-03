@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link, Navigate, useNavigate } from 'react-router-dom';
+import { useParams, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, CheckCircle2 } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
@@ -25,6 +25,7 @@ const CATEGORIAS: Categoria[] = [
 
 export const PostularEstudiantePage = () => {
   const navigate  = useNavigate();
+  const location   = useLocation();
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
 
   const postularLocal   = usePostulacionesStore((s) => s.postular);
@@ -38,7 +39,8 @@ export const PostularEstudiantePage = () => {
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
-  const estudiante = getEstudianteDetalle(estudianteId);
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+  const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
   // El id de materia puede ser compuesto ("codCarMat-codMatMat-grupo"); extraemos partes legibles
@@ -48,7 +50,7 @@ export const PostularEstudiantePage = () => {
   if (postulacionActual) {
     return (
       <div className="max-w-6xl mx-auto space-y-6">
-        <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
+        <Link to={baseUrl} state={navState} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
           <ChevronLeft size={16} /> Volver a permanencia
         </Link>
         <div className="flex gap-6 items-start">
@@ -61,7 +63,7 @@ export const PostularEstudiantePage = () => {
                 Este estudiante fue postulado en categoría <span className="font-semibold">{postulacionActual.categoria}</span>.
                 Estado actual: <span className="font-semibold">{postulacionActual.estado}</span>
               </p>
-              <button onClick={() => navigate(baseUrl)}
+              <button onClick={() => navigate(baseUrl, { state: navState })}
                 className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
                 style={{ backgroundColor: '#C0392B' }}>
                 Volver al perfil
@@ -118,7 +120,7 @@ export const PostularEstudiantePage = () => {
   if (exito) {
     return (
       <div className="max-w-6xl mx-auto space-y-6">
-        <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
+        <Link to={baseUrl} state={navState} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
           <ChevronLeft size={16} /> Volver a permanencia
         </Link>
         <div className="flex gap-6 items-start">
@@ -131,7 +133,7 @@ export const PostularEstudiantePage = () => {
                 La postulación fue enviada al Director de Plan de Estudios para su aprobación.
                 Recibirás una notificación con la decisión.
               </p>
-              <button onClick={() => navigate(baseUrl)}
+              <button onClick={() => navigate(baseUrl, { state: navState })}
                 className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
                 style={{ backgroundColor: '#C0392B' }}>
                 Volver al perfil
@@ -146,7 +148,7 @@ export const PostularEstudiantePage = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors">
+      <Link to={baseUrl} state={navState} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors">
         <ChevronLeft size={16} /> Volver a permanencia
       </Link>
 
@@ -199,7 +201,7 @@ export const PostularEstudiantePage = () => {
                 <UserPlus size={16} />
                 {submitting ? 'Postulando...' : 'Postular'}
               </button>
-              <button type="button" onClick={() => navigate(baseUrl)}
+              <button type="button" onClick={() => navigate(baseUrl, { state: navState })}
                 className="px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors">
                 Cancelar
               </button>

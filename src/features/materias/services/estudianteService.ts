@@ -255,8 +255,11 @@ export function getRiesgos(
   return { indicadores, beneficios };
 }
 
-export function getEstudianteDetalle(id: string): EstudianteDetalle | null {
-  const base = findOrSynth(id);
+export function getEstudianteDetalle(
+  id: string,
+  overrides?: { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null },
+): EstudianteDetalle | null {
+  const base = { ...findOrSynth(id), ...overrides };
 
   const materia  = materias.find((m) => m.id === base.materiaId);
   const numCod   = parseInt(base.codigo.replace(/\D/g, '')) || 1152000;

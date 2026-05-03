@@ -236,7 +236,7 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
                       <div className="flex items-center justify-end gap-2">
                         <ActionIconButton
                           tooltip="Ver estudiante"
-                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`)}
+                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
                           hoverClass="hover:text-blue-600 hover:bg-blue-50"
                         >
                           <Eye size={16} />

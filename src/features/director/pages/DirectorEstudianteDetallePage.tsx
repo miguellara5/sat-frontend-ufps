@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
+import { useParams, Link, Navigate, useLocation } from 'react-router-dom';
 import {
   ChevronLeft, Mail, Phone, MapPin, IdCard,
   CheckCircle2, XCircle, Clock, ClipboardList,
@@ -36,9 +36,12 @@ export const DirectorEstudianteDetallePage = () => {
     }).catch(() => {});
   }, [estudianteId]);
 
+  const location = useLocation();
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+
   if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
 
-  const estudiante = getEstudianteDetalle(estudianteId);
+  const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/director/materias/${materiaId}`} replace />;
 
   // Mostrar postulación de API si existe, si no la local

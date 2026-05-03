@@ -72,9 +72,11 @@ export const RiesgosPage = () => {
     }).catch(() => {});
   }, [estudianteId, user?.username, isDirector]);
 
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
-  const estudiante = getEstudianteDetalle(estudianteId);
+  const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
   // Indicadores base (deterministas para tipos sin backend)
@@ -110,6 +112,7 @@ export const RiesgosPage = () => {
       {/* Back */}
       <Link
         to={backUrl}
+        state={navState}
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
       >
         <ChevronLeft size={16} />
