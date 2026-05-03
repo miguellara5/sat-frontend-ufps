@@ -7,7 +7,7 @@ import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService'
 import { riesgoService, type EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
 import { siaDocenteService } from '../services/siaDocenteService';
 import { useAuthStore } from '../../../store/authStore';
-import type { TipoRiesgo, NivelIndicador, Beneficio } from '../types';
+import type { TipoRiesgo, NivelIndicador, Beneficio, NivelRiesgo } from '../types';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const TIPOS: TipoRiesgo[] = ['Académico', 'Económico', 'Individual', 'Institucional'];
@@ -72,7 +72,7 @@ export const RiesgosPage = () => {
     }).catch(() => {});
   }, [estudianteId, user?.username, isDirector]);
 
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 

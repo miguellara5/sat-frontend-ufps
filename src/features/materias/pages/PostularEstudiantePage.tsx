@@ -7,7 +7,7 @@ import { getEstudianteDetalle } from '../services/estudianteService';
 import { usePostulacionesStore, usePostulacionEstudiante } from '../../../store/postulacionesStore';
 import { postulacionService } from '../services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
-import type { CategoriaRiesgo } from '../types';
+import type { CategoriaRiesgo, NivelRiesgo } from '../types';
 import { toast } from 'react-hot-toast';
 
 interface Categoria {
@@ -39,7 +39,7 @@ export const PostularEstudiantePage = () => {
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 

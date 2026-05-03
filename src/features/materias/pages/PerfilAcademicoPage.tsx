@@ -3,7 +3,7 @@ import { ChevronLeft, BookOpen } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getAsignaturas } from '../services/estudianteService';
-import type { Asignatura } from '../types';
+import type { Asignatura, NivelRiesgo } from '../types';
 
 // ─── Chip de nota por corte ───────────────────────────────────────────────────
 function chipStyle(nota: number | null): string {
@@ -25,7 +25,7 @@ const CORTES: Array<{ key: keyof Asignatura['notas']; label: string }> = [
 export const PerfilAcademicoPage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
   const location = useLocation();
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 

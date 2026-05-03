@@ -1,7 +1,7 @@
 import { ChevronRight, UserPlus, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { usePostulacionEstudiante } from '../../../store/postulacionesStore';
-import type { EstadoPostulacion } from '../types';
+import type { EstadoPostulacion, NivelRiesgo } from '../types';
 
 export type ModoAcciones = 'datos' | 'asignaturas' | 'riesgos' | 'postular' | 'bitacora';
 
@@ -22,7 +22,7 @@ const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; I
 export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp }: Props) => {
   const navigate    = useNavigate();
   const location    = useLocation();
-  const navState    = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+  const navState    = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
 
   // Detecta si estamos dentro del flujo del director para construir las URLs correctas
   const isDirector  = location.pathname.startsWith('/director/');

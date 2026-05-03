@@ -10,7 +10,7 @@ import { getEstudianteDetalle } from '../../materias/services/estudianteService'
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
 import { postulacionService } from '../../materias/services/postulacionService';
 import { Badge } from '../../../components/ui/Badge';
-import type { PeriodoCursado, Postulacion } from '../../materias/types';
+import type { PeriodoCursado, Postulacion, NivelRiesgo } from '../../materias/types';
 
 function periodoStyle(p: PeriodoCursado) {
   if (p.estado === 'Cancelado') return { bg: 'bg-gray-100', border: 'border-l-gray-400 border-gray-200', text: 'text-gray-500', chip: 'text-gray-400' };
@@ -37,7 +37,7 @@ export const DirectorEstudianteDetallePage = () => {
   }, [estudianteId]);
 
   const location = useLocation();
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
 
   if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
 

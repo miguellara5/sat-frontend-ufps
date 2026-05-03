@@ -3,7 +3,7 @@ import { ChevronLeft, Mail, Phone, MapPin, IdCard, CheckCircle2, XCircle } from 
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle } from '../services/estudianteService';
-import type { PeriodoCursado } from '../types';
+import type { PeriodoCursado, NivelRiesgo } from '../types';
 
 // ---------- Helpers de color para períodos ----------
 function periodoStyle(p: PeriodoCursado): { bg: string; border: string; text: string; chip: string } {
@@ -26,7 +26,7 @@ function periodoStyle(p: PeriodoCursado): { bg: string; border: string; text: st
 export const EstudianteDetallePage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
   const location = useLocation();
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 

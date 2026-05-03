@@ -1,7 +1,7 @@
 import type {
   EstudianteDetalle, EstudianteMateria, Materia, PeriodoCursado,
   Asignatura, NotaCorte,
-  IndicadorRiesgo, FactorRiesgo, Beneficio, TipoRiesgo, NivelIndicador,
+  IndicadorRiesgo, FactorRiesgo, Beneficio, TipoRiesgo, NivelIndicador, NivelRiesgo,
 } from '../types';
 import estudiantesData from '../mocks/estudiantes.json';
 import materiasData    from '../mocks/materias.json';
@@ -257,7 +257,7 @@ export function getRiesgos(
 
 export function getEstudianteDetalle(
   id: string,
-  overrides?: { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: string | null },
+  overrides?: { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo },
 ): EstudianteDetalle | null {
   const base = { ...findOrSynth(id), ...overrides };
 
