@@ -107,6 +107,10 @@ export const AppRoutes = () => (
             {/* ── ADMIN / VICERRECTOR / PSICOLOGO / MEDICO / COORDINADOR ── */}
             <Route element={<RoleRoute roles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'COORDINADOR']} />}>
               <Route path="dashboard" element={<DashboardPage />} />
+            </Route>
+
+            {/* ── Postulados: solo ADMIN y VICERRECTOR pueden gestionar ── */}
+            <Route element={<RoleRoute roles={['ADMIN', 'VICERRECTOR']} />}>
               <Route path="postulados" element={<VicerrectorPostuladosPage />} />
             </Route>
 

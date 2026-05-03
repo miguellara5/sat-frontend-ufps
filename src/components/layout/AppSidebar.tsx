@@ -31,7 +31,6 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
   ],
   COORDINADOR: [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/postulados',label: 'Postulados', icon: ClipboardList   },
     { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
   ],
 };
