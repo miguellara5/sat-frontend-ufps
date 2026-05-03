@@ -4,8 +4,10 @@ import { ChevronLeft } from 'lucide-react';
 import { RiskSummaryCards }      from '../components/RiskSummaryCards';
 import { EstudiantesTable }      from '../components/EstudiantesTable';
 import { LoadingState }          from '../../../components/feedback/LoadingState';
-import type { Materia, EstudianteMateria } from '../types';
+import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
 import { siaDocenteService }     from '../services/siaDocenteService';
+import { riesgoService }         from '../../alerts/services/riesgoService';
+import { useAuthStore }          from '../../../store/authStore';
 
 /** Parsea el id compuesto "codCarMat-codMatMat-grupo" en sus tres partes. */
 function parseId(id: string): [string, string, string] | null {
@@ -18,10 +20,20 @@ function parseId(id: string): [string, string, string] | null {
   return [codCarMat, codMatMat, grupo];
 }
 
+const NIVEL_MAP: Record<string, NivelRiesgo> = {
+  ROJO:     'Crítico',
+  NARANJA:  'Moderado',
+  AMARILLO: 'Leve',
+  VERDE:    null,
+};
+
+const PERIODO = '2026-I';
+
 export const MateriaDetallePage = () => {
   const { id }                     = useParams<{ id: string }>();
   const location                   = useLocation();
   const materiaState                = (location.state as { materia?: Materia } | null)?.materia;
+  const email                      = useAuthStore((s) => s.user?.username ?? '');
 
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
   const [loading, setLoading]         = useState(true);
@@ -30,19 +42,44 @@ export const MateriaDetallePage = () => {
   const parsed = id ? parseId(id) : null;
 
   useEffect(() => {
-    if (!parsed) return;
+    if (!parsed || !email) return;
     const [codCarMat, codMatMat, grupo] = parsed;
     setLoading(true);
     setError(null);
-    siaDocenteService
-      .getEstudiantesEnCurso(codCarMat, codMatMat, grupo)
-      .then((data) => { setEstudiantes(data); })
+
+    const siaPromise      = siaDocenteService.getEstudiantesEnCurso(codCarMat, codMatMat, grupo);
+    const docentePromise  = siaDocenteService.getDocentePorEmail(email).catch(() => null);
+
+    Promise.all([siaPromise, docentePromise])
+      .then(async ([siaEsts, docente]) => {
+        const codigo = docente?.codigo ?? email;
+        const snapshot = await riesgoService.porDocente(codigo, PERIODO).catch(() => null);
+
+        if (!snapshot) {
+          setEstudiantes(siaEsts);
+          return;
+        }
+
+        // Enriquecer nivelRiesgo de cada estudiante con el snapshot real
+        const enriched = siaEsts.map((est) => {
+          const snap = snapshot.estudiantes.find(
+            (s) => s.codigoEstudiante === est.codigo || s.documento === est.codigo,
+          );
+          if (!snap) return est;
+          const nivel: NivelRiesgo = snap.esAc012
+            ? 'AC012'
+            : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
+          return { ...est, nivelRiesgo: nivel };
+        });
+
+        setEstudiantes(enriched);
+      })
       .catch((e: unknown) => {
         setError(e instanceof Error ? e.message : 'Error al cargar estudiantes');
       })
       .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, email]);
 
   const counts = useMemo(() => ({
     total:    estudiantes.length,
