@@ -44,6 +44,27 @@ function extractAccessToken(data: Record<string, unknown>): string | undefined {
   return typeof v === 'string' && v.length > 0 ? v : undefined;
 }
 
+/**
+ * Extrae username, rol y nombre directamente del payload del JWT.
+ * Claims del backend (NimbusJwtProviderAdapter):
+ *   sub      → ObjectId de MongoDB (id interno)
+ *   username → correo institucional
+ *   roles    → ["DOCENTE"] / ["PSICOLOGO"] / etc.
+ */
+function extractUserFromToken(token: string): User | null {
+  const payload = parseJwt(token);
+  if (!payload) return null;
+  const roles = payload.roles as string[] | undefined;
+  const rol = roles?.[0];
+  if (!rol) return null;
+  return {
+    id:       (payload.sub as string)      ?? '',
+    username: (payload.username as string) ?? '',
+    rol,
+    nombre:   (payload.nombre as string)   ?? '',
+  };
+}
+
 function buildCodigoDocumentoBody(codigo: string, documento: string, password: string) {
   return {
     codigo: codigo.trim(),
@@ -78,7 +99,7 @@ export const authService = {
       );
       const raw = response.data as Record<string, unknown>;
       const accessToken = extractAccessToken(raw);
-      const user = raw.user as User | undefined;
+      const user = (raw.user as User | undefined) ?? extractUserFromToken(accessToken ?? '');
       if (!accessToken) throw new Error('Login sin accessToken');
       useAuthStore.getState().login(accessToken, user || defaultUser);
       return response.data;
@@ -119,7 +140,7 @@ export const authService = {
       const response = await authApi.post('/auth/login', { username: c, password: pw });
       const raw = response.data as Record<string, unknown>;
       const accessToken = extractAccessToken(raw);
-      const user = raw.user as User | undefined;
+      const user = (raw.user as User | undefined) ?? extractUserFromToken(accessToken ?? '');
       if (!accessToken) throw new Error('Login sin accessToken');
       useAuthStore.getState().login(accessToken, user || defaultUser);
       return response.data;
