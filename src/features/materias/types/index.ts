@@ -109,4 +109,11 @@ export interface Beneficio {
   descripcion: string;
   fecha:       string;
   activo:      boolean;
+  tipoRiesgo?: TipoRiesgo;
+}
+
+export interface BeneficioCatalogo {
+  nombre:      string;
+  descripcion: string;
+  disponible:  boolean; // el estudiante ya tiene este beneficio activo en el semestre actual
 }

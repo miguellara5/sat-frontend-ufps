@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, Navigate, useLocation } from 'react-router-dom';
-import { ChevronLeft, AlertTriangle, Shield, Gift, TrendingUp } from 'lucide-react';
+import { ChevronLeft, AlertTriangle, Shield, Gift, CheckCircle2, XCircle, FlaskConical } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService';
 import { riesgoService, type EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
 import { siaDocenteService } from '../services/siaDocenteService';
 import { useAuthStore } from '../../../store/authStore';
-import type { TipoRiesgo, NivelIndicador, Beneficio, NivelRiesgo } from '../types';
+import type { TipoRiesgo, NivelIndicador, Beneficio, BeneficioCatalogo, NivelRiesgo } from '../types';
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 const TIPOS: TipoRiesgo[] = ['Académico', 'Económico', 'Individual', 'Institucional'];
@@ -80,7 +80,7 @@ export const RiesgosPage = () => {
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
   // Indicadores base (deterministas para tipos sin backend)
-  const { indicadores: indicadoresMock, beneficios } = getRiesgos(estudianteId);
+  const { indicadores: indicadoresMock, beneficios, catalogoPorRiesgo } = getRiesgos(estudianteId);
 
   // Sobrescribir el indicador académico con datos reales del snapshot si están disponibles
   const indicadores = snapshot
@@ -103,6 +103,8 @@ export const RiesgosPage = () => {
     : indicadoresMock;
 
   const activo = indicadores.find((i) => i.tipo === activeTab)!;
+  const catalogoActivo: BeneficioCatalogo[] = catalogoPorRiesgo[activeTab] ?? [];
+  const beneficiosActivosTab = beneficios.filter((b) => b.activo && b.tipoRiesgo === activeTab);
   const backUrl = isDirector
     ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
     : `/materias/${materiaId}/estudiante/${estudianteId}`;
@@ -123,26 +125,6 @@ export const RiesgosPage = () => {
       <div className="flex gap-6 items-start">
         <div className="flex-1 min-w-0 space-y-5">
           <EstudianteCard estudiante={estudiante} />
-
-          {/* Datos reales del snapshot (si disponible) */}
-          {snapshot && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm">
-                <TrendingUp size={16} className="text-gray-400" />
-                <span className="text-gray-500 font-medium">Promedio periodo {snapshot.periodo}:</span>
-                <span className={`font-bold ${
-                  snapshot.promedio >= 4.0 ? 'text-green-600' :
-                  snapshot.promedio >= 3.0 ? 'text-yellow-600' : 'text-red-600'
-                }`}>{snapshot.promedio.toFixed(2)}</span>
-              </div>
-              {snapshot.esAc012 && (
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">
-                  AC012
-                </span>
-              )}
-              <span className="text-xs text-gray-400 ml-auto">Datos del sistema de alertas</span>
-            </div>
-          )}
 
           {/* Tabs de riesgo */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -170,59 +152,144 @@ export const RiesgosPage = () => {
 
             {/* Tab content */}
             <div className="p-6 space-y-6">
-              {/* Estado del indicador */}
-              <div>
-                <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
-                  <AlertTriangle size={16} className="text-red-500" />
-                  Estado del Indicador
-                </h4>
-                <div className="flex items-start gap-3 flex-wrap">
-                  <span className={`text-sm font-semibold px-3 py-1.5 rounded-xl border ${badgeStyle(activo.nivel)}`}>
-                    {activo.nivel}
-                  </span>
-                  <p className="text-sm text-gray-600 pt-1">{activo.descripcion}</p>
-                </div>
-              </div>
-
-              {/* Factores */}
-              {activo.factores.length > 0 ? (
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-700 mb-3">
-                    Factores de Riesgo {activo.tipo}
-                  </h4>
-                  <div className="space-y-2">
-                    {activo.factores.map((f) => (
-                      <div
-                        key={f.nombre}
-                        className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3"
-                      >
-                        <p className="text-sm font-medium text-gray-800">{f.nombre}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">{f.descripcion}</p>
-                      </div>
-                    ))}
-                  </div>
+              {activeTab !== 'Académico' ? (
+                /* Otros tipos: no disponibles en v1 */
+                <div className="flex flex-col items-center gap-3 py-10 text-center">
+                  <Shield size={36} className="text-gray-300" />
+                  <p className="text-sm font-medium text-gray-500">
+                    Esta categoría de riesgo no está disponible en la versión actual.
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Se contemplará en una próxima versión del sistema.
+                  </p>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-sm text-green-600 bg-green-50 rounded-xl px-4 py-3 border border-green-100">
-                  <Shield size={16} />
-                  No se identificaron factores de riesgo en esta categoría.
-                </div>
+                <>
+                  {/* Estado del indicador */}
+                  <div>
+                    <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
+                      <AlertTriangle size={16} className="text-red-500" />
+                      Estado del Indicador
+                    </h4>
+                    <div className="flex items-start gap-3 flex-wrap">
+                      <span className={`text-sm font-semibold px-3 py-1.5 rounded-xl border ${badgeStyle(activo.nivel)}`}>
+                        Riesgo {activo.nivel}
+                      </span>
+                    </div>
+                    {activo.nivel === 'Sin riesgo' ? (
+                      <div className="flex items-center gap-2 text-sm text-green-600 bg-green-50 rounded-xl px-4 py-3 border border-green-100 mt-3">
+                        <Shield size={16} />
+                        No se han identificado riesgos académicos en el periodo actual.
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-600 mt-2">{activo.descripcion}</p>
+                    )}
+                  </div>
+
+                  {/* Variables consideradas */}
+                  <div>
+                    <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
+                      <FlaskConical size={16} className="text-red-500" />
+                      Variables consideradas para el cálculo
+                    </h4>
+                    <div className="space-y-2">
+                      <VariableItem
+                        nombre="Promedio del periodo"
+                        descripcion="Promedio de notas definitivas del periodo actual (0.0 – 5.0)"
+                        valor={snapshot ? snapshot.promedio.toFixed(2) : null}
+                        referencia="< 2.5 Crítico · < 3.0 Moderado · < 3.5 Leve · ≥ 3.5 Sin riesgo"
+                        color={snapshot
+                          ? snapshot.promedio < 2.5 ? 'text-red-600'
+                          : snapshot.promedio < 3.0 ? 'text-orange-600'
+                          : snapshot.promedio < 3.5 ? 'text-yellow-600'
+                          : 'text-green-600'
+                          : 'text-gray-400'}
+                      />
+                      <VariableItem
+                        nombre="Materia de Nivelación (AC012)"
+                        descripcion="Indica si el estudiante cursa la materia de nivelación AC012 en el semestre actual"
+                        valor={snapshot ? (snapshot.esAc012 ? 'Sí' : 'No') : null}
+                        referencia="Activa → riesgo mínimo Amarillo (Leve)"
+                        color={snapshot?.esAc012 ? 'text-yellow-600' : 'text-gray-500'}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Beneficios del semestre actual */}
+                  <div>
+                    <h4 className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
+                      <Gift size={16} className="text-red-500" />
+                      Beneficios del semestre actual
+                    </h4>
+                    {beneficiosActivosTab.length > 0 ? (
+                      <div className="space-y-2 mb-4">
+                        {beneficiosActivosTab.map((b) => (
+                          <div key={b.id} className="flex items-start gap-3 rounded-xl border border-green-100 bg-green-50 px-4 py-3">
+                            <CheckCircle2 size={16} className="text-green-600 mt-0.5 shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-gray-800">{b.nombre}</p>
+                              <p className="text-xs text-gray-500 mt-0.5">{b.descripcion}</p>
+                              <p className="text-xs text-gray-400 mt-0.5">{b.fecha}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 text-sm text-gray-500 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100 mb-4">
+                        <XCircle size={16} className="text-gray-400" />
+                        El estudiante no cuenta con beneficios activos para este riesgo en el semestre actual.
+                      </div>
+                    )}
+
+                    {/* Beneficios disponibles (catálogo) */}
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                      Beneficios institucionales disponibles
+                    </p>
+                    <div className="space-y-2">
+                      {catalogoActivo.map((item) => (
+                        <div
+                          key={item.nombre}
+                          className={`flex items-start gap-3 rounded-xl border px-4 py-3 ${
+                            item.disponible
+                              ? 'border-green-100 bg-green-50'
+                              : 'border-gray-100 bg-gray-50'
+                          }`}
+                        >
+                          {item.disponible
+                            ? <CheckCircle2 size={16} className="text-green-500 mt-0.5 shrink-0" />
+                            : <XCircle      size={16} className="text-gray-300 mt-0.5 shrink-0" />}
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-gray-800">{item.nombre}</p>
+                            <p className="text-xs text-gray-500 mt-0.5">{item.descripcion}</p>
+                          </div>
+                          {item.disponible && (
+                            <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 border border-green-200 font-medium shrink-0">
+                              Activo
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
               )}
             </div>
           </div>
 
-          {/* Historial de Beneficios */}
+          {/* Historial de Beneficios — Timeline */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-            <h3 className="flex items-center gap-2 text-base font-semibold text-gray-800 mb-4">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-gray-800 mb-5">
               <Gift size={18} className="text-red-500" />
               Historial de Beneficios
             </h3>
             {beneficios.length === 0 ? (
               <p className="text-sm text-gray-400">No registra beneficios asignados.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="relative pl-7">
+                {/* Línea vertical */}
+                <div className="absolute left-2.5 top-2 bottom-2 w-0.5 bg-gray-200" />
                 {beneficios.map((b) => (
-                  <BeneficioItem key={b.id} beneficio={b} />
+                  <BeneficioTimelineItem key={b.id} beneficio={b} />
                 ))}
               </div>
             )}
@@ -235,19 +302,59 @@ export const RiesgosPage = () => {
   );
 };
 
-// ─── Ítem de beneficio ────────────────────────────────────────────────────────
-const BeneficioItem = ({ beneficio: b }: { beneficio: Beneficio }) => (
-  <div className="flex items-start gap-4 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
-    <span className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${b.activo ? 'bg-green-500' : 'bg-gray-300'}`} />
-    <div className="min-w-0">
-      <div className="flex items-center gap-2 flex-wrap">
+// ─── Variable item ────────────────────────────────────────────────────────────────────────────────
+const VariableItem = ({
+  nombre, descripcion, valor, referencia, color,
+}: {
+  nombre: string; descripcion: string;
+  valor: string | null; referencia: string; color: string;
+}) => (
+  <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+    <div className="flex items-center justify-between gap-4 flex-wrap">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-gray-800">{nombre}</p>
+        <p className="text-xs text-gray-500 mt-0.5">{descripcion}</p>
+        <p className="text-xs text-gray-400 mt-0.5 italic">{referencia}</p>
+      </div>
+      <span className={`text-base font-bold shrink-0 ${color}`}>
+        {valor ?? <span className="text-gray-300 text-sm font-normal">Sin datos</span>}
+      </span>
+    </div>
+  </div>
+);
+
+// ─── Ítem de beneficio en timeline ──────────────────────────────────────────────────────────────────────
+const BeneficioTimelineItem = ({ beneficio: b }: { beneficio: Beneficio }) => (
+  <div className="relative mb-5 last:mb-0">
+    {/* Dot en la línea */}
+    <span
+      className={`absolute -left-4 top-1.5 w-3 h-3 rounded-full border-2 border-white shadow-sm ${
+        b.activo ? 'bg-red-500' : 'bg-gray-300'
+      }`}
+    />
+    {/* Contenido */}
+    <div className="rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
+      <div className="flex items-center gap-2 flex-wrap mb-0.5">
         <p className="text-sm font-medium text-gray-800">{b.nombre}</p>
-        <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${b.activo ? 'bg-green-100 text-green-700 border-green-200' : 'bg-gray-100 text-gray-500 border-gray-200'}`}>
+        <span
+          className={`text-xs px-2 py-0.5 rounded-full border font-medium ${
+            b.activo
+              ? 'bg-green-100 text-green-700 border-green-200'
+              : 'bg-gray-100 text-gray-500 border-gray-200'
+          }`}
+        >
           {b.activo ? 'Activo' : 'Finalizado'}
         </span>
+        {b.tipoRiesgo && (
+          <span className="text-xs px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-100 font-medium">
+            {b.tipoRiesgo}
+          </span>
+        )}
       </div>
-      <p className="text-xs text-gray-500 mt-0.5">{b.descripcion}</p>
-      <p className="text-xs text-gray-400 mt-0.5">{b.fecha}</p>
+      <p className="text-xs text-gray-500">{b.descripcion}</p>
+      <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1">
+        <Gift size={11} />{b.fecha}
+      </p>
     </div>
   </div>
 );

@@ -1,7 +1,7 @@
 import type {
   EstudianteDetalle, EstudianteMateria, Materia, PeriodoCursado,
   Asignatura, NotaCorte,
-  IndicadorRiesgo, FactorRiesgo, Beneficio, TipoRiesgo, NivelIndicador, NivelRiesgo,
+  IndicadorRiesgo, FactorRiesgo, Beneficio, BeneficioCatalogo, TipoRiesgo, NivelIndicador, NivelRiesgo,
 } from '../types';
 import estudiantesData from '../mocks/estudiantes.json';
 import materiasData    from '../mocks/materias.json';
@@ -141,12 +141,36 @@ const FACTORES_CATALOG: Record<TipoRiesgo, Array<{ nombre: string; descripcion: 
   ],
 };
 
-const BENEFICIOS_CATALOG = [
-  { nombre: 'Tutoría de Pares',      descripcion: 'Sesiones de apoyo académico con pares tutores' },
-  { nombre: 'Consejería Psicológica',descripcion: 'Atención psicológica personalizada' },
-  { nombre: 'Apoyo Económico',       descripcion: 'Auxilio de alimentación otorgado por bienestar' },
-  { nombre: 'Beca Rendimiento',      descripcion: 'Beca por rendimiento académico excepcional' },
-  { nombre: 'Taller de Habilidades', descripcion: 'Taller de estrategias de aprendizaje y gestión del tiempo' },
+// Beneficios posibles por tipo de riesgo (catálogo institucional)
+const CATALOGO_POR_RIESGO: Record<TipoRiesgo, Array<{ nombre: string; descripcion: string }>> = {
+  Académico: [
+    { nombre: 'Tutoría de Pares',       descripcion: 'Acompañamiento académico intensivo con pares tutores seleccionados' },
+    { nombre: 'Monitoría Académica',    descripcion: 'Apoyo en asignaturas específicas por estudiantes de semestres avanzados' },
+    { nombre: 'Taller de Habilidades',  descripcion: 'Estrategias de aprendizaje, gestión del tiempo y técnicas de estudio' },
+    { nombre: 'Asesoría Psicológica',   descripcion: 'Orientación psicológica para manejo del estrés académico' },
+  ],
+  Económico: [
+    { nombre: 'Auxilio de Alimentación',descripcion: 'Subsidio de alimentación en el comedor universitario' },
+    { nombre: 'Beca Emergencia',        descripcion: 'Apoyo económico de emergencia para estudiantes en situación crítica' },
+    { nombre: 'Crédito Educativo',      descripcion: 'Gestión de crédito con ICETEX u otras entidades' },
+  ],
+  Individual: [
+    { nombre: 'Consejería Psicológica', descripcion: 'Atención individual por psicólogo del bienestar universitario' },
+    { nombre: 'Grupo de Apoyo',         descripcion: 'Grupos de apoyo emocional y orientación vocacional' },
+  ],
+  Institucional: [
+    { nombre: 'Inducción Universitaria',descripcion: 'Programa de adaptación a la vida universitaria' },
+    { nombre: 'Actividades Culturales', descripcion: 'Participación en grupos culturales y deportivos institucionales' },
+  ],
+};
+
+// Beneficios que se asignan como historial al estudiante
+const BENEFICIOS_CATALOG: Array<{ nombre: string; descripcion: string; tipoRiesgo: TipoRiesgo }> = [
+  { nombre: 'Tutoría de Pares',      descripcion: 'Acompañamiento académico intensivo con pares tutores seleccionados', tipoRiesgo: 'Académico' },
+  { nombre: 'Consejería Psicológica',descripcion: 'Atención individual por psicólogo del bienestar universitario',       tipoRiesgo: 'Individual' },
+  { nombre: 'Auxilio de Alimentación',descripcion: 'Subsidio de alimentación en el comedor universitario',              tipoRiesgo: 'Económico' },
+  { nombre: 'Beca Rendimiento',      descripcion: 'Beca por rendimiento académico excepcional',                        tipoRiesgo: 'Académico' },
+  { nombre: 'Taller de Habilidades', descripcion: 'Estrategias de aprendizaje, gestión del tiempo y técnicas de estudio', tipoRiesgo: 'Académico' },
 ];
 
 function nivelFromNR(nr: string | null): NivelIndicador {
@@ -204,7 +228,7 @@ export function getAsignaturas(estudianteId: string): Asignatura[] {
 
 export function getRiesgos(
   estudianteId: string,
-): { indicadores: IndicadorRiesgo[]; beneficios: Beneficio[] } {
+): { indicadores: IndicadorRiesgo[]; beneficios: Beneficio[]; catalogoPorRiesgo: Record<TipoRiesgo, BeneficioCatalogo[]> } {
   const base = findOrSynth(estudianteId);
 
   const numCod = parseInt(base.codigo.replace(/\D/g, '')) || 1152000;
@@ -242,17 +266,30 @@ export function getRiesgos(
   const numBeneficios = 1 + (numCod % 3);
   const beneficios: Beneficio[] = Array.from({ length: numBeneficios }, (_, i) => {
     const cat  = BENEFICIOS_CATALOG[(numCod + i * 2) % BENEFICIOS_CATALOG.length];
-    const year = 2025 - Math.floor(i / 2);
-    const sem  = i % 2 === 0 ? 1 : 2;
+    const year = i === 0 ? 2026 : 2025 - Math.floor((i - 1) / 2);
+    const sem  = i === 0 ? 1 : ((i % 2 === 0) ? 1 : 2);
     return {
-      id:     `ben-${estudianteId}-${i}`,
-      ...cat,
-      fecha:  `${sem === 1 ? 'Febrero' : 'Agosto'} ${year}`,
-      activo: i === 0,
+      id:         `ben-${estudianteId}-${i}`,
+      nombre:     cat.nombre,
+      descripcion:cat.descripcion,
+      tipoRiesgo: cat.tipoRiesgo,
+      fecha:      i === 0 ? 'Mar 2026 – Actual' : `${sem === 1 ? 'Feb' : 'Ago'} ${year}`,
+      activo:     i === 0,
     };
   });
 
-  return { indicadores, beneficios };
+  // Catálogo por tipo de riesgo: indica si el estudiante ya tiene cada beneficio activo
+  const nombresActivos = new Set(beneficios.filter((b) => b.activo).map((b) => b.nombre));
+  const catalogoPorRiesgo: Record<TipoRiesgo, BeneficioCatalogo[]> = Object.fromEntries(
+    (Object.entries(CATALOGO_POR_RIESGO) as [TipoRiesgo, Array<{ nombre: string; descripcion: string }>][]).map(
+      ([tipo, items]) => [
+        tipo,
+        items.map((item) => ({ ...item, disponible: nombresActivos.has(item.nombre) })),
+      ],
+    ),
+  ) as Record<TipoRiesgo, BeneficioCatalogo[]>;
+
+  return { indicadores, beneficios, catalogoPorRiesgo };
 }
 
 export function getEstudianteDetalle(
