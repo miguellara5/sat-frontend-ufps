@@ -85,9 +85,7 @@ export const EstudianteDetallePage = () => {
                       ? <XCircle    size={18} className={s.chip} />
                       : <CheckCircle2 size={18} className={s.chip} />
                     }
-                    {p.promedio !== null && (
-                      <span className={`text-xs font-medium ${s.text}`}>{p.promedio.toFixed(1)}</span>
-                    )}
+
                   </div>
                 );
               })}
