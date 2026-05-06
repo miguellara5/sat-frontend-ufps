@@ -68,12 +68,13 @@ function estudianteEnCursoToEstudianteMateria(
 ): EstudianteMateria {
   const nivelRiesgo: NivelRiesgo = e.ac012 === 'S' ? 'AC012' : null;
   return {
-    id:          e.codigo,
-    codigo:      e.codigo,
-    apellidos:   e.apellido,
-    nombres:     e.nombre,
+    id:              e.codigo,
+    codigo:          e.codigo,
+    apellidos:       e.apellido,
+    nombres:         e.nombre,
     nivelRiesgo,
     materiaId,
+    estadoMatricula: e.estado,
   };
 }
 

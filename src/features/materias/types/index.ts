@@ -41,6 +41,7 @@ export interface EstudianteMateria {
   nombres: string;
   nivelRiesgo: NivelRiesgo;
   materiaId: string;
+  estadoMatricula?: string;
 }
 
 export interface PeriodoCursado {
