@@ -1,6 +1,6 @@
 import { useParams, Link, Navigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, Mail, Phone, MapPin, IdCard, CheckCircle2, XCircle } from 'lucide-react';
-import { EstudianteCard }  from '../components/EstudianteCard';
+import { EstudianteCard } from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle } from '../services/estudianteService';
 import type { PeriodoCursado, NivelRiesgo } from '../types';
@@ -11,15 +11,15 @@ function periodoStyle(p: PeriodoCursado): { bg: string; border: string; text: st
     return { bg: 'bg-gray-100', border: 'border-l-gray-400 border-gray-200', text: 'text-gray-500', chip: 'text-gray-400' };
   }
   if (p.promedio === null) {
-    return { bg: 'bg-gray-50',     border: 'border-l-gray-300 border-gray-100', text: 'text-gray-400',   chip: 'text-gray-400' };
+    return { bg: 'bg-gray-50', border: 'border-l-gray-300 border-gray-100', text: 'text-gray-400', chip: 'text-gray-400' };
   }
   if (p.promedio >= 4.0) {
-    return { bg: 'bg-green-50',    border: 'border-l-green-500 border-green-100', text: 'text-green-700', chip: 'text-green-600' };
+    return { bg: 'bg-green-50', border: 'border-l-green-500 border-green-100', text: 'text-green-700', chip: 'text-green-600' };
   }
   if (p.promedio >= 3.0) {
-    return { bg: 'bg-yellow-50',   border: 'border-l-yellow-400 border-yellow-100', text: 'text-yellow-700', chip: 'text-yellow-600' };
+    return { bg: 'bg-yellow-50', border: 'border-l-yellow-400 border-yellow-100', text: 'text-yellow-700', chip: 'text-yellow-600' };
   }
-  return { bg: 'bg-red-50',       border: 'border-l-red-400 border-red-100', text: 'text-red-700', chip: 'text-red-500' };
+  return { bg: 'bg-red-50', border: 'border-l-red-400 border-red-100', text: 'text-red-700', chip: 'text-red-500' };
 }
 
 // ---------- Page ----------
@@ -54,18 +54,18 @@ export const EstudianteDetallePage = () => {
           {/* Información del Estudiante */}
           <Section title="Información del Estudiante" icon={<IdCard size={18} className="text-red-500" />}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-              <InfoField label="Email"     value={estudiante.email}     icon={<Mail    size={14} className="text-gray-400" />} />
-              <InfoField label="Documento" value={estudiante.documento}  />
-              <InfoField label="Teléfono"  value={estudiante.telefono}  icon={<Phone   size={14} className="text-gray-400" />} />
-              <InfoField label="Dirección" value={estudiante.direccion} icon={<MapPin  size={14} className="text-gray-400" />} />
+              <InfoField label="Email" value={estudiante.email} icon={<Mail size={14} className="text-gray-400" />} />
+              <InfoField label="Documento" value={estudiante.documento} />
+              <InfoField label="Teléfono" value={estudiante.telefono} icon={<Phone size={14} className="text-gray-400" />} />
+              <InfoField label="Dirección" value={estudiante.direccion} icon={<MapPin size={14} className="text-gray-400" />} />
             </div>
           </Section>
 
           {/* Permanencia Académica */}
           <Section title="Permanencia Académica" icon={<CheckCircle2 size={18} className="text-red-500" />}>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <InfoField label="Fecha de Ingreso"   value={estudiante.fechaIngreso} />
-              <InfoField label="Estado"             value={estudiante.estadoMatricula} />
+              <InfoField label="Fecha de Ingreso" value={estudiante.fechaIngreso} />
+              <InfoField label="Estado" value={estudiante.estadoMatricula} />
               <InfoField label="Semestres Cursados" value={`${estudiante.semestresCursados} Semestres`} />
             </div>
           </Section>
@@ -82,10 +82,12 @@ export const EstudianteDetallePage = () => {
                   >
                     <span className={`text-sm font-semibold ${s.text}`}>{p.periodo}</span>
                     {p.estado === 'Cancelado'
-                      ? <XCircle    size={18} className={s.chip} />
+                      ? <XCircle size={18} className={s.chip} />
                       : <CheckCircle2 size={18} className={s.chip} />
                     }
-
+                    {p.promedio !== null && (
+                      <span className={`text-xs font-medium ${s.text}`}>{p.promedio.toFixed(1)}</span>
+                    )}
                   </div>
                 );
               })}
@@ -97,16 +99,16 @@ export const EstudianteDetallePage = () => {
                 <p className="font-semibold mb-1.5">Matrícula</p>
                 <div className="flex gap-4">
                   <span className="flex items-center gap-1"><CheckCircle2 size={13} className="text-gray-500" /> Matriculado</span>
-                  <span className="flex items-center gap-1"><XCircle       size={13} className="text-gray-500" /> Cancelado</span>
+                  <span className="flex items-center gap-1"><XCircle size={13} className="text-gray-500" /> Cancelado</span>
                 </div>
               </div>
               <div>
                 <p className="font-semibold mb-1.5">Promedio</p>
                 <div className="flex flex-wrap gap-3">
-                  <LegendDot color="bg-red-200    border-red-400"    label="Menor o igual a 2.9" />
+                  <LegendDot color="bg-red-200    border-red-400" label="Menor o igual a 2.9" />
                   <LegendDot color="bg-yellow-200 border-yellow-400" label="Entre 3.0 y 3.9" />
-                  <LegendDot color="bg-green-200  border-green-400"  label="Mayor o igual a 4.0" />
-                  <LegendDot color="bg-gray-200   border-gray-300"   label="Sin promedio" />
+                  <LegendDot color="bg-green-200  border-green-400" label="Mayor o igual a 4.0" />
+                  <LegendDot color="bg-gray-200   border-gray-300" label="Sin promedio" />
                 </div>
               </div>
             </div>

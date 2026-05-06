@@ -98,10 +98,13 @@ const AsignaturaCard = ({ asignatura: a }: { asignatura: Asignatura }) => (
         {CORTES.map(({ key, label }) => {
           const nota = a.notas[key];
           return (
-            <div key={key} className="flex flex-col items-center gap-1">
-              <span className="text-[10px] text-gray-400 font-medium">{label}</span>
-              <span className={`w-6 h-6 rounded-lg border block ${chipStyle(nota)}`} title={nota !== null ? nota.toFixed(1) : 'Sin nota'} />
-            </div>
+            <span
+              key={key}
+              className={`text-[10px] font-semibold px-2 py-1 rounded-lg border min-w-[2rem] text-center ${chipStyle(nota)}`}
+              title={nota !== null ? nota.toFixed(1) : 'Sin nota'}
+            >
+              {label}
+            </span>
           );
         })}
       </div>
