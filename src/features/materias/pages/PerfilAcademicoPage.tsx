@@ -100,9 +100,7 @@ const AsignaturaCard = ({ asignatura: a }: { asignatura: Asignatura }) => (
           return (
             <div key={key} className="flex flex-col items-center gap-1">
               <span className="text-[10px] text-gray-400 font-medium">{label}</span>
-              <span className={`text-xs font-semibold px-2 py-1 rounded-lg border min-w-[2.5rem] text-center ${chipStyle(nota)}`}>
-                {nota !== null ? nota.toFixed(1) : '—'}
-              </span>
+              <span className={`w-6 h-6 rounded-lg border block ${chipStyle(nota)}`} title={nota !== null ? nota.toFixed(1) : 'Sin nota'} />
             </div>
           );
         })}
@@ -113,7 +111,7 @@ const AsignaturaCard = ({ asignatura: a }: { asignatura: Asignatura }) => (
 
 const LegendChip = ({ cls, label }: { cls: string; label: string }) => (
   <span className="flex items-center gap-1.5">
-    <span className={`inline-block px-2 py-0.5 rounded border text-xs font-semibold ${cls}`}>3.5</span>
+    <span className={`inline-block w-4 h-4 rounded border ${cls}`} />
     {label}
   </span>
 );

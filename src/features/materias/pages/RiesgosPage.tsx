@@ -287,7 +287,7 @@ export const RiesgosPage = () => {
             ) : (
               <div className="relative pl-7">
                 {/* Línea vertical */}
-                <div className="absolute left-2.5 top-2 bottom-2 w-0.5 bg-gray-200" />
+                <div className="absolute left-[17px] top-2 bottom-2 w-0.5 bg-gray-200" />
                 {beneficios.map((b) => (
                   <BeneficioTimelineItem key={b.id} beneficio={b} />
                 ))}
