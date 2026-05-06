@@ -89,6 +89,8 @@ const AsignaturaCard = ({ asignatura: a }: { asignatura: Asignatura }) => (
           <span className="text-xs font-mono text-gray-400">{a.codigo}</span>
           <span className="text-gray-300">·</span>
           <span className="text-xs text-gray-500">{a.creditos} créditos</span>
+          <span className="text-gray-300">·</span>
+          <span className="text-xs text-gray-500">Semestre {a.semestre}</span>
         </div>
         <p className="text-sm font-semibold text-gray-800">{a.nombre}</p>
         <p className="text-xs text-gray-500 mt-0.5">{a.docente} · {a.horario}</p>

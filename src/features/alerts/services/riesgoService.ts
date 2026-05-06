@@ -1,6 +1,6 @@
 /**
  * Servicio de riesgo académico.
- * Llama al alerts-service (/api/alertas/riesgo).
+ * Llama al alerts-service (/api/alertas/riesgo) a través del gateway.
  * Todos los métodos tienen fallback silencioso para no romper la UI.
  */
 import { alertsApi } from '../../../lib/axios';
