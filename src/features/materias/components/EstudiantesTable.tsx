@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Pencil, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
 import type { EstudianteMateria, NivelRiesgo, EstadoPostulacion } from '../types';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
 
@@ -283,13 +283,6 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
                         >
                           Permanencia
                         </button>
-                        <ActionIconButton
-                          tooltip="Postular estudiante"
-                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}/postular`)}
-                          hoverClass="hover:text-red-600 hover:bg-red-50"
-                        >
-                          <Pencil size={16} />
-                        </ActionIconButton>
                       </div>
                     </td>
                   </tr>
