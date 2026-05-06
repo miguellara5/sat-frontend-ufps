@@ -46,31 +46,6 @@ interface SortButtonsProps {
   onSort: (field: SortField, dir: SortDir) => void;
 }
 
-interface ActionIconButtonProps {
-  tooltip: string;
-  onClick: () => void;
-  hoverClass: string;
-  children: React.ReactNode;
-}
-
-const ActionIconButton = ({ tooltip, onClick, hoverClass, children }: ActionIconButtonProps) => (
-  <div className="relative group/tip">
-    <button
-      type="button"
-      onClick={onClick}
-      className={`p-1.5 rounded-lg text-gray-400 transition-colors ${hoverClass}`}
-    >
-      {children}
-    </button>
-    <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-20 opacity-0 group-hover/tip:opacity-100 transition-opacity">
-      <div className="bg-gray-800 text-white text-xs rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg">
-        {tooltip}
-      </div>
-      <div className="w-2 h-2 bg-gray-800 rotate-45 mx-auto -mt-1" />
-    </div>
-  </div>
-);
-
 const SortButtons = ({ field, active, dir, onSort }: SortButtonsProps) => (
   <span className="inline-flex flex-col ml-1.5 gap-0">
     <button
