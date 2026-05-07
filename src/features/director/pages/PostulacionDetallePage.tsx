@@ -33,21 +33,28 @@ export const PostulacionDetallePage = () => {
   const localPost    = usePostulacionesStore((s) => s.postulaciones.find((p) => p.id === id));
 
   const [postulacion, setPostulacion] = useState<Postulacion | undefined>(localPost);
+  const [loading,      setLoading]      = useState(!localPost); // esperar API si no está en store
   const [modo,         setModo]         = useState<'idle' | 'rechazando'>('idle');
   const [observacion,  setObservacion]  = useState('');
   const [submitting,   setSubmitting]   = useState(false);
   const [resultado,    setResultado]    = useState<'aprobada' | 'rechazada' | null>(null);
 
-  // Intentar cargar desde API si no está en el store local
+  // Cargar desde API cuando no está en el store local (postulaciones de docentes)
   useEffect(() => {
-    if (!id || postulacion) return;
+    if (!id || localPost) return;
     postulacionService.listar().then((lista) => {
       const found = lista.find((p) => p.id === id);
       if (found) setPostulacion(found);
-    });
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, [id, localPost]);
 
   if (!id) return <Navigate to="/director/postulaciones" replace />;
+  if (loading) return (
+    <div className="flex items-center justify-center py-24 text-gray-400 text-sm">
+      Cargando postulación...
+    </div>
+  );
   if (!postulacion) return <Navigate to="/director/postulaciones" replace />;
 
   const cfg = ESTADO_CFG[postulacion.estado];
