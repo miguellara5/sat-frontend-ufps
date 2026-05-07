@@ -50,7 +50,8 @@ export const RiesgosPage = () => {
 
     const resolveAndFetch = async (): Promise<ReturnType<typeof riesgoService.porPrograma> extends Promise<infer T> ? T : never> => {
       if (isDirector) {
-        return riesgoService.porPrograma('2118', PERIODO);
+        // Usar todos los programas para no depender del código hardcodeado del director
+        return riesgoService.todos(PERIODO);
       }
       if (!user?.username) return Promise.resolve(null);
       // Resolver el código numérico del docente desde SIA (el backend guarda código, no correo)
