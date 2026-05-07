@@ -25,7 +25,6 @@ export const PostulacionesListPage = () => {
   const [busqueda, setBusqueda]           = useState('');
 
   const fetchApi = () => {
-    setLoadingApi(true);
     postulacionService
       .listar()
       .then((data) => {
@@ -38,7 +37,7 @@ export const PostulacionesListPage = () => {
       });
   };
 
-  useEffect(() => { fetchApi(); }, []);
+  useEffect(() => { fetchApi(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const visible = postulaciones
     .filter((p) => filtro === 'TODAS' || p.estado === filtro)
@@ -74,7 +73,7 @@ export const PostulacionesListPage = () => {
         </div>
         <button
           type="button"
-          onClick={() => { fetchApi(); }}
+          onClick={() => { setLoadingApi(true); fetchApi(); }}
           disabled={loadingApi}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-500 hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-50"
         >
