@@ -9,16 +9,11 @@ import logoUFPS from '../../assets/Logo-vertical.png';
 type NavItem = { to: string; label: string; icon: React.ElementType };
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
-  ADMIN: [
+  VICERRECTOR: [
     { to: '/dashboard',      label: 'Dashboard',  icon: LayoutDashboard },
     { to: '/postulados',     label: 'Postulados', icon: ClipboardList   },
     { to: '/admin/usuarios', label: 'Usuarios',   icon: Users           },
     { to: '/perfil',         label: 'Mi perfil',  icon: UserCircle      },
-  ],
-  VICERRECTOR: [
-    { to: '/dashboard',  label: 'Dashboard',  icon: LayoutDashboard },
-    { to: '/postulados', label: 'Postulados', icon: ClipboardList   },
-    { to: '/perfil',     label: 'Mi perfil',  icon: UserCircle      },
   ],
   PSICOLOGO: [
     { to: '/dashboard',       label: 'Dashboard', icon: LayoutDashboard },
@@ -41,7 +36,6 @@ const DEFAULT_NAV: NavItem[] = [
 ];
 
 const ROL_LABEL: Record<string, string> = {
-  ADMIN:       'Administrador',
   VICERRECTOR: 'Vicerrector Académico',
   PSICOLOGO:   'Psicólogo/a',
   MEDICO:      'Médico/a',

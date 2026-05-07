@@ -41,7 +41,6 @@ const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
   if (rol === 'DOCENTE')   return <Navigate to="/materias"         replace />;
   if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
-  if (rol === 'ADMIN')     return <Navigate to="/dashboard"        replace />;
   if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO' || rol === 'COORDINADOR')
     return <Navigate to="/dashboard" replace />;
   return <Navigate to="/perfil" replace />;
@@ -104,13 +103,13 @@ export const AppRoutes = () => (
               </Route>
             </Route>
 
-            {/* ── ADMIN / VICERRECTOR / PSICOLOGO / MEDICO / COORDINADOR ── */}
-            <Route element={<RoleRoute roles={['ADMIN', 'VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'COORDINADOR']} />}>
+            {/* ── VICERRECTOR / PSICOLOGO / MEDICO / COORDINADOR ───────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'COORDINADOR']} />}>
               <Route path="dashboard" element={<DashboardPage />} />
             </Route>
 
-            {/* ── Postulados: solo ADMIN y VICERRECTOR pueden gestionar ── */}
-            <Route element={<RoleRoute roles={['ADMIN', 'VICERRECTOR']} />}>
+            {/* ── Postulados: solo VICERRECTOR puede gestionar ───────────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
               <Route path="postulados" element={<VicerrectorPostuladosPage />} />
             </Route>
 
@@ -120,8 +119,8 @@ export const AppRoutes = () => (
               <Route path="psicologo/bitacora/:codigoEstudiante" element={<PsicologoBitacoraPage />} />
             </Route>
 
-            {/* ── ADMIN (exclusivo) ───────────────────────────────────── */}
-            <Route element={<RoleRoute roles={['ADMIN']} />}>
+            {/* ── VICERRECTOR: gestión de usuarios ─────────────────────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
               <Route path="admin/usuarios" element={<UsuariosPage />} />
             </Route>
 

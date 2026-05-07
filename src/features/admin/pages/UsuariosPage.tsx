@@ -8,7 +8,6 @@ import { adminService, type AdminUser, type CrearUsuarioPayload } from '../servi
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ROL_COLOR: Record<string, string> = {
-  ADMIN:       'bg-purple-100 text-purple-700',
   DIRECTOR:    'bg-blue-100   text-blue-700',
   DOCENTE:     'bg-amber-100  text-amber-700',
   VICERRECTOR: 'bg-indigo-100 text-indigo-700',
@@ -18,7 +17,7 @@ const ROL_COLOR: Record<string, string> = {
   ESTUDIANTE:  'bg-gray-100   text-gray-600',
 };
 
-const ROLES_DEFAULT = ['ADMIN', 'DOCENTE', 'PSICOLOGO', 'COORDINADOR', 'VICERRECTOR', 'MEDICO', 'DIRECTOR', 'ESTUDIANTE'];
+const ROLES_DEFAULT = ['DOCENTE', 'PSICOLOGO', 'COORDINADOR', 'VICERRECTOR', 'MEDICO', 'DIRECTOR', 'ESTUDIANTE'];
 
 // ── Formulario de creación ────────────────────────────────────────────────────
 

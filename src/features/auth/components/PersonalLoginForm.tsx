@@ -39,7 +39,7 @@ export const PersonalLoginForm = ({ onBack }: PersonalLoginFormProps) => {
       const rol = useAuthStore.getState().user?.rol ?? '';
       if (rol === 'DOCENTE')       navigate('/materias');
       else if (rol === 'DIRECTOR') navigate('/director/inicio');
-      else if (rol === 'ADMIN' || rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
+      else if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
         navigate('/dashboard');
       else                         navigate('/perfil');
     } catch {

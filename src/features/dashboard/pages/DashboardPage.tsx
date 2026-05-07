@@ -420,7 +420,7 @@ function GenericDashboard() {
 export default function DashboardPage() {
   const rol = useAuthStore((s) => s.user?.rol ?? '');
 
-  if (rol === 'VICERRECTOR' || rol === 'ADMIN') return <VicerrectorDashboard />;
+  if (rol === 'VICERRECTOR') return <VicerrectorDashboard />;
   if (rol === 'PSICOLOGO') return <PsicologoDashboard />;
   return <GenericDashboard />;
 }

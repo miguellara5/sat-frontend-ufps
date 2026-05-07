@@ -25,7 +25,7 @@ const SEED_ROLE_TO_ENTRY: Record<string, EntryRole> = {
   DOCENTE: 'tutor', TUTOR: 'tutor',
   PSICOLOGO: 'psicologo',
   DIRECTOR: 'coordinador', VICERRECTOR: 'coordinador',
-  MEDICO: 'coordinador', COORDINADOR: 'coordinador', ADMIN: 'coordinador',
+  MEDICO: 'coordinador', COORDINADOR: 'coordinador',
 };
 
 /** Normaliza la respuesta del backend (que puede tener 'texto', 'rol', 'fecha')
@@ -50,7 +50,6 @@ const ROLE_MAP: Record<string, EntryRole> = {
   DIRECTOR:    'coordinador',
   VICERRECTOR: 'coordinador',
   PSICOLOGO:   'psicologo',
-  ADMIN:       'coordinador',
   MEDICO:      'coordinador',
 };
 

@@ -76,7 +76,7 @@ function buildCodigoDocumentoBody(codigo: string, documento: string, password: s
 /** Rol por defecto si el backend no devuelve `user` (según correo de prueba). */
 function defaultUserForCorreo(correo: string): User {
   const c = correo.trim().toLowerCase();
-  if (c === SEED_CREDENTIALS.administrativo.correo.toLowerCase()) return { username: correo.trim(), rol: 'ADMIN',     nombre: 'Administrativo' };
+  if (c === SEED_CREDENTIALS.administrativo.correo.toLowerCase()) return { username: correo.trim(), rol: 'VICERRECTOR', nombre: 'Vicerrector' };
   if (c === SEED_CREDENTIALS.director.correo.toLowerCase())       return { username: correo.trim(), rol: 'DIRECTOR',  nombre: 'Director' };
   return { username: correo.trim(), rol: 'DOCENTE', nombre: 'Docente' };
 }
@@ -165,8 +165,8 @@ export const authService = {
 
       const sAdm = SEED_CREDENTIALS.administrativo;
       if (c.toLowerCase() === sAdm.correo.toLowerCase() && pw === sAdm.password) {
-        const mockUser: User = { id: 'seed-admin', nombre: 'Administrador SAT', username: c, rol: 'ADMIN' };
-        const accessToken = mockAccessToken('admin');
+        const mockUser: User = { id: 'seed-admin', nombre: 'Vicerrector SAT', username: c, rol: 'VICERRECTOR' };
+        const accessToken = mockAccessToken('vicerrector');
         useAuthStore.getState().login(accessToken, mockUser);
         return { accessToken, user: mockUser };
       }

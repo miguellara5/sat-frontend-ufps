@@ -1,6 +1,6 @@
 /**
  * Servicio frontend para la gestión administrativa de usuarios.
- * Llama a /api/auth/admin/** (requiere rol ADMIN con JWT).
+ * Llama a /api/auth/admin/** (requiere rol VICERRECTOR con JWT).
  */
 import { authApi } from '../../../lib/axios';
 

@@ -18,7 +18,6 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/director/postulaciones', label: 'Postulados'  },
     { to: '/director/reportes',      label: 'Reportes'    },
   ],
-  ADMIN:       [],
   PSICOLOGO:   [],
   COORDINADOR: [],
   VICERRECTOR: [],
@@ -27,7 +26,6 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
 const HOME_POR_ROL: Record<string, string> = {
   DOCENTE:     '/materias',
   DIRECTOR:    '/director/inicio',
-  ADMIN:       '/dashboard',
   PSICOLOGO:   '/dashboard',
   MEDICO:      '/dashboard',
   COORDINADOR: '/dashboard',

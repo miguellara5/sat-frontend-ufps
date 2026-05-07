@@ -24,7 +24,6 @@ function getPageTitle(pathname: string): string {
 }
 
 const ROL_LABEL: Record<string, string> = {
-  ADMIN:       'Administrador',
   VICERRECTOR: 'Vicerrector Académico',
   PSICOLOGO:   'Psicólogo/a',
   MEDICO:      'Médico/a',
@@ -32,7 +31,6 @@ const ROL_LABEL: Record<string, string> = {
 };
 
 const ROL_COLOR: Record<string, string> = {
-  ADMIN:       'bg-red-100 text-red-700',
   VICERRECTOR: 'bg-indigo-100 text-indigo-700',
   PSICOLOGO:   'bg-teal-100 text-teal-700',
   MEDICO:      'bg-green-100 text-green-700',

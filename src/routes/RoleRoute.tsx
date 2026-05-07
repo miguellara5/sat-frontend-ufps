@@ -19,7 +19,6 @@ interface RoleRouteProps {
 const HOME_POR_ROL: Record<string, string> = {
   DOCENTE:     '/materias',
   DIRECTOR:    '/director/inicio',
-  ADMIN:       '/dashboard',
   VICERRECTOR: '/dashboard',
   PSICOLOGO:   '/dashboard',
   MEDICO:      '/dashboard',
