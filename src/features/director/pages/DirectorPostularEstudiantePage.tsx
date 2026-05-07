@@ -84,8 +84,8 @@ export const DirectorPostularEstudiantePage = () => {
         rolRemitente:     'DIRECTOR',
         motivo,
       });
-      // Auto-aprobar en backend
-      await postulacionService.actualizarEstado(creada.id, 'NOTIFICADO_PARA_CITA');
+      // Mover a EN_REVISION para que el Vicerrector pueda revisarla y aprobarla
+      await postulacionService.actualizarEstado(creada.id, 'EN_REVISION');
     } catch (err) {
       console.warn('DirectorPostularEstudiantePage: backend no disponible, guardando local', err);
     }
@@ -108,7 +108,7 @@ export const DirectorPostularEstudiantePage = () => {
 
     setSubmitting(false);
     setExito(true);
-    toast.success('Estudiante postulado y aprobado automáticamente');
+    toast.success('Estudiante postulado. Pendiente revisión del Vicerrector.');
   };
 
   if (exito) {
@@ -120,9 +120,9 @@ export const DirectorPostularEstudiantePage = () => {
         <EstudianteCard estudiante={estudiante} />
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center space-y-3">
           <ShieldCheck size={48} className="text-green-500 mx-auto" />
-          <h2 className="text-xl font-bold text-gray-800">¡Postulación aprobada!</h2>
+          <h2 className="text-xl font-bold text-gray-800">¡Postulación enviada!</h2>
           <p className="text-sm text-gray-500">
-            La postulación fue aprobada automáticamente. El docente de la materia ha sido notificado.
+            La postulación está en revisión. El Vicerrector recibirá la notificación para su aprobación.
           </p>
           <button onClick={() => navigate(baseUrl, { state: navState })}
             className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
