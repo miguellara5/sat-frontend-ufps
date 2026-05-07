@@ -2,6 +2,14 @@ import { authApi } from '../../../lib/axios';
 import { useAuthStore } from '../../../store/authStore';
 import type { User } from '../../../store/authStore';
 
+function parseJwt(token: string) {
+  try {
+    return JSON.parse(atob(token.split('.')[1]));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Datos de prueba locales (alineados con `sat-backend/docker/mongodb/mongo-init.js` cuando aplica).
  * Contraseña común del seed: Admin123!
@@ -10,19 +18,19 @@ export const SEED_CREDENTIALS = {
   estudiante: {
     codigo: '20021151935',
     documento: '1090123456',
-    password: 'Admin123!',
+    password: 'MiClave123!',
   },
   docente: {
     correo: 'docente@ufps.edu.co',
-    password: 'Admin123!',
+    password: 'MiClave123!',
   },
   director: {
     correo: 'director@ufps.edu.co',
-    password: 'Admin123!',
+    password: 'MiClave123!',
   },
   administrativo: {
     correo: 'admin@ufps.edu.co',
-    password: 'Admin123!',
+    password: 'MiClave123!',
   },
 } as const;
 
@@ -36,6 +44,27 @@ function extractAccessToken(data: Record<string, unknown>): string | undefined {
   return typeof v === 'string' && v.length > 0 ? v : undefined;
 }
 
+/**
+ * Extrae username, rol y nombre directamente del payload del JWT.
+ * Claims del backend (NimbusJwtProviderAdapter):
+ *   sub      → ObjectId de MongoDB (id interno)
+ *   username → correo institucional
+ *   roles    → ["DOCENTE"] / ["PSICOLOGO"] / etc.
+ */
+function extractUserFromToken(token: string): User | null {
+  const payload = parseJwt(token);
+  if (!payload) return null;
+  const roles = payload.roles as string[] | undefined;
+  const rol = roles?.[0];
+  if (!rol) return null;
+  return {
+    id:       (payload.sub as string)      ?? '',
+    username: (payload.username as string) ?? '',
+    rol,
+    nombre:   (payload.nombre as string)   ?? '',
+  };
+}
+
 function buildCodigoDocumentoBody(codigo: string, documento: string, password: string) {
   return {
     codigo: codigo.trim(),
@@ -47,7 +76,7 @@ function buildCodigoDocumentoBody(codigo: string, documento: string, password: s
 /** Rol por defecto si el backend no devuelve `user` (según correo de prueba). */
 function defaultUserForCorreo(correo: string): User {
   const c = correo.trim().toLowerCase();
-  if (c === SEED_CREDENTIALS.administrativo.correo.toLowerCase()) return { username: correo.trim(), rol: 'ADMIN',     nombre: 'Administrativo' };
+  if (c === SEED_CREDENTIALS.administrativo.correo.toLowerCase()) return { username: correo.trim(), rol: 'VICERRECTOR', nombre: 'Vicerrector' };
   if (c === SEED_CREDENTIALS.director.correo.toLowerCase())       return { username: correo.trim(), rol: 'DIRECTOR',  nombre: 'Director' };
   return { username: correo.trim(), rol: 'DOCENTE', nombre: 'Docente' };
 }
@@ -70,7 +99,7 @@ export const authService = {
       );
       const raw = response.data as Record<string, unknown>;
       const accessToken = extractAccessToken(raw);
-      const user = raw.user as User | undefined;
+      const user = (raw.user as User | undefined) ?? extractUserFromToken(accessToken ?? '');
       if (!accessToken) throw new Error('Login sin accessToken');
       useAuthStore.getState().login(accessToken, user || defaultUser);
       return response.data;
@@ -111,7 +140,7 @@ export const authService = {
       const response = await authApi.post('/auth/login', { username: c, password: pw });
       const raw = response.data as Record<string, unknown>;
       const accessToken = extractAccessToken(raw);
-      const user = raw.user as User | undefined;
+      const user = (raw.user as User | undefined) ?? extractUserFromToken(accessToken ?? '');
       if (!accessToken) throw new Error('Login sin accessToken');
       useAuthStore.getState().login(accessToken, user || defaultUser);
       return response.data;
@@ -136,8 +165,8 @@ export const authService = {
 
       const sAdm = SEED_CREDENTIALS.administrativo;
       if (c.toLowerCase() === sAdm.correo.toLowerCase() && pw === sAdm.password) {
-        const mockUser: User = { id: 'seed-admin', nombre: 'Administrador SAT', username: c, rol: 'ADMIN' };
-        const accessToken = mockAccessToken('admin');
+        const mockUser: User = { id: 'seed-admin', nombre: 'Vicerrector SAT', username: c, rol: 'VICERRECTOR' };
+        const accessToken = mockAccessToken('vicerrector');
         useAuthStore.getState().login(accessToken, mockUser);
         return { accessToken, user: mockUser };
       }
@@ -148,5 +177,27 @@ export const authService = {
 
   logout: () => {
     useAuthStore.getState().logout();
+  },
+
+  /**
+   * Login con Google OAuth2 (flujo Authorization Code).
+   * El backend valida que el correo sea @ufps.edu.co antes de emitir el JWT.
+   */
+  loginWithGoogle: async (code: string, redirectUri: string) => {
+    const response = await authApi.post('/auth/google', { code, redirectUri });
+    const raw = response.data as Record<string, unknown>;
+    const accessToken =
+      (raw.accessToken as string | undefined) ?? (raw.access_token as string | undefined);
+    if (!accessToken) throw new Error('Login Google sin accessToken');
+    const payload = parseJwt(accessToken);
+    const user: User = payload
+      ? {
+          username: payload.sub ?? '',
+          rol: (payload.roles?.[0] as string) ?? 'ESTUDIANTE',
+          nombre: payload.nombre,
+        }
+      : { username: '', rol: 'ESTUDIANTE' };
+    useAuthStore.getState().login(accessToken, user);
+    return response.data;
   },
 };

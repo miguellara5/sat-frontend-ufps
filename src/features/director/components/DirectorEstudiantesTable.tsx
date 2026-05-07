@@ -259,7 +259,7 @@ export const DirectorEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
                       <div className="flex items-center justify-end gap-2">
                         <ActionIconButton
                           tooltip="Ver estudiante"
-                          onClick={() => navigate(`/director/materias/${materiaId}/estudiante/${e.id}`)}
+                          onClick={() => navigate(`/director/materias/${materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
                           hoverClass="hover:text-blue-600 hover:bg-blue-50"
                         >
                           <Eye size={16} />
@@ -267,7 +267,7 @@ export const DirectorEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
                         <ActionIconButton
                           tooltip={postulacion ? 'Ya postulado' : 'Postular estudiante'}
                           onClick={() => {
-                            if (!postulacion) navigate(`/director/materias/${materiaId}/estudiante/${e.id}/postular`);
+                            if (!postulacion) navigate(`/director/materias/${materiaId}/estudiante/${e.id}/postular`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } });
                           }}
                           hoverClass={postulacion ? 'opacity-40 cursor-not-allowed' : 'hover:text-red-600 hover:bg-red-50'}
                         >

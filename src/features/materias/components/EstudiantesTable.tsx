@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Eye, Pencil, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
-import type { EstudianteMateria, NivelRiesgo } from '../types';
+import { Search, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
+import type { EstudianteMateria, NivelRiesgo, EstadoPostulacion } from '../types';
+import { usePostulacionesStore } from '../../../store/postulacionesStore';
 
 type SortField = 'codigo' | 'nombre';
 type SortDir   = 'asc' | 'desc';
@@ -12,9 +13,24 @@ const riskBadge: Record<NonNullable<NivelRiesgo> | 'SinRiesgo', { bg: string; te
   'Crítico':   { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Crítico'    },
   'Moderado':  { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Moderado'   },
   'Leve':      { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'Leve'       },
-  'AC012':     { bg: 'bg-gray-200',   text: 'text-gray-700',   label: 'AC012'      },
+  'AC012':     { bg: 'bg-gray-900',   text: 'text-white',      label: 'AC012'      },
   'SinRiesgo': { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Sin riesgo' },
 };
+
+const seguimientoBadge: Record<EstadoPostulacion, { bg: string; text: string; label: string }> = {
+  PENDIENTE: { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'En revisión' },
+  APROBADA:  { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Aprobado'    },
+  RECHAZADA: { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'   },
+};
+
+function formatEstadoMatricula(estado?: string): string {
+  if (!estado) return '—';
+  const upper = estado.toUpperCase();
+  if (upper === 'MATRICULADO' || upper === 'ACTIVO') return 'Matriculado';
+  if (upper === 'CANCELADO')                         return 'Cancelado';
+  // capitalizar la primera letra para cualquier otro valor
+  return estado.charAt(0).toUpperCase() + estado.slice(1).toLowerCase();
+}
 
 const filterButtons: { label: string; value: NonNullable<NivelRiesgo> }[] = [
   { label: 'Riesgo Crítico',  value: 'Crítico'  },
@@ -29,31 +45,6 @@ interface SortButtonsProps {
   dir: SortDir;
   onSort: (field: SortField, dir: SortDir) => void;
 }
-
-interface ActionIconButtonProps {
-  tooltip: string;
-  onClick: () => void;
-  hoverClass: string;
-  children: React.ReactNode;
-}
-
-const ActionIconButton = ({ tooltip, onClick, hoverClass, children }: ActionIconButtonProps) => (
-  <div className="relative group/tip">
-    <button
-      type="button"
-      onClick={onClick}
-      className={`p-1.5 rounded-lg text-gray-400 transition-colors ${hoverClass}`}
-    >
-      {children}
-    </button>
-    <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-20 opacity-0 group-hover/tip:opacity-100 transition-opacity">
-      <div className="bg-gray-800 text-white text-xs rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg">
-        {tooltip}
-      </div>
-      <div className="w-2 h-2 bg-gray-800 rotate-45 mx-auto -mt-1" />
-    </div>
-  </div>
-);
 
 const SortButtons = ({ field, active, dir, onSort }: SortButtonsProps) => (
   <span className="inline-flex flex-col ml-1.5 gap-0">
@@ -82,7 +73,8 @@ interface EstudiantesTableProps {
 }
 
 export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTableProps) => {
-  const navigate = useNavigate();
+  const navigate      = useNavigate();
+  const postulaciones = usePostulacionesStore((s) => s.postulaciones);
   const [search,    setSearch]    = useState('');
   const [filtros,   setFiltros]   = useState<Set<NonNullable<NivelRiesgo>>>(new Set());
   const [page,      setPage]      = useState(1);
@@ -202,6 +194,12 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
               <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                 Nivel de Riesgo
               </th>
+              <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Matrícula
+              </th>
+              <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Seguimiento
+              </th>
               <th className="px-6 py-3.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
                 Acciones
               </th>
@@ -210,14 +208,18 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
           <tbody className="divide-y divide-gray-50">
             {paginated.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-6 py-10 text-center text-sm text-gray-400 italic">
+                <td colSpan={6} className="px-6 py-10 text-center text-sm text-gray-400 italic">
                   No se encontraron estudiantes con los filtros aplicados.
                 </td>
               </tr>
             ) : (
               paginated.map((e) => {
-                const riskKey = e.nivelRiesgo ?? 'SinRiesgo';
-                const risk = riskBadge[riskKey];
+                const riskKey   = e.nivelRiesgo ?? 'SinRiesgo';
+                const risk      = riskBadge[riskKey];
+                const postulacion = postulaciones.find(
+                  (p) => p.estudianteId === e.id && p.materiaId === materiaId,
+                );
+                const seguimiento = postulacion ? seguimientoBadge[postulacion.estado] : null;
 
                 return (
                   <tr key={e.id} className="hover:bg-gray-50 transition-colors">
@@ -232,22 +234,30 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
                         {risk.label}
                       </span>
                     </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                      {formatEstadoMatricula(e.estadoMatricula)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {seguimiento ? (
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${seguimiento.bg} ${seguimiento.text}`}>
+                          {seguimiento.label}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-400">Sin postular</span>
+                      )}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <ActionIconButton
-                          tooltip="Ver estudiante"
-                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`)}
-                          hoverClass="hover:text-blue-600 hover:bg-blue-50"
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-colors"
+                          style={{ backgroundColor: '#C0392B' }}
+                          onMouseEnter={(ev) => { ev.currentTarget.style.backgroundColor = '#a93226'; }}
+                          onMouseLeave={(ev) => { ev.currentTarget.style.backgroundColor = '#C0392B'; }}
                         >
-                          <Eye size={16} />
-                        </ActionIconButton>
-                        <ActionIconButton
-                          tooltip="Postular estudiante"
-                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}/postular`)}
-                          hoverClass="hover:text-red-600 hover:bg-red-50"
-                        >
-                          <Pencil size={16} />
-                        </ActionIconButton>
+                          Permanencia
+                        </button>
                       </div>
                     </td>
                   </tr>

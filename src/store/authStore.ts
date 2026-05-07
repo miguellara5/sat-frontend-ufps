@@ -55,6 +55,17 @@ export const useAuthStore = create<AuthState>()(
             : state
         ),
     }),
-    { name: 'auth-storage' }
+    {
+      name: 'auth-storage',
+      version: 1,
+      migrate: (persistedState: unknown, version: number) => {
+        const s = persistedState as Partial<AuthState>;
+        // v0 → v1: el rol ADMIN fue unificado con VICERRECTOR
+        if (version < 1 && s.user?.rol === 'ADMIN') {
+          s.user = { ...s.user, rol: 'VICERRECTOR' };
+        }
+        return s as AuthState;
+      },
+    }
   )
 );

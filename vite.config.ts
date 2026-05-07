@@ -8,4 +8,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    proxy: {
+      // Todo el tráfico /api/* va al gateway, que enruta internamente a cada servicio.
+      // Frontend → Gateway(:8090) → [auth|alerts|student|followup|sia]-service
+      '/api': { target: 'http://localhost:8090', changeOrigin: true },
+    },
+  },
 })

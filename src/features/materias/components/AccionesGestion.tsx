@@ -1,12 +1,16 @@
 import { ChevronRight, UserPlus, Clock, CheckCircle2, XCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { usePostulacionEstudiante } from '../../../store/postulacionesStore';
-import type { EstadoPostulacion } from '../types';
+import type { EstadoPostulacion, NivelRiesgo } from '../types';
+
+export type ModoAcciones = 'datos' | 'asignaturas' | 'riesgos' | 'postular' | 'bitacora';
 
 interface Props {
-  mode: 'detalle' | 'postular';
+  mode: ModoAcciones;
   materiaId: string;
   estudianteId: string;
+  /** Override del prefijo de ruta. Si no se pasa, se detecta automáticamente desde la URL. */
+  baseUrl?: string;
 }
 
 const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; Icon: React.ElementType }> = {
@@ -15,13 +19,43 @@ const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; I
   RECHAZADA: { label: 'Postulación rechazada',   color: 'text-red-700  bg-red-50  border-red-200',    Icon: XCircle },
 };
 
-export const AccionesGestion = ({ mode, materiaId, estudianteId }: Props) => {
-  const navigate = useNavigate();
-  const baseUrl  = `/materias/${materiaId}/estudiante/${estudianteId}`;
+export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp }: Props) => {
+  const navigate    = useNavigate();
+  const location    = useLocation();
+  const navState    = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
+
+  // Detecta si estamos dentro del flujo del director para construir las URLs correctas
+  const isDirector  = location.pathname.startsWith('/director/');
+  const url = baseUrlProp
+    ?? (isDirector
+      ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
+      : `/materias/${materiaId}/estudiante/${estudianteId}`);
+
   const postulacion = usePostulacionEstudiante(estudianteId, materiaId);
 
-  const estadoCfg = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
+  const estadoCfg   = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
   const yaPostulado = !!postulacion;
+  const enPostular  = mode === 'postular';
+
+  // Links de navegación según la vista activa (se muestran todas excepto la actual)
+  const LINKS: Record<ModoAcciones, Array<{ label: string; path: string }>> = {
+    datos:       [{ label: 'Riesgos',              path: `${url}/riesgos`          },
+                  { label: 'Perfil Académico',      path: `${url}/perfil-academico` },
+                  { label: 'Bitácora',              path: `${url}/bitacora`         }],
+    asignaturas: [{ label: 'Datos del Estudiante',  path: url                       },
+                  { label: 'Riesgos',               path: `${url}/riesgos`          },
+                  { label: 'Bitácora',              path: `${url}/bitacora`         }],
+    riesgos:     [{ label: 'Datos del Estudiante',  path: url                       },
+                  { label: 'Perfil Académico',      path: `${url}/perfil-academico` },
+                  { label: 'Bitácora',              path: `${url}/bitacora`         }],
+    bitacora:    [{ label: 'Datos del Estudiante',  path: url                       },
+                  { label: 'Riesgos',               path: `${url}/riesgos`          },
+                  { label: 'Perfil Académico',      path: `${url}/perfil-academico` }],
+    postular:    [{ label: 'Datos del Estudiante',  path: url                       },
+                  { label: 'Riesgos',               path: `${url}/riesgos`          },
+                  { label: 'Perfil Académico',      path: `${url}/perfil-academico` },
+                  { label: 'Bitácora',              path: `${url}/bitacora`         }],
+  };
 
   return (
     <aside className="w-72 shrink-0">
@@ -42,29 +76,25 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId }: Props) => {
           </div>
         )}
 
-        {mode === 'detalle' ? (
-          <>
-            <button
-              onClick={() => !yaPostulado && navigate(`${baseUrl}/postular`)}
-              disabled={yaPostulado}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: '#C0392B' }}
-              onMouseEnter={(e) => { if (!yaPostulado) e.currentTarget.style.backgroundColor = '#a93226'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#C0392B'; }}
-            >
-              <UserPlus size={16} />
-              {yaPostulado ? 'Ya postulado' : 'Postular Estudiante'}
-            </button>
-            <ActionLink label="Riesgos"          onClick={() => {}} />
-            <ActionLink label="Perfil Académico" onClick={() => {}} />
-          </>
-        ) : (
-          <>
-            <ActionLink label="Datos del Estudiante" onClick={() => navigate(baseUrl)} />
-            <ActionLink label="Riesgos"               onClick={() => {}} />
-            <ActionLink label="Perfil Académico"      onClick={() => {}} />
-          </>
+        {/* Botón Postular (en todas las vistas excepto la de postular) */}
+        {!enPostular && (
+          <button
+            onClick={() => !yaPostulado && navigate(`${url}/postular`, { state: navState })}
+            disabled={yaPostulado}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ backgroundColor: '#C0392B' }}
+            onMouseEnter={(e) => { if (!yaPostulado) e.currentTarget.style.backgroundColor = '#a93226'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#C0392B'; }}
+          >
+            <UserPlus size={16} />
+            {yaPostulado ? 'Ya postulado' : 'Postular Estudiante'}
+          </button>
         )}
+
+        {/* Links de navegación */}
+        {LINKS[mode].map(({ label, path }) => (
+          <ActionLink key={path} label={label} onClick={() => navigate(path, { state: navState })} />
+        ))}
       </div>
     </aside>
   );

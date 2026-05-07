@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import PrivateRoute from './PrivateRoute';
+import RoleRoute from './RoleRoute';
 import RootLayout from '../layouts/RootLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import DashboardLayout from '../layouts/DashboardLayout';
@@ -11,6 +12,9 @@ const MateriasListPage            = lazy(() => import('../features/materias/page
 const MateriaDetallePage          = lazy(() => import('../features/materias/pages/MateriaDetallePage'));
 const EstudianteDetallePage       = lazy(() => import('../features/materias/pages/EstudianteDetallePage'));
 const PostularEstudiantePage      = lazy(() => import('../features/materias/pages/PostularEstudiantePage'));
+const PerfilAcademicoPage         = lazy(() => import('../features/materias/pages/PerfilAcademicoPage'));
+const RiesgosPage                 = lazy(() => import('../features/materias/pages/RiesgosPage'));
+const BitacoraPage                = lazy(() => import('../features/seguimiento/pages/BitacoraPage'));
 const LoginPage                   = lazy(() => import('../features/auth/pages/LoginPage'));
 const PerfilPage                  = lazy(() => import('../features/perfil/pages/PerfilPage'));
 const DirectorMateriasListPage    = lazy(() => import('../features/director/pages/DirectorMateriasListPage'));
@@ -21,6 +25,12 @@ const PostulacionDetallePage               = lazy(() => import('../features/dire
 const DirectorPostularEstudiantePage       = lazy(() => import('../features/director/pages/DirectorPostularEstudiantePage'));
 const DirectorHomePage                      = lazy(() => import('../features/director/pages/DirectorHomePage'));
 const DirectorReportesPage                  = lazy(() => import('../features/director/pages/DirectorReportesPage'));
+const DashboardPage                         = lazy(() => import('../features/dashboard/pages/DashboardPage'));
+const VicerrectorPostuladosPage             = lazy(() => import('../features/dashboard/pages/VicerrectorPostuladosPage'));
+const PsicologoCasosPage                    = lazy(() => import('../features/dashboard/pages/PsicologoCasosPage'));
+const PsicologoBitacoraPage                 = lazy(() => import('../features/dashboard/pages/PsicologoBitacoraPage'));
+const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
+const UsuariosPage                          = lazy(() => import('../features/admin/pages/UsuariosPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -29,8 +39,10 @@ const LoginRoute = () => {
 
 const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
-  if (rol === 'DOCENTE')  return <Navigate to="/materias"          replace />;
-  if (rol === 'DIRECTOR') return <Navigate to="/director/inicio" replace />;
+  if (rol === 'DOCENTE')   return <Navigate to="/materias"         replace />;
+  if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
+  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO' || rol === 'COORDINADOR')
+    return <Navigate to="/dashboard" replace />;
   return <Navigate to="/perfil" replace />;
 };
 
@@ -45,6 +57,9 @@ export const AppRoutes = () => (
             <Route path="/login" element={<LoginRoute />} />
           </Route>
 
+          {/* Callback de Google OAuth2 — fuera del layout autenticado */}
+          <Route path="/login/estudiante/google-callback" element={<GoogleCallbackPage />} />
+
           {/* Rutas privadas */}
           <Route
             element={
@@ -55,30 +70,62 @@ export const AppRoutes = () => (
           >
             <Route index element={<HomeRedirect />} />
 
-            {/* Docente */}
-            <Route path="materias">
-              <Route index element={<MateriasListPage />} />
-              <Route path=":id" element={<MateriaDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId"            element={<EstudianteDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId/postular"   element={<PostularEstudiantePage />} />
+            {/* ── DOCENTE ─────────────────────────────────────────────── */}
+            <Route element={<RoleRoute roles={['DOCENTE']} />}>
+              <Route path="materias">
+                <Route index element={<MateriasListPage />} />
+                <Route path=":id" element={<MateriaDetallePage />} />
+                <Route path=":materiaId/estudiante/:estudianteId"                        element={<EstudianteDetallePage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/postular"              element={<PostularEstudiantePage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/perfil-academico"      element={<PerfilAcademicoPage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/riesgos"               element={<RiesgosPage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/bitacora"              element={<BitacoraPage />} />
+              </Route>
             </Route>
 
+            {/* ── DIRECTOR ────────────────────────────────────────────── */}
+            <Route element={<RoleRoute roles={['DIRECTOR']} />}>
+              <Route path="director/inicio" element={<DirectorHomePage />} />
+              <Route path="director/reportes" element={<DirectorReportesPage />} />
+              <Route path="director" element={<Navigate to="/director/inicio" replace />} />
+              <Route path="director/materias">
+                <Route index element={<DirectorMateriasListPage />} />
+                <Route path=":id" element={<DirectorMateriaDetallePage />} />
+                <Route path=":materiaId/estudiante/:estudianteId"                    element={<DirectorEstudianteDetallePage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/postular"          element={<DirectorPostularEstudiantePage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/perfil-academico"  element={<PerfilAcademicoPage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/riesgos"           element={<RiesgosPage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/bitacora"          element={<BitacoraPage />} />
+              </Route>
+              <Route path="director/postulaciones">
+                <Route index element={<PostulacionesListPage />} />
+                <Route path=":id" element={<PostulacionDetallePage />} />
+              </Route>
+            </Route>
+
+            {/* ── VICERRECTOR / PSICOLOGO / MEDICO / COORDINADOR ───────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'COORDINADOR']} />}>
+              <Route path="dashboard" element={<DashboardPage />} />
+            </Route>
+
+            {/* ── Postulados: solo VICERRECTOR puede gestionar ───────────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
+              <Route path="postulados" element={<VicerrectorPostuladosPage />} />
+            </Route>
+
+            {/* ── PSICOLOGO (exclusivo) ───────────────────────────────── */}
+            <Route element={<RoleRoute roles={['PSICOLOGO']} />}>
+              <Route path="psicologo/casos" element={<PsicologoCasosPage />} />
+              <Route path="psicologo/bitacora/:codigoEstudiante" element={<PsicologoBitacoraPage />} />
+            </Route>
+
+            {/* ── VICERRECTOR: gestión de usuarios ─────────────────────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
+              <Route path="admin/usuarios" element={<UsuariosPage />} />
+            </Route>
+
+            {/* ── Compartido (todos los roles autenticados) ───────────── */}
             <Route path="perfil" element={<PerfilPage />} />
-
-            {/* Director de Plan de Estudios */}
-            <Route path="director/inicio" element={<DirectorHomePage />} />
-            <Route path="director/reportes" element={<DirectorReportesPage />} />
-            <Route path="director" element={<Navigate to="/director/inicio" replace />} />
-            <Route path="director/materias">
-              <Route index element={<DirectorMateriasListPage />} />
-              <Route path=":id" element={<DirectorMateriaDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId"             element={<DirectorEstudianteDetallePage />} />
-              <Route path=":materiaId/estudiante/:estudianteId/postular"   element={<DirectorPostularEstudiantePage />} />
-            </Route>
-            <Route path="director/postulaciones">
-              <Route index element={<PostulacionesListPage />} />
-              <Route path=":id" element={<PostulacionDetallePage />} />
-            </Route>
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

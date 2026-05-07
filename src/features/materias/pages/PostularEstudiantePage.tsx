@@ -1,16 +1,14 @@
 import { useState } from 'react';
-import { useParams, Link, Navigate, useNavigate } from 'react-router-dom';
+import { useParams, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, CheckCircle2 } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle } from '../services/estudianteService';
 import { usePostulacionesStore, usePostulacionEstudiante } from '../../../store/postulacionesStore';
+import { postulacionService } from '../services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
-import type { CategoriaRiesgo, Materia } from '../types';
-import materiasData from '../mocks/materias.json';
+import type { CategoriaRiesgo, NivelRiesgo } from '../types';
 import { toast } from 'react-hot-toast';
-
-const materias = materiasData as Materia[];
 
 interface Categoria {
   id: CategoriaRiesgo;
@@ -27,9 +25,10 @@ const CATEGORIAS: Categoria[] = [
 
 export const PostularEstudiantePage = () => {
   const navigate  = useNavigate();
+  const location   = useLocation();
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
 
-  const postular        = usePostulacionesStore((s) => s.postular);
+  const postularLocal   = usePostulacionesStore((s) => s.postular);
   const user            = useAuthStore((s) => s.user);
   const postulacionActual = usePostulacionEstudiante(estudianteId ?? '', materiaId ?? '');
 
@@ -40,17 +39,18 @@ export const PostularEstudiantePage = () => {
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
-  const estudiante = getEstudianteDetalle(estudianteId);
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
+  const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
-  const materia = materias.find((m) => m.id === materiaId);
+  // El id de materia puede ser compuesto ("codCarMat-codMatMat-grupo"); extraemos partes legibles
   const baseUrl = `/materias/${materiaId}/estudiante/${estudianteId}`;
 
   /* Si ya existe postulación, mostrar estado */
   if (postulacionActual) {
     return (
       <div className="max-w-6xl mx-auto space-y-6">
-        <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
+        <Link to={baseUrl} state={navState} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
           <ChevronLeft size={16} /> Volver a permanencia
         </Link>
         <div className="flex gap-6 items-start">
@@ -63,7 +63,7 @@ export const PostularEstudiantePage = () => {
                 Este estudiante fue postulado en categoría <span className="font-semibold">{postulacionActual.categoria}</span>.
                 Estado actual: <span className="font-semibold">{postulacionActual.estado}</span>
               </p>
-              <button onClick={() => navigate(baseUrl)}
+              <button onClick={() => navigate(baseUrl, { state: navState })}
                 className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
                 style={{ backgroundColor: '#C0392B' }}>
                 Volver al perfil
@@ -79,19 +79,38 @@ export const PostularEstudiantePage = () => {
   const handlePostular = async () => {
     if (!justificacion.trim()) return;
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 600));
 
-    postular({
+    const motivo = `[${categoria}] ${justificacion.trim()}`;
+
+    // 1. Persistir en backend — si falla, mostrar error y no continuar
+    try {
+      await postulacionService.crear({
+        codigoEstudiante: estudiante.codigo,
+        nombreEstudiante: `${estudiante.nombres} ${estudiante.apellidos}`,
+        programa:         estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
+        codigoRemitente:  user?.username ?? 'docente',
+        rolRemitente:     user?.rol ?? 'DOCENTE',
+        motivo,
+      });
+    } catch (err) {
+      console.error('PostularEstudiantePage: error al guardar postulación', err);
+      setSubmitting(false);
+      toast.error('No se pudo registrar la postulación. Verifica que el servidor esté disponible e intenta de nuevo.');
+      return;
+    }
+
+    // 2. Guardar en store local (notificaciones en tiempo real)
+    postularLocal({
       estudianteId,
       estudianteNombres:   estudiante.nombres,
       estudianteApellidos: estudiante.apellidos,
       estudianteCodigo:    estudiante.codigo,
       materiaId,
-      materiaNombre:  materia?.nombre  ?? 'Materia',
-      materiaGrupo:   materia?.grupo   ?? '',
+      materiaNombre:  materiaId,
+      materiaGrupo:   '',
       docenteUsername: user?.username  ?? 'docente',
       docenteNombre:   user?.nombre    ?? 'Docente',
-      carrera:         materia?.programa ?? 'Ingeniería de Sistemas',
+      carrera:         estudiante.carrera ?? 'Ingeniería de Sistemas',
       categoria,
       justificacion: justificacion.trim(),
     });
@@ -104,7 +123,7 @@ export const PostularEstudiantePage = () => {
   if (exito) {
     return (
       <div className="max-w-6xl mx-auto space-y-6">
-        <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
+        <Link to={baseUrl} state={navState} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
           <ChevronLeft size={16} /> Volver a permanencia
         </Link>
         <div className="flex gap-6 items-start">
@@ -117,7 +136,7 @@ export const PostularEstudiantePage = () => {
                 La postulación fue enviada al Director de Plan de Estudios para su aprobación.
                 Recibirás una notificación con la decisión.
               </p>
-              <button onClick={() => navigate(baseUrl)}
+              <button onClick={() => navigate(baseUrl, { state: navState })}
                 className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
                 style={{ backgroundColor: '#C0392B' }}>
                 Volver al perfil
@@ -132,7 +151,7 @@ export const PostularEstudiantePage = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <Link to={baseUrl} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors">
+      <Link to={baseUrl} state={navState} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors">
         <ChevronLeft size={16} /> Volver a permanencia
       </Link>
 
@@ -185,7 +204,7 @@ export const PostularEstudiantePage = () => {
                 <UserPlus size={16} />
                 {submitting ? 'Postulando...' : 'Postular'}
               </button>
-              <button type="button" onClick={() => navigate(baseUrl)}
+              <button type="button" onClick={() => navigate(baseUrl, { state: navState })}
                 className="px-5 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors">
                 Cancelar
               </button>

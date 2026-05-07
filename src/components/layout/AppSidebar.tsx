@@ -1,10 +1,50 @@
-import { useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
-import { LogOut } from 'lucide-react';
+import {
+  LogOut, LayoutDashboard, ClipboardList,
+  Users, UserCircle, ShieldAlert, Stethoscope,
+} from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
+
+type NavItem = { to: string; label: string; icon: React.ElementType };
+
+const NAV_POR_ROL: Record<string, NavItem[]> = {
+  VICERRECTOR: [
+    { to: '/dashboard',      label: 'Dashboard',  icon: LayoutDashboard },
+    { to: '/postulados',     label: 'Postulados', icon: ClipboardList   },
+    { to: '/admin/usuarios', label: 'Usuarios',   icon: Users           },
+    { to: '/perfil',         label: 'Mi perfil',  icon: UserCircle      },
+  ],
+  PSICOLOGO: [
+    { to: '/dashboard',       label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/psicologo/casos', label: 'Mis casos', icon: Stethoscope     },
+    { to: '/perfil',          label: 'Mi perfil', icon: UserCircle      },
+  ],
+  MEDICO: [
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
+  ],
+  COORDINADOR: [
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
+  ],
+};
+
+const DEFAULT_NAV: NavItem[] = [
+  { to: '/dashboard', label: 'Dashboard', icon: ShieldAlert },
+  { to: '/perfil',    label: 'Mi perfil', icon: UserCircle  },
+];
+
+const ROL_LABEL: Record<string, string> = {
+  VICERRECTOR: 'Vicerrector Académico',
+  PSICOLOGO:   'Psicólogo/a',
+  MEDICO:      'Médico/a',
+  COORDINADOR: 'Coordinador/a',
+};
 
 export const AppSidebar = () => {
   const logout   = useAuthStore((state) => state.logout);
+  const user     = useAuthStore((state) => state.user);
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -12,23 +52,77 @@ export const AppSidebar = () => {
     navigate('/login');
   };
 
+  const navItems = NAV_POR_ROL[user?.rol ?? ''] ?? DEFAULT_NAV;
+
+  const initials = (user?.nombre ?? user?.username ?? '')
+    .split(' ')
+    .slice(0, 2)
+    .map((w: string) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
-    <aside className="w-64 bg-slate-800 text-white flex flex-col shrink-0">
-      <div className="p-5 flex items-center gap-3 border-b border-slate-700">
+    <aside className="w-64 bg-white border-r border-gray-100 text-gray-800 flex flex-col shrink-0 shadow-sm">
+      {/* Logo + título */}
+      <div className="px-5 py-4 flex items-center gap-3 border-b border-gray-100">
         <img src={logoUFPS} alt="UFPS" className="h-10 object-contain" />
-        <span className="text-xs font-bold leading-tight text-slate-200">
-          Sistema de<br />Alertas Tempranas
-        </span>
+        <div>
+          <p className="text-xs font-bold text-gray-800 leading-tight">Sistema de</p>
+          <p className="text-xs font-bold leading-tight" style={{ color: '#C0392B' }}>Alertas Tempranas</p>
+          <p className="text-[9px] text-gray-400 mt-0.5 font-medium tracking-wide uppercase">SAT · UFPS</p>
+        </div>
       </div>
 
-      <div className="flex-1" />
+      {/* Info del usuario */}
+      {user && (
+        <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-3">
+          <div
+            className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 select-none"
+            style={{ backgroundColor: '#C0392B' }}
+          >
+            {initials || <UserCircle size={18} />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-gray-800 truncate leading-tight">
+              {user.nombre ?? user.username}
+            </p>
+            <p className="text-[10px] text-gray-400 truncate mt-0.5">
+              {ROL_LABEL[user.rol] ?? user.rol}
+            </p>
+          </div>
+        </div>
+      )}
 
-      <div className="p-4 border-t border-slate-700">
+      {/* Navegación */}
+      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+        {navItems.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/dashboard'}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                isActive
+                  ? 'text-white font-semibold shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+              }`
+            }
+            style={({ isActive }) =>
+              isActive ? { backgroundColor: '#C0392B' } : {}
+            }
+          >
+            <Icon size={17} />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Cerrar sesión */}
+      <div className="p-3 border-t border-gray-100">
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700 text-red-400 text-sm transition-colors"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 transition-all"
         >
-          <LogOut size={18} />
+          <LogOut size={17} />
           Cerrar Sesión
         </button>
       </div>

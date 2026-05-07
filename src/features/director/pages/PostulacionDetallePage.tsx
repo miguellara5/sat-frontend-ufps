@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import {
   ChevronLeft, Clock, CheckCircle2, XCircle,
@@ -6,10 +6,11 @@ import {
   ThumbsUp, ThumbsDown,
 } from 'lucide-react';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
+import { postulacionService } from '../../materias/services/postulacionService';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Alert } from '../../../components/ui/Alert';
-import type { EstadoPostulacion } from '../../materias/types';
+import type { EstadoPostulacion, Postulacion } from '../../materias/types';
 import type { BadgeColor } from '../../../components/ui/Badge';
 
 const ESTADO_CFG: Record<EstadoPostulacion, { color: BadgeColor; label: string; Icon: React.ElementType }> = {
@@ -27,14 +28,24 @@ function dateStr(ts: number) {
 export const PostulacionDetallePage = () => {
   const { id }       = useParams<{ id: string }>();
   const navigate     = useNavigate();
-  const aprobar      = usePostulacionesStore((s) => s.aprobar);
-  const rechazar     = usePostulacionesStore((s) => s.rechazar);
-  const postulacion  = usePostulacionesStore((s) => s.postulaciones.find((p) => p.id === id));
+  const aprobarLocal = usePostulacionesStore((s) => s.aprobar);
+  const rechazarLocal = usePostulacionesStore((s) => s.rechazar);
+  const localPost    = usePostulacionesStore((s) => s.postulaciones.find((p) => p.id === id));
 
+  const [postulacion, setPostulacion] = useState<Postulacion | undefined>(localPost);
   const [modo,         setModo]         = useState<'idle' | 'rechazando'>('idle');
   const [observacion,  setObservacion]  = useState('');
   const [submitting,   setSubmitting]   = useState(false);
   const [resultado,    setResultado]    = useState<'aprobada' | 'rechazada' | null>(null);
+
+  // Intentar cargar desde API si no está en el store local
+  useEffect(() => {
+    if (!id || postulacion) return;
+    postulacionService.listar().then((lista) => {
+      const found = lista.find((p) => p.id === id);
+      if (found) setPostulacion(found);
+    });
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!id) return <Navigate to="/director/postulaciones" replace />;
   if (!postulacion) return <Navigate to="/director/postulaciones" replace />;
@@ -43,16 +54,18 @@ export const PostulacionDetallePage = () => {
 
   const handleAprobar = async () => {
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 500));
-    aprobar(postulacion.id);
+    // Director mueve a EN_REVISION: indica que revisó y eleva al vicerrector
+    await postulacionService.actualizarEstado(postulacion.id, 'EN_REVISION', observacion.trim() || undefined);
+    // Store local para notificaciones inmediatas
+    aprobarLocal(postulacion.id);
     setResultado('aprobada');
     setSubmitting(false);
   };
 
   const handleRechazar = async () => {
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 500));
-    rechazar(postulacion.id, observacion.trim() || undefined);
+    await postulacionService.actualizarEstado(postulacion.id, 'RECHAZADO', observacion.trim() || undefined);
+    rechazarLocal(postulacion.id, observacion.trim() || undefined);
     setResultado('rechazada');
     setSubmitting(false);
     setModo('idle');
@@ -66,7 +79,7 @@ export const PostulacionDetallePage = () => {
 
       {/* Resultado */}
       {resultado === 'aprobada' && (
-        <Alert variant="success" title="Postulación aprobada" message="La notificación fue enviada al docente." className="mb-2" />
+        <Alert variant="success" title="Enviada a vicerrectoría" message="La postulación fue elevada para revisión por vicerrectoría." className="mb-2" />
       )}
       {resultado === 'rechazada' && (
         <Alert variant="error" title="Postulación rechazada" message="La notificación fue enviada al docente." className="mb-2" />
@@ -136,7 +149,7 @@ export const PostulacionDetallePage = () => {
           {modo === 'idle' && (
             <div className="flex gap-3">
               <Button variant="danger" leftIcon={<ThumbsUp size={16} />} isLoading={submitting} onClick={handleAprobar}>
-                Aprobar postulación
+                Enviar a vicerrectoría
               </Button>
               <Button variant="outline" leftIcon={<ThumbsDown size={16} />} onClick={() => setModo('rechazando')}>
                 Rechazar

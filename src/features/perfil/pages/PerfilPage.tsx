@@ -30,12 +30,14 @@ interface PasswordFormData {
 
 /* ────────────────── helpers ────────────────── */
 const ROL_LABEL: Record<string, string> = {
-  DOCENTE: 'Docente',
-  ADMIN: 'Administrador',
-  PSICOLOGO: 'Psicólogo/a',
+  DOCENTE:     'Docente',
+  DIRECTOR:    'Director de Programa',
+  ADMIN:       'Administrador',
+  PSICOLOGO:   'Psicólogo/a',
+  MEDICO:      'Médico/a de Bienestar',
   COORDINADOR: 'Coordinador/a',
   VICERRECTOR: 'Vicerrector/a Académico/a',
-  ESTUDIANTE: 'Estudiante',
+  ESTUDIANTE:  'Estudiante',
 };
 
 function rolLabel(rol: string) {
@@ -44,12 +46,14 @@ function rolLabel(rol: string) {
 
 function rolColor(rol: string): string {
   const map: Record<string, string> = {
-    DOCENTE: 'bg-blue-100 text-blue-700',
-    ADMIN: 'bg-red-100 text-red-700',
-    PSICOLOGO: 'bg-purple-100 text-purple-700',
+    DOCENTE:     'bg-blue-100  text-blue-700',
+    DIRECTOR:    'bg-sky-100   text-sky-700',
+    ADMIN:       'bg-red-100   text-red-700',
+    PSICOLOGO:   'bg-purple-100 text-purple-700',
+    MEDICO:      'bg-green-100 text-green-700',
     COORDINADOR: 'bg-amber-100 text-amber-700',
-    VICERRECTOR: 'bg-green-100 text-green-700',
-    ESTUDIANTE: 'bg-gray-100 text-gray-600',
+    VICERRECTOR: 'bg-indigo-100 text-indigo-700',
+    ESTUDIANTE:  'bg-gray-100  text-gray-600',
   };
   return map[rol] ?? 'bg-gray-100 text-gray-600';
 }

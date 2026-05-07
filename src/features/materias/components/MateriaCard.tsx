@@ -35,7 +35,7 @@ export const MateriaCard = ({ materia }: MateriaCardProps) => {
         </div>
 
         <button
-          onClick={() => navigate(`/materias/${materia.id}`)}
+          onClick={() => navigate(`/materias/${materia.id}`, { state: { materia } })}
           className="w-10 h-10 rounded-xl flex items-center justify-center text-white transition-opacity hover:opacity-85 shrink-0"
           style={{ backgroundColor: '#C0392B' }}
           aria-label={`Ver detalle de ${materia.nombre}`}

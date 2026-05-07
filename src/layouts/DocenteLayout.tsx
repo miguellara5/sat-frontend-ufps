@@ -18,13 +18,13 @@ export const DocenteLayout = () => {
   }, [refreshActivity]);
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#fff7f7' }}>
+    <div className="min-h-screen flex flex-col bg-gray-50">
       <AppTopNav
         onOpenNotif={() => setNotifOpen(true)}
         unreadCount={unreadCount}
       />
 
-      <main className="flex-1 px-8 py-8">
+      <main className="flex-1 px-8 py-8 max-w-screen-2xl mx-auto w-full">
         <Outlet />
       </main>
 
