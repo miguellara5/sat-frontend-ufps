@@ -221,20 +221,29 @@ function VicerrectorDashboard() {
                       {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '—'}
                     </td>
                     <td className="px-6 py-3.5">
-                      {e.esAc012 ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
-                          AC012
-                        </span>
-                      ) : (
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${
-                            e.nivelRiesgo === 'ROJO'     ? 'bg-red-500'    :
-                            e.nivelRiesgo === 'NARANJA'  ? 'bg-orange-400' :
-                            e.nivelRiesgo === 'AMARILLO' ? 'bg-yellow-400' : 'bg-green-500'
-                          }`} />
-                          {NIVEL_CONFIG[e.nivelRiesgo as keyof typeof NIVEL_CONFIG]?.label ?? e.nivelRiesgo}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {e.nivelRiesgo && e.nivelRiesgo !== 'VERDE' && (
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${
+                              e.nivelRiesgo === 'ROJO'     ? 'bg-red-500'    :
+                              e.nivelRiesgo === 'NARANJA'  ? 'bg-orange-400' :
+                              e.nivelRiesgo === 'AMARILLO' ? 'bg-yellow-400' : 'bg-green-500'
+                            }`} />
+                            {NIVEL_CONFIG[e.nivelRiesgo as keyof typeof NIVEL_CONFIG]?.label ?? e.nivelRiesgo}
+                          </span>
+                        )}
+                        {e.nivelRiesgo === 'VERDE' && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                            Sin riesgo
+                          </span>
+                        )}
+                        {e.esAc012 && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
+                            AC012
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
