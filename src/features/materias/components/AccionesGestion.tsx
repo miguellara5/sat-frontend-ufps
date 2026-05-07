@@ -1,7 +1,8 @@
+import { useState, useEffect } from 'react';
 import { ChevronRight, UserPlus, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { usePostulacionEstudiante } from '../../../store/postulacionesStore';
-import type { EstadoPostulacion, NivelRiesgo } from '../types';
+import { postulacionService } from '../services/postulacionService';
+import type { EstadoPostulacion, NivelRiesgo, Postulacion } from '../types';
 
 export type ModoAcciones = 'datos' | 'asignaturas' | 'riesgos' | 'postular' | 'bitacora';
 
@@ -33,11 +34,26 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
       ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
       : `/materias/${materiaId}/estudiante/${estudianteId}`);
 
-  // Si el padre pasa yaPostulado (desde MongoDB), usarlo; sino, fallback al store local
-  const storePostulacion = usePostulacionEstudiante(estudianteId, materiaId);
-  const yaPostulado = yaPostuladoProp ?? !!storePostulacion;
-  const estadoCfg   = storePostulacion ? ESTADO_CONFIG[storePostulacion.estado] : null;
-  const enPostular  = mode === 'postular';
+  // Fuente de verdad: API MongoDB (no el store local que puede tener datos de prueba)
+  const [apiPostulacion, setApiPostulacion] = useState<Postulacion | null>(null);
+  const [apiCargada, setApiCargada] = useState(false);
+
+  useEffect(() => {
+    if (!estudianteId) return;
+    postulacionService.porEstudiante(estudianteId)
+      .then((lista) => {
+        const activa = lista.find((p) => p.estado !== 'RECHAZADA') ?? null;
+        setApiPostulacion(activa);
+      })
+      .catch(() => {})
+      .finally(() => setApiCargada(true));
+  }, [estudianteId]);
+
+  // Usar API una vez cargada; antes de que cargue no mostrar nada (evita flash del store)
+  const postulacion  = apiCargada ? apiPostulacion : null;
+  const yaPostulado  = yaPostuladoProp ?? (apiCargada ? !!postulacion : false);
+  const estadoCfg    = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
+  const enPostular   = mode === 'postular';
 
   // Links de navegación según la vista activa (se muestran todas excepto la actual)
   const LINKS: Record<ModoAcciones, Array<{ label: string; path: string }>> = {
@@ -64,15 +80,15 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
       <div className="bg-red-50 rounded-2xl border border-red-100 p-5 sticky top-6 space-y-4">
         <h3 className="text-sm font-semibold text-gray-800">Acciones de Gestión</h3>
 
-        {/* Estado de postulación (si existe) */}
-        {estadoCfg && storePostulacion && (
+        {/* Estado de postulación (si existe en API) */}
+        {estadoCfg && postulacion && (
           <div className={`rounded-xl border px-3 py-3 flex items-start gap-2 ${estadoCfg.color}`}>
             <estadoCfg.Icon size={15} className="mt-0.5 shrink-0" />
             <div>
               <p className="text-xs font-semibold leading-tight">{estadoCfg.label}</p>
-              <p className="text-xs mt-0.5 opacity-80">{storePostulacion.categoria}</p>
-              {storePostulacion.observacion && (
-                <p className="text-xs mt-1 italic opacity-70">"{storePostulacion.observacion}"</p>
+              <p className="text-xs mt-0.5 opacity-80">{postulacion.categoria}</p>
+              {postulacion.observacion && (
+                <p className="text-xs mt-1 italic opacity-70">"{postulacion.observacion}"</p>
               )}
             </div>
           </div>
