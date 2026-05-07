@@ -1,5 +1,5 @@
 import { siaApi } from '../../../lib/axios';
-import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
+import type { Materia, EstudianteMateria } from '../types';
 
 // ── Tipos internos de la API SIA ─────────────────────────────────────────────
 
@@ -43,6 +43,8 @@ interface PaginaEstudiantes {
 // ── Helpers de mapeo ─────────────────────────────────────────────────────────
 
 const CODCAR_TO_PROGRAMA: Record<string, string> = {
+  '2116': 'ADMINISTRACIÓN DE EMPRESAS',
+  '2117': 'CONTADURÍA PÚBLICA',
   '2118': 'INGENIERÍA DE SISTEMAS',
   '2119': 'INGENIERÍA CIVIL',
   '2120': 'INGENIERÍA ELECTRÓNICA',
@@ -66,13 +68,16 @@ function estudianteEnCursoToEstudianteMateria(
   e: EstudianteEnCurso,
   materiaId: string,
 ): EstudianteMateria {
-  const nivelRiesgo: NivelRiesgo = e.ac012 === 'S' ? 'AC012' : null;
+  // nivelRiesgo = null hasta que el snapshot del alerts-service lo enriquezca
+  // con el nivel calculado real (ROJO→Crítico, NARANJA→Moderado, AMARILLO→Leve, VERDE→null).
+  // esAc012 es un indicador independiente: se muestra como badge secundaria.
   return {
     id:              e.codigo,
     codigo:          e.codigo,
     apellidos:       e.apellido,
     nombres:         e.nombre,
-    nivelRiesgo,
+    nivelRiesgo:     null,
+    esAc012:         e.ac012 === 'S',
     materiaId,
     estadoMatricula: e.estado,
   };
