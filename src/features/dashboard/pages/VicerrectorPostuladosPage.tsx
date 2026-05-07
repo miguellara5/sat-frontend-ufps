@@ -74,7 +74,7 @@ export default function VicerrectorPostuladosPage() {
   }
 
   // Conteos para tarjetas de resumen
-  const pendientes   = postulaciones.filter((p) => p.estado === 'SIN_ATENDER').length;
+  const pendientes   = postulaciones.filter((p) => p.estado === 'EN_REVISION').length;
   const citaAgendada = postulaciones.filter((p) => p.estado === 'NOTIFICADO_PARA_CITA').length;
   const atendidos    = postulaciones.filter((p) => p.estado === 'ATENDIDO').length;
 
@@ -167,8 +167,7 @@ export default function VicerrectorPostuladosPage() {
       <div className="flex gap-2 flex-wrap">
         {[
           { key: '',                     label: 'Todos' },
-          { key: 'SIN_ATENDER',          label: 'Pendiente revisión' },
-          { key: 'EN_REVISION',          label: 'En revisión' },
+          { key: 'EN_REVISION',          label: 'Pendiente revisión' },
           { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
           { key: 'ATENDIDO',             label: 'Atendido' },
           { key: 'RECHAZADO',            label: 'Rechazado' },
