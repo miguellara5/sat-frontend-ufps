@@ -5,7 +5,6 @@ import {
   User, BookOpen, GraduationCap, Tag, FileText,
   ThumbsUp, ThumbsDown,
 } from 'lucide-react';
-import { usePostulacionesStore } from '../../../store/postulacionesStore';
 import { postulacionService } from '../../materias/services/postulacionService';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -28,26 +27,23 @@ function dateStr(ts: number) {
 export const PostulacionDetallePage = () => {
   const { id }       = useParams<{ id: string }>();
   const navigate     = useNavigate();
-  const aprobarLocal = usePostulacionesStore((s) => s.aprobar);
-  const rechazarLocal = usePostulacionesStore((s) => s.rechazar);
-  const localPost    = usePostulacionesStore((s) => s.postulaciones.find((p) => p.id === id));
 
-  const [postulacion, setPostulacion] = useState<Postulacion | undefined>(localPost);
-  const [loading,      setLoading]      = useState(!localPost); // esperar API si no está en store
+  const [postulacion, setPostulacion] = useState<Postulacion | undefined>(undefined);
+  const [loading,      setLoading]      = useState(true);
   const [modo,         setModo]         = useState<'idle' | 'rechazando'>('idle');
   const [observacion,  setObservacion]  = useState('');
   const [submitting,   setSubmitting]   = useState(false);
   const [resultado,    setResultado]    = useState<'aprobada' | 'rechazada' | null>(null);
 
-  // Cargar desde API cuando no está en el store local (postulaciones de docentes)
+  // Cargar desde MongoDB (API)
   useEffect(() => {
-    if (!id || localPost) return;
+    if (!id) return;
     postulacionService.listar().then((lista) => {
       const found = lista.find((p) => p.id === id);
       if (found) setPostulacion(found);
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, [id, localPost]);
+  }, [id]);
 
   if (!id) return <Navigate to="/director/postulaciones" replace />;
   if (loading) return (
@@ -63,8 +59,6 @@ export const PostulacionDetallePage = () => {
     setSubmitting(true);
     // Director mueve a EN_REVISION: indica que revisó y eleva al vicerrector
     await postulacionService.actualizarEstado(postulacion.id, 'EN_REVISION', observacion.trim() || undefined);
-    // Store local para notificaciones inmediatas
-    aprobarLocal(postulacion.id);
     setResultado('aprobada');
     setSubmitting(false);
   };
@@ -72,7 +66,6 @@ export const PostulacionDetallePage = () => {
   const handleRechazar = async () => {
     setSubmitting(true);
     await postulacionService.actualizarEstado(postulacion.id, 'RECHAZADO', observacion.trim() || undefined);
-    rechazarLocal(postulacion.id, observacion.trim() || undefined);
     setResultado('rechazada');
     setSubmitting(false);
     setModo('idle');

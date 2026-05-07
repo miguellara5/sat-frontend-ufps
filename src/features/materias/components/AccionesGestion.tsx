@@ -11,6 +11,8 @@ interface Props {
   estudianteId: string;
   /** Override del prefijo de ruta. Si no se pasa, se detecta automáticamente desde la URL. */
   baseUrl?: string;
+  /** Fuerza el estado "ya postulado" desde el padre (datos de MongoDB). Evita la consulta al store local. */
+  yaPostulado?: boolean;
 }
 
 const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; Icon: React.ElementType }> = {
@@ -19,7 +21,7 @@ const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; I
   RECHAZADA: { label: 'Postulación rechazada',   color: 'text-red-700  bg-red-50  border-red-200',    Icon: XCircle },
 };
 
-export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp }: Props) => {
+export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp, yaPostulado: yaPostuladoProp }: Props) => {
   const navigate    = useNavigate();
   const location    = useLocation();
   const navState    = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
@@ -31,10 +33,10 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
       ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
       : `/materias/${materiaId}/estudiante/${estudianteId}`);
 
-  const postulacion = usePostulacionEstudiante(estudianteId, materiaId);
-
-  const estadoCfg   = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
-  const yaPostulado = !!postulacion;
+  // Si el padre pasa yaPostulado (desde MongoDB), usarlo; sino, fallback al store local
+  const storePostulacion = usePostulacionEstudiante(estudianteId, materiaId);
+  const yaPostulado = yaPostuladoProp ?? !!storePostulacion;
+  const estadoCfg   = storePostulacion ? ESTADO_CONFIG[storePostulacion.estado] : null;
   const enPostular  = mode === 'postular';
 
   // Links de navegación según la vista activa (se muestran todas excepto la actual)
@@ -63,14 +65,14 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
         <h3 className="text-sm font-semibold text-gray-800">Acciones de Gestión</h3>
 
         {/* Estado de postulación (si existe) */}
-        {estadoCfg && postulacion && (
+        {estadoCfg && storePostulacion && (
           <div className={`rounded-xl border px-3 py-3 flex items-start gap-2 ${estadoCfg.color}`}>
             <estadoCfg.Icon size={15} className="mt-0.5 shrink-0" />
             <div>
               <p className="text-xs font-semibold leading-tight">{estadoCfg.label}</p>
-              <p className="text-xs mt-0.5 opacity-80">{postulacion.categoria}</p>
-              {postulacion.observacion && (
-                <p className="text-xs mt-1 italic opacity-70">"{postulacion.observacion}"</p>
+              <p className="text-xs mt-0.5 opacity-80">{storePostulacion.categoria}</p>
+              {storePostulacion.observacion && (
+                <p className="text-xs mt-1 italic opacity-70">"{storePostulacion.observacion}"</p>
               )}
             </div>
           </div>
