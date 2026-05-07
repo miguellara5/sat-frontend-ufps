@@ -27,7 +27,8 @@ function snapshotToEstudianteMateria(s: RiesgoListResponse['estudiantes'][0]): E
     codigo:      s.codigoEstudiante,
     nombres:     s.nombre,
     apellidos:   s.apellido,
-    nivelRiesgo: s.esAc012 ? 'AC012' : (nivelMap[s.nivelRiesgo] ?? null),
+    nivelRiesgo: nivelMap[s.nivelRiesgo] ?? null,
+    esAc012:     s.esAc012,
     materiaId:   s.programa,
   };
 }

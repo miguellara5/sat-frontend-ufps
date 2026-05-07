@@ -40,6 +40,7 @@ export interface EstudianteMateria {
   apellidos: string;
   nombres: string;
   nivelRiesgo: NivelRiesgo;
+  esAc012?: boolean;
   materiaId: string;
   estadoMatricula?: string;
 }

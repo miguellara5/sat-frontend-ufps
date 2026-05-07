@@ -128,7 +128,10 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
         e.apellidos.toLowerCase().includes(q) ||
         e.nombres.toLowerCase().includes(q) ||
         (e.nivelRiesgo?.toLowerCase().includes(q) ?? false);
-      const matchFiltro = filtros.size === 0 || filtros.has(e.nivelRiesgo as NonNullable<NivelRiesgo>);
+      const matchFiltro = filtros.size === 0 || (
+        (filtros.has('AC012') && e.esAc012) ||
+        filtros.has(e.nivelRiesgo as NonNullable<NivelRiesgo>)
+      );
       return matchSearch && matchFiltro;
     });
   }, [estudiantes, search, filtros]);
@@ -254,9 +257,16 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
                       {e.apellidos}, {e.nombres}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${risk.bg} ${risk.text}`}>
-                        {risk.label}
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${risk.bg} ${risk.text}`}>
+                          {risk.label}
+                        </span>
+                        {e.esAc012 && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700">
+                            AC012
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                       {formatEstadoMatricula(e.estadoMatricula)}

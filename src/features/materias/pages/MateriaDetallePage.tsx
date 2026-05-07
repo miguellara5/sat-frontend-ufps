@@ -66,10 +66,8 @@ export const MateriaDetallePage = () => {
             (s) => s.codigoEstudiante === est.codigo || s.documento === est.codigo,
           );
           if (!snap) return est;
-          const nivel: NivelRiesgo = snap.esAc012
-            ? 'AC012'
-            : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
-          return { ...est, nivelRiesgo: nivel };
+          const nivel: NivelRiesgo = NIVEL_MAP[snap.nivelRiesgo] ?? null;
+          return { ...est, nivelRiesgo: nivel, esAc012: snap.esAc012 };
         });
 
         setEstudiantes(enriched);
@@ -86,7 +84,7 @@ export const MateriaDetallePage = () => {
     leve:     estudiantes.filter((e) => e.nivelRiesgo === 'Leve').length,
     moderado: estudiantes.filter((e) => e.nivelRiesgo === 'Moderado').length,
     critico:  estudiantes.filter((e) => e.nivelRiesgo === 'Crítico').length,
-    ac012:    estudiantes.filter((e) => e.nivelRiesgo === 'AC012').length,
+    ac012:    estudiantes.filter((e) => e.esAc012).length,
   }), [estudiantes]);
 
   if (!id || !parsed) return <Navigate to="/materias" replace />;
