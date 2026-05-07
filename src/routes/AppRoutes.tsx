@@ -39,9 +39,9 @@ const LoginRoute = () => {
 
 const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
-  if (rol === 'DOCENTE')   return <Navigate to="/materias"         replace />;
+  if (rol === 'DOCENTE' || rol === 'COORDINADOR') return <Navigate to="/materias"         replace />;
   if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
-  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO' || rol === 'COORDINADOR')
+  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
     return <Navigate to="/dashboard" replace />;
   return <Navigate to="/perfil" replace />;
 };
@@ -70,8 +70,8 @@ export const AppRoutes = () => (
           >
             <Route index element={<HomeRedirect />} />
 
-            {/* ── DOCENTE ─────────────────────────────────────────────── */}
-            <Route element={<RoleRoute roles={['DOCENTE']} />}>
+            {/* ── DOCENTE / COORDINADOR ──────────────────────────────── */}
+            <Route element={<RoleRoute roles={['DOCENTE', 'COORDINADOR']} />}>
               <Route path="materias">
                 <Route index element={<MateriasListPage />} />
                 <Route path=":id" element={<MateriaDetallePage />} />
@@ -103,8 +103,8 @@ export const AppRoutes = () => (
               </Route>
             </Route>
 
-            {/* ── VICERRECTOR / PSICOLOGO / MEDICO / COORDINADOR ───────────── */}
-            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'COORDINADOR']} />}>
+            {/* ── VICERRECTOR / PSICOLOGO / MEDICO ─────────────────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO', 'MEDICO']} />}>
               <Route path="dashboard" element={<DashboardPage />} />
             </Route>
 
