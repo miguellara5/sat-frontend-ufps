@@ -74,7 +74,7 @@ export default function VicerrectorPostuladosPage() {
   }
 
   // Conteos para tarjetas de resumen
-  const enRevision   = postulaciones.filter((p) => p.estado === 'EN_REVISION').length;
+  const pendientes   = postulaciones.filter((p) => p.estado === 'SIN_ATENDER').length;
   const citaAgendada = postulaciones.filter((p) => p.estado === 'NOTIFICADO_PARA_CITA').length;
   const atendidos    = postulaciones.filter((p) => p.estado === 'ATENDIDO').length;
 
@@ -158,7 +158,7 @@ export default function VicerrectorPostuladosPage() {
 
       {/* Tarjetas de resumen */}
       <div className="grid grid-cols-3 gap-4">
-        <StatCard label="Pendientes de revisión" value={enRevision}   color="text-amber-600" bg="bg-amber-50"  border="border-amber-200" />
+        <StatCard label="Pendientes de revisión" value={pendientes}   color="text-amber-600" bg="bg-amber-50"  border="border-amber-200" />
         <StatCard label="Cita agendada"          value={citaAgendada} color="text-green-600" bg="bg-green-50"  border="border-green-200" />
         <StatCard label="Atendidos"              value={atendidos}    color="text-blue-600"  bg="bg-blue-50"   border="border-blue-200"  />
       </div>
