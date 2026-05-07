@@ -82,7 +82,7 @@ export const PostularEstudiantePage = () => {
 
     const motivo = `[${categoria}] ${justificacion.trim()}`;
 
-    // 1. Intentar persisitir en backend
+    // 1. Persistir en backend — si falla, mostrar error y no continuar
     try {
       await postulacionService.crear({
         codigoEstudiante: estudiante.codigo,
@@ -93,10 +93,13 @@ export const PostularEstudiantePage = () => {
         motivo,
       });
     } catch (err) {
-      console.warn('PostularEstudiantePage: backend no disponible, guardando local', err);
+      console.error('PostularEstudiantePage: error al guardar postulación', err);
+      setSubmitting(false);
+      toast.error('No se pudo registrar la postulación. Verifica que el servidor esté disponible e intenta de nuevo.');
+      return;
     }
 
-    // 2. Siempre guardar en store local (notificaciones + caché offline)
+    // 2. Guardar en store local (notificaciones en tiempo real)
     postularLocal({
       estudianteId,
       estudianteNombres:   estudiante.nombres,
