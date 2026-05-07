@@ -53,6 +53,11 @@ export const MateriaDetallePage = () => {
     Promise.all([siaPromise, docentePromise])
       .then(async ([siaEsts, docente]) => {
         const codigo = docente?.codigo ?? email;
+
+        // Sincronizar snapshots del programa antes de consultarlos.
+        // Si falla (backend no disponible) se ignora y se intenta con lo que haya en MongoDB.
+        await riesgoService.sync(codCarMat, PERIODO).catch(() => null);
+
         const snapshot = await riesgoService.porDocente(codigo, PERIODO).catch(() => null);
 
         if (!snapshot) {
