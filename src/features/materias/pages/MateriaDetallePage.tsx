@@ -47,18 +47,18 @@ export const MateriaDetallePage = () => {
     setLoading(true);
     setError(null);
 
-    const siaPromise      = siaDocenteService.getEstudiantesEnCurso(codCarMat, codMatMat, grupo);
-    const docentePromise  = siaDocenteService.getDocentePorEmail(email).catch(() => null);
+    const siaPromise = siaDocenteService.getEstudiantesEnCurso(codCarMat, codMatMat, grupo);
 
-    Promise.all([siaPromise, docentePromise])
-      .then(async ([siaEsts, docente]) => {
-        const codigo = docente?.codigo ?? email;
+    siaPromise
+      .then(async (siaEsts) => {
 
         // Sincronizar snapshots del programa antes de consultarlos.
         // Si falla (backend no disponible) se ignora y se intenta con lo que haya en MongoDB.
         await riesgoService.sync(codCarMat, PERIODO).catch(() => null);
 
-        const snapshot = await riesgoService.porDocente(codigo, PERIODO).catch(() => null);
+        // Usar porPrograma en vez de porDocente para asegurar que todos los estudiantes
+        // del curso sean enriquecidos, incluso si su codigoDocente es diferente al docente actual.
+        const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO).catch(() => null);
 
         if (!snapshot) {
           setEstudiantes(siaEsts);
