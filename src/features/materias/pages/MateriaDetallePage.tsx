@@ -52,25 +52,27 @@ export const MateriaDetallePage = () => {
     siaPromise
       .then(async (siaEsts) => {
 
-        // Sincronizar snapshots del programa antes de consultarlos.
-        // Si falla (backend no disponible) se ignora y se intenta con lo que haya en MongoDB.
-        await riesgoService.sync(codCarMat, PERIODO).catch(() => null);
+        // Los estudiantes ya vienen con nivelRiesgo calculado desde el SIA
+        // (ver siaDocenteService.ts → estudianteEnCursoToEstudianteMateria).
+        // El snapshot de MongoDB se usa como fuente secundaria (override) cuando está disponible,
+        // para mantener consistencia con el cálculo oficial del alerts-service.
 
-        // Usar porPrograma en vez de porDocente para asegurar que todos los estudiantes
-        // del curso sean enriquecidos, incluso si su codigoDocente es diferente al docente actual.
+        // Intentar enriquecer con snapshot (falla silenciosamente si el backend no está disponible).
+        await riesgoService.sync(codCarMat, PERIODO).catch(() => null);
         const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO).catch(() => null);
 
-        if (!snapshot) {
+        if (!snapshot || snapshot.estudiantes.length === 0) {
+          // Sin snapshot: mostrar los niveles ya calculados desde el SIA directamente
           setEstudiantes(siaEsts);
           return;
         }
 
-        // Enriquecer nivelRiesgo de cada estudiante con el snapshot real
+        // Override: si el snapshot tiene datos, usar el nivel oficial del backend
         const enriched = siaEsts.map((est) => {
           const snap = snapshot.estudiantes.find(
             (s) => s.codigoEstudiante === est.codigo || s.documento === est.codigo,
           );
-          if (!snap) return est;
+          if (!snap) return est; // mantener el nivel calculado localmente
           const nivel: NivelRiesgo = NIVEL_MAP[snap.nivelRiesgo] ?? null;
           return { ...est, nivelRiesgo: nivel, esAc012: snap.esAc012 };
         });

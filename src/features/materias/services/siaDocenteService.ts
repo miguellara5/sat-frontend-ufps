@@ -1,5 +1,5 @@
 import { siaApi } from '../../../lib/axios';
-import type { Materia, EstudianteMateria } from '../types';
+import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
 
 // ── Tipos internos de la API SIA ─────────────────────────────────────────────
 
@@ -33,6 +33,20 @@ interface EstudianteEnCurso {
   programa: string;
   estado: string;
   ac012: 'S' | 'N';
+  /** Promedio acumulado devuelto por el mock-sia (campo enriquecido) */
+  promedio?: number;
+  /** Flag AC-012 como booleano (campo enriquecido por el mock-sia) */
+  esAc012?: boolean;
+}
+
+// ── Cálculo local de nivel de riesgo (igual que RiskCalculatorService en Java) ─
+
+function calcularNivelRiesgo(promedio: number, esAc012: boolean): NivelRiesgo {
+  if (promedio > 0 && promedio < 2.5)                       return 'Crítico';
+  if (promedio >= 2.5 && promedio < 3.0)                    return 'Moderado';
+  if ((promedio >= 3.0 && promedio < 3.5) || esAc012)       return 'Leve';
+  if (promedio >= 3.5 && !esAc012)                          return null;   // VERDE = Sin riesgo
+  return null;
 }
 
 interface PaginaEstudiantes {
@@ -68,16 +82,21 @@ function estudianteEnCursoToEstudianteMateria(
   e: EstudianteEnCurso,
   materiaId: string,
 ): EstudianteMateria {
-  // nivelRiesgo = null hasta que el snapshot del alerts-service lo enriquezca
-  // con el nivel calculado real (ROJO→Crítico, NARANJA→Moderado, AMARILLO→Leve, VERDE→null).
-  // esAc012 es un indicador independiente: se muestra como badge secundaria.
+  // Si el SIA devuelve promedio (campo enriquecido del mock-sia), calcular el nivel
+  // directamente sin esperar el snapshot de MongoDB. Si no viene, queda null
+  // y el snapshot del alerts-service lo enriquecerá cuando esté disponible.
+  const esAc012 = e.esAc012 ?? e.ac012 === 'S';
+  const nivelRiesgo: NivelRiesgo = (e.promedio != null && e.promedio > 0)
+    ? calcularNivelRiesgo(e.promedio, esAc012)
+    : null;
+
   return {
     id:              e.codigo,
     codigo:          e.codigo,
     apellidos:       e.apellido,
     nombres:         e.nombre,
-    nivelRiesgo:     null,
-    esAc012:         e.ac012 === 'S',
+    nivelRiesgo,
+    esAc012,
     materiaId,
     estadoMatricula: e.estado,
   };
