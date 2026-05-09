@@ -67,13 +67,16 @@ export const MateriaDetallePage = () => {
           return;
         }
 
-        // Override: si el snapshot tiene datos, usar el nivel oficial del backend
+        // Override: si el snapshot tiene datos, usar el nivel oficial del backend.
+        // AC012 es exclusivo: si snap.esAc012 = true el nivel ES 'AC012', sin nivel académico.
         const enriched = siaEsts.map((est) => {
           const snap = snapshot.estudiantes.find(
             (s) => s.codigoEstudiante === est.codigo || s.documento === est.codigo,
           );
           if (!snap) return est; // mantener el nivel calculado localmente
-          const nivel: NivelRiesgo = NIVEL_MAP[snap.nivelRiesgo] ?? null;
+          const nivel: NivelRiesgo = snap.esAc012
+            ? 'AC012'
+            : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
           return { ...est, nivelRiesgo: nivel, esAc012: snap.esAc012 };
         });
 
@@ -91,7 +94,8 @@ export const MateriaDetallePage = () => {
     leve:     estudiantes.filter((e) => e.nivelRiesgo === 'Leve').length,
     moderado: estudiantes.filter((e) => e.nivelRiesgo === 'Moderado').length,
     critico:  estudiantes.filter((e) => e.nivelRiesgo === 'Crítico').length,
-    ac012:    estudiantes.filter((e) => e.esAc012).length,
+    // AC012 es nivel propio — contarlo por nivelRiesgo, no por esAc012
+    ac012:    estudiantes.filter((e) => e.nivelRiesgo === 'AC012').length,
   }), [estudiantes]);
 
   if (!id || !parsed) return <Navigate to="/materias" replace />;

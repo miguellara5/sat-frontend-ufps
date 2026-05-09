@@ -257,16 +257,9 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
                       {e.apellidos}, {e.nombres}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${risk.bg} ${risk.text}`}>
-                          {risk.label}
-                        </span>
-                        {e.esAc012 && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700">
-                            AC012
-                          </span>
-                        )}
-                      </div>
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${risk.bg} ${risk.text}`}>
+                        {risk.label}
+                      </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                       {formatEstadoMatricula(e.estadoMatricula)}

@@ -39,14 +39,22 @@ interface EstudianteEnCurso {
   esAc012?: boolean;
 }
 
-// ── Cálculo local de nivel de riesgo (igual que RiskCalculatorService en Java) ─
+// ── Cálculo local de nivel de riesgo ─────────────────────────────────────────
+//
+// AC012 es un nivel propio e independiente: si el estudiante está matriculado
+// en AC012 su indicador ES "AC012" y NO se le asigna nivel académico adicional.
+// Para los demás, el nivel se calcula desde el promedio:
+//   Crítico  → promedio < 2.5
+//   Moderado → 2.5 ≤ promedio < 3.0
+//   Leve     → 3.0 ≤ promedio < 3.5
+//   null     → promedio ≥ 3.5  (Sin riesgo / VERDE)
 
 function calcularNivelRiesgo(promedio: number, esAc012: boolean): NivelRiesgo {
-  if (promedio > 0 && promedio < 2.5)                       return 'Crítico';
-  if (promedio >= 2.5 && promedio < 3.0)                    return 'Moderado';
-  if ((promedio >= 3.0 && promedio < 3.5) || esAc012)       return 'Leve';
-  if (promedio >= 3.5 && !esAc012)                          return null;   // VERDE = Sin riesgo
-  return null;
+  if (esAc012)                            return 'AC012';
+  if (promedio > 0 && promedio < 2.5)     return 'Crítico';
+  if (promedio >= 2.5 && promedio < 3.0)  return 'Moderado';
+  if (promedio >= 3.0 && promedio < 3.5)  return 'Leve';
+  return null;                            // VERDE = Sin riesgo
 }
 
 interface PaginaEstudiantes {
