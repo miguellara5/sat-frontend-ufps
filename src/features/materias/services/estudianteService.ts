@@ -274,8 +274,9 @@ function nivelFromNR(nr: string | null): NivelIndicador {
   return 'Sin riesgo';
 }
 
-function clampGrade(v: number | null): number | null {
-  return v === null ? null : Math.min(5.0, Math.max(1.5, v));
+/** Restringe una nota al rango [1.5, 5.0] con 1 decimal. */
+function clampN(v: number): number {
+  return Math.min(5.0, Math.max(1.5, parseFloat(v.toFixed(1))));
 }
 
 /**
@@ -288,20 +289,20 @@ function clampGrade(v: number | null): number | null {
 function gradeForRisk(r: number, nivelRiesgo: NivelRiesgo): number {
   switch (nivelRiesgo) {
     case 'Crítico':
-      if (r < 0.65) return clampGrade(parseFloat((1.5 + r * 1.54).toFixed(1))); // 1.5–2.5
-      return          clampGrade(parseFloat((2.5 + (r - 0.65) * 1.43).toFixed(1))); // 2.5–3.0
+      if (r < 0.65) return clampN(1.5 + r * 1.54);              // 1.5–2.5
+      return                clampN(2.5 + (r - 0.65) * 1.43);    // 2.5–3.0
     case 'Moderado':
-      if (r < 0.20) return clampGrade(parseFloat((1.9 + r * 3.0).toFixed(1)));      // 1.9–2.5
-      if (r < 0.75) return clampGrade(parseFloat((2.5 + (r - 0.20) * 0.91).toFixed(1))); // 2.5–3.0
-      return          clampGrade(parseFloat((3.0 + (r - 0.75) * 0.80).toFixed(1))); // 3.0–3.2
+      if (r < 0.20) return clampN(1.9 + r * 3.0);               // 1.9–2.5
+      if (r < 0.75) return clampN(2.5 + (r - 0.20) * 0.91);     // 2.5–3.0
+      return                clampN(3.0 + (r - 0.75) * 0.80);    // 3.0–3.2
     case 'Leve':
-      if (r < 0.10) return clampGrade(parseFloat((2.5 + r * 3.0).toFixed(1)));      // 2.5–2.8
-      if (r < 0.70) return clampGrade(parseFloat((3.0 + (r - 0.10) * 1.0).toFixed(1))); // 3.0–3.6
-      return          clampGrade(parseFloat((3.6 + (r - 0.70) * 4.67).toFixed(1))); // 3.6–5.0
+      if (r < 0.10) return clampN(2.5 + r * 3.0);               // 2.5–2.8
+      if (r < 0.70) return clampN(3.0 + (r - 0.10) * 1.0);      // 3.0–3.6
+      return                clampN(3.6 + (r - 0.70) * 4.67);    // 3.6–5.0
     default: // null = sin riesgo, AC012
-      if (r < 0.10) return clampGrade(parseFloat((3.0 + r * 5.0).toFixed(1)));      // 3.0–3.5
-      if (r < 0.45) return clampGrade(parseFloat((3.5 + (r - 0.10) * 1.43).toFixed(1))); // 3.5–4.0
-      return          clampGrade(parseFloat((4.0 + (r - 0.45) * 1.82).toFixed(1))); // 4.0–5.0
+      if (r < 0.10) return clampN(3.0 + r * 5.0);               // 3.0–3.5
+      if (r < 0.45) return clampN(3.5 + (r - 0.10) * 1.43);     // 3.5–4.0
+      return                clampN(4.0 + (r - 0.45) * 1.82);    // 4.0–5.0
   }
 }
 
