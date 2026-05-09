@@ -26,12 +26,13 @@ function periodoStyle(p: PeriodoCursado): { bg: string; border: string; text: st
 export const EstudianteDetallePage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
   const location = useLocation();
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string } | null;
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
+
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">

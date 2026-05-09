@@ -43,6 +43,8 @@ export interface EstudianteMateria {
   esAc012?: boolean;
   materiaId: string;
   estadoMatricula?: string;
+  /** Código del programa académico (e.g. '2118' = Ing. Sistemas) */
+  codPrograma?: string;
 }
 
 export interface PeriodoCursado {

@@ -98,6 +98,9 @@ function estudianteEnCursoToEstudianteMateria(
     ? calcularNivelRiesgo(e.promedio, esAc012)
     : null;
 
+  // El codCarMat es el primer segmento del materiaId (ej. "2118-070200-1" → "2118")
+  const codPrograma = materiaId.split('-')[0];
+
   return {
     id:              e.codigo,
     codigo:          e.codigo,
@@ -107,6 +110,7 @@ function estudianteEnCursoToEstudianteMateria(
     esAc012,
     materiaId,
     estadoMatricula: e.estado,
+    codPrograma,
   };
 }
 

@@ -277,7 +277,7 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
                       <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
-                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
+                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo, codPrograma: e.codPrograma } })}
                           className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-colors"
                           style={{ backgroundColor: '#C0392B' }}
                           onMouseEnter={(ev) => { ev.currentTarget.style.backgroundColor = '#a93226'; }}

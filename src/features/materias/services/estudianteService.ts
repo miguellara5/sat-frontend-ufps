@@ -27,7 +27,6 @@ function findOrSynth(id: string): EstudianteMateria {
   );
 }
 
-// ---------- helpers deterministas (sin random) ----------
 function det(seed: number, index: number): number {
   return ((seed * 1664525 + 1013904223 + index * 214013) & 0x7fffffff) / 0x7fffffff;
 }
@@ -48,7 +47,6 @@ function generatePeriodos(count: number, seed: number): PeriodoCursado[] {
       else if (rp < 0.30) promedio = parseFloat((2.0 + rp * 3).toFixed(1));  // ≤ 2.9
       else if (rp < 0.70) promedio = parseFloat((3.0 + rp * 1.3).toFixed(1)); // 3.0–3.9
       else                promedio = parseFloat((4.0 + rp * 0.5).toFixed(1)); // ≥ 4.0
-      // clamp
       if (promedio !== null) promedio = Math.min(5.0, Math.max(1.5, promedio));
     }
 
@@ -62,8 +60,14 @@ function generatePeriodos(count: number, seed: number): PeriodoCursado[] {
 }
 
 const CARRERAS: Record<string, string> = {
+  '2116': 'Administración de Empresas',
+  '2117': 'Contaduría Pública',
+  '2118': 'Ingeniería de Sistemas',
+  '2119': 'Ingeniería Civil',
+  '2120': 'Ingeniería Electrónica',
+  '2121': 'Ingeniería Industrial',
   '1': 'Ingeniería de Sistemas',
-  '2': 'Ingeniería Industrial',
+  '2': 'Ingeniería de Sistemas',
   '3': 'Ingeniería Civil',
   '4': 'Ingeniería Electrónica',
   '5': 'Administración de Empresas',
@@ -86,7 +90,11 @@ const MESES = [
 
 // ─── Catálogos para mock ──────────────────────────────────────────────────────
 
-const ASIGNATURAS_CATALOG = [
+// ─── Catálogos de asignaturas por programa ────────────────────────────────────
+
+type AsignaturaCat = { codigo: string; nombre: string; creditos: number };
+
+const ASIG_SISTEMAS: AsignaturaCat[] = [
   { codigo: 'MAT101', nombre: 'Cálculo Diferencial',           creditos: 4 },
   { codigo: 'MAT201', nombre: 'Cálculo Integral',              creditos: 4 },
   { codigo: 'ALG101', nombre: 'Álgebra Lineal',                creditos: 3 },
@@ -94,15 +102,101 @@ const ASIGNATURAS_CATALOG = [
   { codigo: 'FIS201', nombre: 'Física II',                     creditos: 4 },
   { codigo: 'PRG101', nombre: 'Fundamentos de Programación',   creditos: 3 },
   { codigo: 'PRG201', nombre: 'Programación Orientada a Obj.', creditos: 3 },
-  { codigo: 'EST101', nombre: 'Estadística I',                 creditos: 3 },
-  { codigo: 'QUI101', nombre: 'Química General',               creditos: 3 },
-  { codigo: 'HUM101', nombre: 'Humanidades I',                 creditos: 2 },
   { codigo: 'SIS301', nombre: 'Bases de Datos',                creditos: 3 },
-  { codigo: 'SIS401', nombre: 'Redes de Computadores',         creditos: 3 },
-  { codigo: 'SIS501', nombre: 'Ingeniería de Software',        creditos: 3 },
-  { codigo: 'EEC101', nombre: 'Economía',                      creditos: 2 },
-  { codigo: 'INV101', nombre: 'Investigación I',               creditos: 2 },
+  { codigo: 'SIS302', nombre: 'Sistemas Operativos',           creditos: 3 },
+  { codigo: 'SIS303', nombre: 'Redes de Computadores',         creditos: 3 },
+  { codigo: 'SIS304', nombre: 'Ingeniería de Software',        creditos: 3 },
+  { codigo: 'SIS305', nombre: 'Arquitectura de Computadores',  creditos: 3 },
+  { codigo: 'EST101', nombre: 'Estadística I',                 creditos: 3 },
+  { codigo: 'HUM101', nombre: 'Humanidades I',                 creditos: 2 },
+  { codigo: 'INV101', nombre: 'Metodología de Investigación',  creditos: 2 },
 ];
+
+const ASIG_INDUSTRIAL: AsignaturaCat[] = [
+  { codigo: 'MAT101', nombre: 'Cálculo Diferencial',           creditos: 4 },
+  { codigo: 'EST101', nombre: 'Estadística Industrial',        creditos: 3 },
+  { codigo: 'IND201', nombre: 'Investigación de Operaciones',  creditos: 3 },
+  { codigo: 'IND202', nombre: 'Gestión de la Producción',      creditos: 3 },
+  { codigo: 'IND203', nombre: 'Diseño de Planta',              creditos: 3 },
+  { codigo: 'IND204', nombre: 'Higiene y Seg. Industrial',     creditos: 2 },
+  { codigo: 'IND205', nombre: 'Gestión de la Calidad',         creditos: 3 },
+  { codigo: 'IND206', nombre: 'Logística y Cadena de Abasto',  creditos: 3 },
+  { codigo: 'IND207', nombre: 'Costos Industriales',           creditos: 3 },
+  { codigo: 'HUM101', nombre: 'Humanidades I',                 creditos: 2 },
+  { codigo: 'ADM101', nombre: 'Administración General',        creditos: 2 },
+  { codigo: 'FIS101', nombre: 'Física I',                      creditos: 4 },
+  { codigo: 'INV101', nombre: 'Metodología de Investigación',  creditos: 2 },
+];
+
+const ASIG_CIVIL: AsignaturaCat[] = [
+  { codigo: 'MAT101', nombre: 'Cálculo Diferencial',           creditos: 4 },
+  { codigo: 'MAT201', nombre: 'Cálculo Integral',              creditos: 4 },
+  { codigo: 'FIS101', nombre: 'Física I',                      creditos: 4 },
+  { codigo: 'CIV201', nombre: 'Resistencia de Materiales',     creditos: 4 },
+  { codigo: 'CIV202', nombre: 'Mecánica de Fluidos',           creditos: 3 },
+  { codigo: 'CIV203', nombre: 'Geotecnia I',                   creditos: 3 },
+  { codigo: 'CIV204', nombre: 'Concreto Estructural I',        creditos: 3 },
+  { codigo: 'CIV205', nombre: 'Hidráulica',                    creditos: 3 },
+  { codigo: 'CIV206', nombre: 'Topografía',                    creditos: 3 },
+  { codigo: 'CIV207', nombre: 'Diseño Estructural',            creditos: 3 },
+  { codigo: 'HUM101', nombre: 'Humanidades I',                 creditos: 2 },
+  { codigo: 'INV101', nombre: 'Metodología de Investigación',  creditos: 2 },
+];
+
+const ASIG_ELECTRONICA: AsignaturaCat[] = [
+  { codigo: 'MAT101', nombre: 'Cálculo Diferencial',           creditos: 4 },
+  { codigo: 'FIS101', nombre: 'Física I',                      creditos: 4 },
+  { codigo: 'ELC201', nombre: 'Circuitos Eléctricos I',        creditos: 4 },
+  { codigo: 'ELC202', nombre: 'Electrónica Analógica',         creditos: 3 },
+  { codigo: 'ELC203', nombre: 'Señales y Sistemas',            creditos: 3 },
+  { codigo: 'ELC204', nombre: 'Microcontroladores',            creditos: 3 },
+  { codigo: 'ELC205', nombre: 'Telecomunicaciones',            creditos: 3 },
+  { codigo: 'ELC206', nombre: 'Electrónica Digital',           creditos: 3 },
+  { codigo: 'ELC207', nombre: 'Instrumentación Industrial',    creditos: 3 },
+  { codigo: 'HUM101', nombre: 'Humanidades I',                 creditos: 2 },
+  { codigo: 'INV101', nombre: 'Metodología de Investigación',  creditos: 2 },
+];
+
+const ASIG_ADMÓN: AsignaturaCat[] = [
+  { codigo: 'ADM101', nombre: 'Fundamentos de Administración', creditos: 3 },
+  { codigo: 'ADM201', nombre: 'Teoría Organizacional',         creditos: 3 },
+  { codigo: 'MKT101', nombre: 'Fundamentos de Marketing',      creditos: 3 },
+  { codigo: 'FIN101', nombre: 'Contabilidad General',          creditos: 3 },
+  { codigo: 'DRE101', nombre: 'Derecho Comercial',             creditos: 2 },
+  { codigo: 'ADM202', nombre: 'Gestión del Talento Humano',    creditos: 3 },
+  { codigo: 'FIN201', nombre: 'Fundamentos de Finanzas',       creditos: 3 },
+  { codigo: 'EST101', nombre: 'Estadística para Negocios',     creditos: 3 },
+  { codigo: 'MKT201', nombre: 'Comportamiento del Consumidor', creditos: 2 },
+  { codigo: 'HUM101', nombre: 'Humanidades I',                 creditos: 2 },
+  { codigo: 'INV101', nombre: 'Metodología de Investigación',  creditos: 2 },
+];
+
+const ASIG_CONTADURÍA: AsignaturaCat[] = [
+  { codigo: 'CON101', nombre: 'Contabilidad General',          creditos: 3 },
+  { codigo: 'CON201', nombre: 'Contabilidad de Costos',        creditos: 3 },
+  { codigo: 'CON202', nombre: 'Contabilidad Avanzada',         creditos: 3 },
+  { codigo: 'FIN101', nombre: 'Fundamentos de Finanzas',       creditos: 3 },
+  { codigo: 'TRI101', nombre: 'Tributaria I',                  creditos: 3 },
+  { codigo: 'AUD101', nombre: 'Auditoría I',                   creditos: 3 },
+  { codigo: 'DRE101', nombre: 'Derecho Comercial',             creditos: 2 },
+  { codigo: 'EST101', nombre: 'Estadística Aplicada',          creditos: 3 },
+  { codigo: 'CON203', nombre: 'Análisis Financiero',           creditos: 3 },
+  { codigo: 'HUM101', nombre: 'Humanidades I',                 creditos: 2 },
+  { codigo: 'INV101', nombre: 'Metodología de Investigación',  creditos: 2 },
+];
+
+/** Selecciona el catálogo de asignaturas según el código de programa. */
+function catalogoParaPrograma(codPrograma?: string): AsignaturaCat[] {
+  switch (codPrograma) {
+    case '2118': return ASIG_SISTEMAS;
+    case '2119': return ASIG_CIVIL;
+    case '2120': return ASIG_ELECTRONICA;
+    case '2121': return ASIG_INDUSTRIAL;
+    case '2116': return ASIG_ADMÓN;
+    case '2117': return ASIG_CONTADURÍA;
+    default:     return ASIG_SISTEMAS; // fallback
+  }
+}
 
 const DOCENTES_CATALOG = [
   'Dr. Carlos Mendoza',   'Dra. Patricia López',  'Mg. Hernando Rueda',
@@ -184,41 +278,78 @@ function clampGrade(v: number | null): number | null {
   return v === null ? null : Math.min(5.0, Math.max(1.5, v));
 }
 
-export function getAsignaturas(estudianteId: string): Asignatura[] {
-  const base = findOrSynth(estudianteId);
+/**
+ * Genera una nota determinista calibrada al nivel de riesgo del estudiante.
+ * - Crítico  (< 2.5):  notas concentradas en [1.5, 2.5]
+ * - Moderado (2.5–3.0):notas repartidas en [2.0, 3.2], mayoría bajo 3.0
+ * - Leve     (3.0–3.5):notas mayormente en [2.8, 3.6]
+ * - null/AC012 (≥ 3.5):notas mayormente en [3.5, 5.0]
+ */
+function gradeForRisk(r: number, nivelRiesgo: NivelRiesgo): number {
+  switch (nivelRiesgo) {
+    case 'Crítico':
+      if (r < 0.65) return clampGrade(parseFloat((1.5 + r * 1.54).toFixed(1))); // 1.5–2.5
+      return          clampGrade(parseFloat((2.5 + (r - 0.65) * 1.43).toFixed(1))); // 2.5–3.0
+    case 'Moderado':
+      if (r < 0.20) return clampGrade(parseFloat((1.9 + r * 3.0).toFixed(1)));      // 1.9–2.5
+      if (r < 0.75) return clampGrade(parseFloat((2.5 + (r - 0.20) * 0.91).toFixed(1))); // 2.5–3.0
+      return          clampGrade(parseFloat((3.0 + (r - 0.75) * 0.80).toFixed(1))); // 3.0–3.2
+    case 'Leve':
+      if (r < 0.10) return clampGrade(parseFloat((2.5 + r * 3.0).toFixed(1)));      // 2.5–2.8
+      if (r < 0.70) return clampGrade(parseFloat((3.0 + (r - 0.10) * 1.0).toFixed(1))); // 3.0–3.6
+      return          clampGrade(parseFloat((3.6 + (r - 0.70) * 4.67).toFixed(1))); // 3.6–5.0
+    default: // null = sin riesgo, AC012
+      if (r < 0.10) return clampGrade(parseFloat((3.0 + r * 5.0).toFixed(1)));      // 3.0–3.5
+      if (r < 0.45) return clampGrade(parseFloat((3.5 + (r - 0.10) * 1.43).toFixed(1))); // 3.5–4.0
+      return          clampGrade(parseFloat((4.0 + (r - 0.45) * 1.82).toFixed(1))); // 4.0–5.0
+  }
+}
+
+export function getAsignaturas(
+  estudianteId: string,
+  nivelRiesgo?: NivelRiesgo,
+  codPrograma?: string,
+): Asignatura[] {
+  const base     = findOrSynth(estudianteId);
+  const riesgo   = nivelRiesgo ?? base.nivelRiesgo;
+  const programa = codPrograma ?? base.codPrograma;
+  const catalog  = catalogoParaPrograma(programa);
 
   const numCod = parseInt(base.codigo.replace(/\D/g, '')) || 1152000;
   const count  = 5 + (numCod % 3); // 5–7 asignaturas
 
-  return Array.from({ length: count }, (_, i) => {
-    const cat      = ASIGNATURAS_CATALOG[(numCod + i * 3) % ASIGNATURAS_CATALOG.length];
-    const docente  = DOCENTES_CATALOG[(numCod + i * 7)  % DOCENTES_CATALOG.length];
-    const horario  = HORARIOS_CATALOG[(numCod + i * 5)  % HORARIOS_CATALOG.length];
+  // Selección sin duplicados: tomar índices únicos del catálogo
+  const startIdx  = numCod % catalog.length;
+  const indices   = Array.from({ length: catalog.length }, (_, i) => (startIdx + i * 3) % catalog.length);
+  const uniqueIdx = [...new Set(indices)].slice(0, count);
 
-    const rp1 = det(numCod, i + 1);
-    const rp2 = det(numCod, i + 11);
-    const rp3 = det(numCod, i + 21);
-    const rex = det(numCod, i + 31);
+  return uniqueIdx.map((catIdx, i) => {
+    const cat     = catalog[catIdx];
+    const docente = DOCENTES_CATALOG[(numCod + i * 7)  % DOCENTES_CATALOG.length];
+    const horario = HORARIOS_CATALOG[(numCod + i * 5)  % HORARIOS_CATALOG.length];
 
-    const makeGrade = (r: number, hasIt: boolean): number | null => {
-      if (!hasIt) return null;
-      if (r < 0.3) return clampGrade(parseFloat((1.5 + r * 4.5).toFixed(1)));
-      if (r < 0.7) return clampGrade(parseFloat((3.0 + r * 1.4).toFixed(1)));
-      return clampGrade(parseFloat((4.0 + r * 0.5).toFixed(1)));
-    };
+    // Usar un seed por asignatura con step grande (997) para evitar clustering
+    // con seeds de 10 dígitos donde det(seed, idx) produce valores casi idénticos.
+    const asigSeed = numCod + i * 997;
+    const rp1 = det(asigSeed,     1);
+    const rp2 = det(asigSeed + 1, 1);
+    const rp3 = det(asigSeed + 2, 1);
+    const rex = det(asigSeed + 3, 1);
+    const rCond = det(asigSeed + 4, 1);
 
+    // Parciales ya realizados (la mayoría) — con nota acorde al riesgo
     const notas: NotaCorte = {
-      parcial1:   makeGrade(rp1, true),
-      parcial2:   makeGrade(rp2, det(numCod, i) > 0.15),
-      parcial3:   makeGrade(rp3, det(numCod, i) > 0.40),
-      examen:     makeGrade(rex, det(numCod, i) > 0.80),
+      parcial1:   gradeForRisk(rp1, riesgo),
+      parcial2:   rCond > 0.15 ? gradeForRisk(rp2, riesgo) : null,
+      parcial3:   rCond > 0.40 ? gradeForRisk(rp3, riesgo) : null,
+      examen:     rCond > 0.80 ? gradeForRisk(rex, riesgo) : null,
       definitiva: null,
     };
 
     return {
-      id:      `asig-${estudianteId}-${i}`,
+      id:       `asig-${estudianteId}-${i}`,
       ...cat,
-      semestre: i + 1,
+      semestre: (i % 8) + 1, // semestre razonable (1–8)
       docente,
       horario,
       notas,
@@ -294,7 +425,7 @@ export function getRiesgos(
 
 export function getEstudianteDetalle(
   id: string,
-  overrides?: { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo },
+  overrides?: { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string },
 ): EstudianteDetalle | null {
   const base = { ...findOrSynth(id), ...overrides };
 
@@ -315,8 +446,10 @@ export function getEstudianteDetalle(
   const ingresoMonth = MESES[(numCod % 12)];
   const ingresoDay   = 1 + (numCod % 27);
 
-  const carreraIdx = materia?.id ?? String((numCod % 6) + 1);
-  const carrera    = CARRERAS[carreraIdx] ?? materia?.programa ?? 'Ingeniería de Sistemas';
+  // Prioridad: codPrograma del override/estudiante > programa del mock local
+  const carrera = CARRERAS[base.codPrograma ?? '']
+    ?? materia?.programa
+    ?? 'Ingeniería de Sistemas';
 
   return {
     ...base,

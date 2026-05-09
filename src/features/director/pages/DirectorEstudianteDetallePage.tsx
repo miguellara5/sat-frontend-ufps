@@ -37,7 +37,7 @@ export const DirectorEstudianteDetallePage = () => {
   }, [estudianteId]);
 
   const location = useLocation();
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string } | null;
 
   if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
 
