@@ -33,6 +33,28 @@ interface EstudianteEnCurso {
   programa: string;
   estado: string;
   ac012: 'S' | 'N';
+  /** Promedio acumulado devuelto por el mock-sia (campo enriquecido) */
+  promedio?: number;
+  /** Flag AC-012 como booleano (campo enriquecido por el mock-sia) */
+  esAc012?: boolean;
+}
+
+// ── Cálculo local de nivel de riesgo ─────────────────────────────────────────
+//
+// AC012 es un nivel propio e independiente: si el estudiante está matriculado
+// en AC012 su indicador ES "AC012" y NO se le asigna nivel académico adicional.
+// Para los demás, el nivel se calcula desde el promedio:
+//   Crítico  → promedio < 2.5
+//   Moderado → 2.5 ≤ promedio < 3.0
+//   Leve     → 3.0 ≤ promedio < 3.5
+//   null     → promedio ≥ 3.5  (Sin riesgo / VERDE)
+
+function calcularNivelRiesgo(promedio: number, esAc012: boolean): NivelRiesgo {
+  if (esAc012)                            return 'AC012';
+  if (promedio > 0 && promedio < 2.5)     return 'Crítico';
+  if (promedio >= 2.5 && promedio < 3.0)  return 'Moderado';
+  if (promedio >= 3.0 && promedio < 3.5)  return 'Leve';
+  return null;                            // VERDE = Sin riesgo
 }
 
 interface PaginaEstudiantes {
@@ -43,6 +65,8 @@ interface PaginaEstudiantes {
 // ── Helpers de mapeo ─────────────────────────────────────────────────────────
 
 const CODCAR_TO_PROGRAMA: Record<string, string> = {
+  '2116': 'ADMINISTRACIÓN DE EMPRESAS',
+  '2117': 'CONTADURÍA PÚBLICA',
   '2118': 'INGENIERÍA DE SISTEMAS',
   '2119': 'INGENIERÍA CIVIL',
   '2120': 'INGENIERÍA ELECTRÓNICA',
@@ -66,15 +90,27 @@ function estudianteEnCursoToEstudianteMateria(
   e: EstudianteEnCurso,
   materiaId: string,
 ): EstudianteMateria {
-  const nivelRiesgo: NivelRiesgo = e.ac012 === 'S' ? 'AC012' : null;
+  // Si el SIA devuelve promedio (campo enriquecido del mock-sia), calcular el nivel
+  // directamente sin esperar el snapshot de MongoDB. Si no viene, queda null
+  // y el snapshot del alerts-service lo enriquecerá cuando esté disponible.
+  const esAc012 = e.esAc012 ?? e.ac012 === 'S';
+  const nivelRiesgo: NivelRiesgo = (e.promedio != null && e.promedio > 0)
+    ? calcularNivelRiesgo(e.promedio, esAc012)
+    : null;
+
+  // El codCarMat es el primer segmento del materiaId (ej. "2118-070200-1" → "2118")
+  const codPrograma = materiaId.split('-')[0];
+
   return {
     id:              e.codigo,
     codigo:          e.codigo,
     apellidos:       e.apellido,
     nombres:         e.nombre,
     nivelRiesgo,
+    esAc012,
     materiaId,
     estadoMatricula: e.estado,
+    codPrograma,
   };
 }
 

@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
-import type { EstudianteMateria, NivelRiesgo, EstadoPostulacion } from '../types';
-import { usePostulacionesStore } from '../../../store/postulacionesStore';
+import type { EstudianteMateria, NivelRiesgo } from '../types';
+import type { PostulacionBackend } from '../services/postulacionService';
+import { postulacionService } from '../services/postulacionService';
 
 type SortField = 'codigo' | 'nombre';
 type SortDir   = 'asc' | 'desc';
@@ -17,10 +18,16 @@ const riskBadge: Record<NonNullable<NivelRiesgo> | 'SinRiesgo', { bg: string; te
   'SinRiesgo': { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Sin riesgo' },
 };
 
-const seguimientoBadge: Record<EstadoPostulacion, { bg: string; text: string; label: string }> = {
-  PENDIENTE: { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'En revisión' },
-  APROBADA:  { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Aprobado'    },
-  RECHAZADA: { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'   },
+const seguimientoBadge: Record<string, { bg: string; text: string; label: string }> = {
+  PENDIENTE:             { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'En revisión' },
+  APROBADA:              { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Aprobado'    },
+  RECHAZADA:             { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'   },
+  // estados del backend
+  SIN_ATENDER:           { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Pendiente'   },
+  EN_REVISION:           { bg: 'bg-blue-100',   text: 'text-blue-700',   label: 'En revisión' },
+  NOTIFICADO_PARA_CITA:  { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Cita agendada'},
+  ATENDIDO:              { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Atendido'    },
+  RECHAZADO:             { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'   },
 };
 
 function formatEstadoMatricula(estado?: string): string {
@@ -73,14 +80,30 @@ interface EstudiantesTableProps {
 }
 
 export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTableProps) => {
-  const navigate      = useNavigate();
-  const postulaciones = usePostulacionesStore((s) => s.postulaciones);
+  const navigate = useNavigate();
+  // Postulaciones cargadas desde MongoDB (backend)
+  const [postulacionesApi, setPostulacionesApi] = useState<PostulacionBackend[]>([]);
   const [search,    setSearch]    = useState('');
   const [filtros,   setFiltros]   = useState<Set<NonNullable<NivelRiesgo>>>(new Set());
   const [page,      setPage]      = useState(1);
   const [pageSize,  setPageSize]  = useState(10);
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDir,   setSortDir]   = useState<SortDir>('asc');
+
+  useEffect(() => {
+    // Cargar postulaciones activas desde MongoDB para mostrar en columna Seguimiento
+    postulacionService.listar()
+      .then((data) => {
+        // Convertir al formato backend para tener el estado real
+        const raw = data.map((p) => ({
+          id:               p.id,
+          codigoEstudiante: p.estudianteCodigo,
+          estado:           p.estado, // PENDIENTE | APROBADA | RECHAZADA (mapeado)
+        } as PostulacionBackend));
+        setPostulacionesApi(raw);
+      })
+      .catch(() => setPostulacionesApi([]));
+  }, []);
 
   const handleSort = (field: SortField, dir: SortDir) => {
     setSortField(field);
@@ -105,7 +128,10 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
         e.apellidos.toLowerCase().includes(q) ||
         e.nombres.toLowerCase().includes(q) ||
         (e.nivelRiesgo?.toLowerCase().includes(q) ?? false);
-      const matchFiltro = filtros.size === 0 || filtros.has(e.nivelRiesgo as NonNullable<NivelRiesgo>);
+      const matchFiltro = filtros.size === 0 || (
+        (filtros.has('AC012') && e.esAc012) ||
+        filtros.has(e.nivelRiesgo as NonNullable<NivelRiesgo>)
+      );
       return matchSearch && matchFiltro;
     });
   }, [estudiantes, search, filtros]);
@@ -216,8 +242,9 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
               paginated.map((e) => {
                 const riskKey   = e.nivelRiesgo ?? 'SinRiesgo';
                 const risk      = riskBadge[riskKey];
-                const postulacion = postulaciones.find(
-                  (p) => p.estudianteId === e.id && p.materiaId === materiaId,
+                // Buscar postulación por código de estudiante (datos de MongoDB)
+                const postulacion = postulacionesApi.find(
+                  (p) => p.codigoEstudiante === e.codigo,
                 );
                 const seguimiento = postulacion ? seguimientoBadge[postulacion.estado] : null;
 
@@ -250,7 +277,7 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
                       <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
-                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
+                          onClick={() => navigate(`/materias/${materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo, codPrograma: e.codPrograma } })}
                           className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-colors"
                           style={{ backgroundColor: '#C0392B' }}
                           onMouseEnter={(ev) => { ev.currentTarget.style.backgroundColor = '#a93226'; }}

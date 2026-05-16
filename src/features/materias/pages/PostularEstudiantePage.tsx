@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, CheckCircle2 } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle } from '../services/estudianteService';
-import { usePostulacionesStore, usePostulacionEstudiante } from '../../../store/postulacionesStore';
 import { postulacionService } from '../services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
 import type { CategoriaRiesgo, NivelRiesgo } from '../types';
@@ -28,14 +27,14 @@ export const PostularEstudiantePage = () => {
   const location   = useLocation();
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
 
-  const postularLocal   = usePostulacionesStore((s) => s.postular);
-  const user            = useAuthStore((s) => s.user);
-  const postulacionActual = usePostulacionEstudiante(estudianteId ?? '', materiaId ?? '');
+  const user = useAuthStore((s) => s.user);
 
-  const [categoria,     setCategoria]     = useState<CategoriaRiesgo>('Académico');
-  const [justificacion, setJustificacion] = useState('');
-  const [submitting,    setSubmitting]    = useState(false);
-  const [exito,         setExito]         = useState(false);
+  const [categoria,      setCategoria]      = useState<CategoriaRiesgo>('Académico');
+  const [justificacion,  setJustificacion]  = useState('');
+  const [submitting,     setSubmitting]     = useState(false);
+  const [exito,          setExito]          = useState(false);
+  const [yaPostulado,    setYaPostulado]    = useState(false);
+  const [checkingApi,    setCheckingApi]    = useState(true);
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
@@ -43,11 +42,25 @@ export const PostularEstudiantePage = () => {
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
-  // El id de materia puede ser compuesto ("codCarMat-codMatMat-grupo"); extraemos partes legibles
   const baseUrl = `/materias/${materiaId}/estudiante/${estudianteId}`;
 
-  /* Si ya existe postulación, mostrar estado */
-  if (postulacionActual) {
+  // Verificar desde MongoDB si el estudiante ya tiene postulación activa
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useEffect(() => {
+    postulacionService.porEstudiante(estudiante.codigo).then((lista) => {
+      const activa = lista.find((p) => p.estado !== 'RECHAZADA');
+      if (activa) setYaPostulado(true);
+    }).finally(() => setCheckingApi(false));
+  }, [estudiante.codigo]);
+
+  if (checkingApi) return (
+    <div className="flex items-center justify-center py-24 text-gray-400 text-sm">
+      Verificando postulaciones...
+    </div>
+  );
+
+  /* Si ya existe postulación en MongoDB, mostrar estado */
+  if (yaPostulado) {
     return (
       <div className="max-w-6xl mx-auto space-y-6">
         <Link to={baseUrl} state={navState} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
@@ -60,8 +73,7 @@ export const PostularEstudiantePage = () => {
               <CheckCircle2 size={48} className="text-green-500 mx-auto" />
               <h2 className="text-xl font-bold text-gray-800">Estudiante ya postulado</h2>
               <p className="text-sm text-gray-500">
-                Este estudiante fue postulado en categoría <span className="font-semibold">{postulacionActual.categoria}</span>.
-                Estado actual: <span className="font-semibold">{postulacionActual.estado}</span>
+                Este estudiante ya tiene una postulación activa registrada en el sistema.
               </p>
               <button onClick={() => navigate(baseUrl, { state: navState })}
                 className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
@@ -70,7 +82,7 @@ export const PostularEstudiantePage = () => {
               </button>
             </div>
           </div>
-          <AccionesGestion mode="postular" materiaId={materiaId} estudianteId={estudianteId} />
+          <AccionesGestion mode="postular" materiaId={materiaId} estudianteId={estudianteId} yaPostulado={true} />
         </div>
       </div>
     );
@@ -98,22 +110,6 @@ export const PostularEstudiantePage = () => {
       toast.error('No se pudo registrar la postulación. Verifica que el servidor esté disponible e intenta de nuevo.');
       return;
     }
-
-    // 2. Guardar en store local (notificaciones en tiempo real)
-    postularLocal({
-      estudianteId,
-      estudianteNombres:   estudiante.nombres,
-      estudianteApellidos: estudiante.apellidos,
-      estudianteCodigo:    estudiante.codigo,
-      materiaId,
-      materiaNombre:  materiaId,
-      materiaGrupo:   '',
-      docenteUsername: user?.username  ?? 'docente',
-      docenteNombre:   user?.nombre    ?? 'Docente',
-      carrera:         estudiante.carrera ?? 'Ingeniería de Sistemas',
-      categoria,
-      justificacion: justificacion.trim(),
-    });
 
     setSubmitting(false);
     setExito(true);
@@ -143,7 +139,7 @@ export const PostularEstudiantePage = () => {
               </button>
             </div>
           </div>
-          <AccionesGestion mode="postular" materiaId={materiaId} estudianteId={estudianteId} />
+          <AccionesGestion mode="postular" materiaId={materiaId} estudianteId={estudianteId} yaPostulado={true} />
         </div>
       </div>
     );
@@ -212,7 +208,7 @@ export const PostularEstudiantePage = () => {
           </div>
         </div>
 
-        <AccionesGestion mode="postular" materiaId={materiaId} estudianteId={estudianteId} />
+        <AccionesGestion mode="postular" materiaId={materiaId} estudianteId={estudianteId} yaPostulado={false} />
       </div>
     </div>
   );

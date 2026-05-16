@@ -50,7 +50,8 @@ export const RiesgosPage = () => {
 
     const resolveAndFetch = async (): Promise<ReturnType<typeof riesgoService.porPrograma> extends Promise<infer T> ? T : never> => {
       if (isDirector) {
-        return riesgoService.porPrograma('2118', PERIODO);
+        // Usar todos los programas para no depender del código hardcodeado del director
+        return riesgoService.todos(PERIODO);
       }
       if (!user?.username) return Promise.resolve(null);
       // Resolver el código numérico del docente desde SIA (el backend guarda código, no correo)
@@ -82,25 +83,40 @@ export const RiesgosPage = () => {
   // Indicadores base (deterministas para tipos sin backend)
   const { indicadores: indicadoresMock, beneficios, catalogoPorRiesgo } = getRiesgos(estudianteId);
 
-  // Sobrescribir el indicador académico con datos reales del snapshot si están disponibles
-  const indicadores = snapshot
-    ? indicadoresMock.map((ind) => {
-        if (ind.tipo !== 'Académico') return ind;
-        const nivelReal = nivelFromSnapshot(snapshot);
-        return {
-          ...ind,
-          nivel: nivelReal,
-          descripcion:
-            nivelReal === 'Crítico'
-              ? 'Riesgo crítico: promedio muy bajo. Requiere intervención inmediata.'
-              : nivelReal === 'Moderado'
-              ? 'Riesgo moderado: indicadores académicos por debajo del umbral esperado.'
-              : nivelReal === 'Leve'
-              ? 'Riesgo leve o matriculado en AC012. Se recomienda seguimiento preventivo.'
-              : 'Sin riesgo académico identificado en el periodo actual.',
-        };
-      })
-    : indicadoresMock;
+  /**
+   * Nivel académico a mostrar:
+   * 1. Si el snapshot llegó del API → usarlo
+   * 2. Si no llegó pero hay navState.nivelRiesgo → usarlo como fallback
+   *    (la tabla ya lo calculó; AC012 implica Leve mínimo)
+   * 3. Sin datos → Sin riesgo
+   */
+  function nivelAcademicoEfectivo(): NivelIndicador {
+    if (snapshot) return nivelFromSnapshot(snapshot);
+    const nr = navState?.nivelRiesgo;
+    if (nr === 'Crítico')  return 'Crítico';
+    if (nr === 'Moderado') return 'Moderado';
+    if (nr === 'Leve' || nr === 'AC012') return 'Leve';
+    return 'Sin riesgo';
+  }
+
+  const nivelAcademico = nivelAcademicoEfectivo();
+
+  // Sobrescribir el indicador académico con nivel real o fallback
+  const indicadores = indicadoresMock.map((ind) => {
+    if (ind.tipo !== 'Académico') return ind;
+    return {
+      ...ind,
+      nivel: nivelAcademico,
+      descripcion:
+        nivelAcademico === 'Crítico'
+          ? 'Riesgo crítico: promedio muy bajo. Requiere intervención inmediata.'
+          : nivelAcademico === 'Moderado'
+          ? 'Riesgo moderado: indicadores académicos por debajo del umbral esperado.'
+          : nivelAcademico === 'Leve'
+          ? 'Riesgo leve o matriculado en AC012. Se recomienda seguimiento preventivo.'
+          : 'Sin riesgo académico identificado en el periodo actual.',
+    };
+  });
 
   const activo = indicadores.find((i) => i.tipo === activeTab)!;
   const catalogoActivo: BeneficioCatalogo[] = catalogoPorRiesgo[activeTab] ?? [];

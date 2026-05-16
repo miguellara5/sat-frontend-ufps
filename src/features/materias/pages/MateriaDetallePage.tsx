@@ -47,29 +47,37 @@ export const MateriaDetallePage = () => {
     setLoading(true);
     setError(null);
 
-    const siaPromise      = siaDocenteService.getEstudiantesEnCurso(codCarMat, codMatMat, grupo);
-    const docentePromise  = siaDocenteService.getDocentePorEmail(email).catch(() => null);
+    const siaPromise = siaDocenteService.getEstudiantesEnCurso(codCarMat, codMatMat, grupo);
 
-    Promise.all([siaPromise, docentePromise])
-      .then(async ([siaEsts, docente]) => {
-        const codigo = docente?.codigo ?? email;
-        const snapshot = await riesgoService.porDocente(codigo, PERIODO).catch(() => null);
+    siaPromise
+      .then(async (siaEsts) => {
 
-        if (!snapshot) {
+        // Los estudiantes ya vienen con nivelRiesgo calculado desde el SIA
+        // (ver siaDocenteService.ts → estudianteEnCursoToEstudianteMateria).
+        // El snapshot de MongoDB se usa como fuente secundaria (override) cuando está disponible,
+        // para mantener consistencia con el cálculo oficial del alerts-service.
+
+        // Intentar enriquecer con snapshot (falla silenciosamente si el backend no está disponible).
+        await riesgoService.sync(codCarMat, PERIODO).catch(() => null);
+        const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO).catch(() => null);
+
+        if (!snapshot || snapshot.estudiantes.length === 0) {
+          // Sin snapshot: mostrar los niveles ya calculados desde el SIA directamente
           setEstudiantes(siaEsts);
           return;
         }
 
-        // Enriquecer nivelRiesgo de cada estudiante con el snapshot real
+        // Override: si el snapshot tiene datos, usar el nivel oficial del backend.
+        // AC012 es exclusivo: si snap.esAc012 = true el nivel ES 'AC012', sin nivel académico.
         const enriched = siaEsts.map((est) => {
           const snap = snapshot.estudiantes.find(
             (s) => s.codigoEstudiante === est.codigo || s.documento === est.codigo,
           );
-          if (!snap) return est;
+          if (!snap) return est; // mantener el nivel calculado localmente
           const nivel: NivelRiesgo = snap.esAc012
             ? 'AC012'
             : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
-          return { ...est, nivelRiesgo: nivel };
+          return { ...est, nivelRiesgo: nivel, esAc012: snap.esAc012 };
         });
 
         setEstudiantes(enriched);
@@ -86,6 +94,7 @@ export const MateriaDetallePage = () => {
     leve:     estudiantes.filter((e) => e.nivelRiesgo === 'Leve').length,
     moderado: estudiantes.filter((e) => e.nivelRiesgo === 'Moderado').length,
     critico:  estudiantes.filter((e) => e.nivelRiesgo === 'Crítico').length,
+    // AC012 es nivel propio — contarlo por nivelRiesgo, no por esAc012
     ac012:    estudiantes.filter((e) => e.nivelRiesgo === 'AC012').length,
   }), [estudiantes]);
 

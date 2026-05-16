@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { EstudianteCard } from '../../materias/components/EstudianteCard';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
-import { usePostulacionesStore, usePostulacionEstudiante } from '../../../store/postulacionesStore';
 import { postulacionService } from '../../materias/services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
 import type { CategoriaRiesgo, NivelRiesgo } from '../../materias/types';
@@ -27,14 +26,14 @@ export const DirectorPostularEstudiantePage = () => {
   const location = useLocation();
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
 
-  const postularDirectorLocal = usePostulacionesStore((s) => s.postularDirector);
-  const postulacionActual     = usePostulacionEstudiante(estudianteId ?? '', materiaId ?? '');
-  const user                  = useAuthStore((s) => s.user);
+  const user = useAuthStore((s) => s.user);
 
   const [categoria,     setCategoria]     = useState<CategoriaRiesgo>('Académico');
   const [justificacion, setJustificacion] = useState('');
   const [submitting,    setSubmitting]    = useState(false);
   const [exito,         setExito]         = useState(false);
+  const [yaPostulado,   setYaPostulado]   = useState(false);
+  const [checkingApi,   setCheckingApi]   = useState(true);
 
   if (!materiaId || !estudianteId) return <Navigate to="/director/materias" replace />;
 
@@ -44,7 +43,22 @@ export const DirectorPostularEstudiantePage = () => {
 
   const baseUrl = `/director/materias/${materiaId}/estudiante/${estudianteId}`;
 
-  if (postulacionActual) {
+  // Verificar desde MongoDB si el estudiante ya tiene postulación activa
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useEffect(() => {
+    postulacionService.porEstudiante(estudiante.codigo).then((lista) => {
+      const activa = lista.find((p) => p.estado !== 'RECHAZADA');
+      if (activa) setYaPostulado(true);
+    }).finally(() => setCheckingApi(false));
+  }, [estudiante.codigo]);
+
+  if (checkingApi) return (
+    <div className="flex items-center justify-center py-24 text-gray-400 text-sm">
+      Verificando postulaciones...
+    </div>
+  );
+
+  if (yaPostulado) {
     return (
       <div className="max-w-4xl mx-auto space-y-6">
         <Link to={baseUrl} state={navState} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
@@ -55,8 +69,7 @@ export const DirectorPostularEstudiantePage = () => {
           <CheckCircle2 size={48} className="text-green-500 mx-auto" />
           <h2 className="text-xl font-bold text-gray-800">Estudiante ya postulado</h2>
           <p className="text-sm text-gray-500">
-            Este estudiante fue postulado en categoría <span className="font-semibold">{postulacionActual.categoria}</span>.
-            Estado actual: <span className="font-semibold">{postulacionActual.estado}</span>
+            Este estudiante ya tiene una postulación activa registrada en el sistema.
           </p>
           <button onClick={() => navigate(baseUrl, { state: navState })}
             className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"
@@ -84,31 +97,18 @@ export const DirectorPostularEstudiantePage = () => {
         rolRemitente:     'DIRECTOR',
         motivo,
       });
-      // Auto-aprobar en backend
-      await postulacionService.actualizarEstado(creada.id, 'NOTIFICADO_PARA_CITA');
+      // Mover a EN_REVISION para que el Vicerrector pueda revisarla y aprobarla
+      await postulacionService.actualizarEstado(creada.id, 'EN_REVISION');
     } catch (err) {
-      console.warn('DirectorPostularEstudiantePage: backend no disponible, guardando local', err);
+      console.error('DirectorPostularEstudiantePage: error al guardar postulación', err);
+      setSubmitting(false);
+      toast.error('No se pudo registrar la postulación. Verifica que el servidor esté disponible e intenta de nuevo.');
+      return;
     }
-
-    // Store local para notificaciones
-    postularDirectorLocal({
-      estudianteId,
-      estudianteNombres:   estudiante.nombres,
-      estudianteApellidos: estudiante.apellidos,
-      estudianteCodigo:    estudiante.codigo,
-      materiaId,
-      materiaNombre:   materiaId,
-      materiaGrupo:    '',
-      docenteUsername: user?.username ?? 'director',
-      docenteNombre:   user?.nombre   ?? 'Director',
-      carrera:         estudiante.carrera ?? 'Ingeniería de Sistemas',
-      categoria,
-      justificacion: justificacion.trim(),
-    });
 
     setSubmitting(false);
     setExito(true);
-    toast.success('Estudiante postulado y aprobado automáticamente');
+    toast.success('Estudiante postulado. Pendiente revisión del Vicerrector.');
   };
 
   if (exito) {
@@ -120,9 +120,9 @@ export const DirectorPostularEstudiantePage = () => {
         <EstudianteCard estudiante={estudiante} />
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center space-y-3">
           <ShieldCheck size={48} className="text-green-500 mx-auto" />
-          <h2 className="text-xl font-bold text-gray-800">¡Postulación aprobada!</h2>
+          <h2 className="text-xl font-bold text-gray-800">¡Postulación enviada!</h2>
           <p className="text-sm text-gray-500">
-            La postulación fue aprobada automáticamente. El docente de la materia ha sido notificado.
+            La postulación está en revisión. El Vicerrector recibirá la notificación para su aprobación.
           </p>
           <button onClick={() => navigate(baseUrl, { state: navState })}
             className="mt-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white"

@@ -1,4 +1,5 @@
 import { alertsApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import type { Alerta, FiltrosAlertas } from '../types/index';
 import { nivelRiesgoFromCodigo } from '../utils/nivelRiesgo';
 import mockData from '../mocks/alertas.json';
@@ -6,7 +7,7 @@ import mockData from '../mocks/alertas.json';
 export const alertasService = {
   getAlertas: async (filtros?: FiltrosAlertas) => {
     try {
-      const response = await alertsApi.get<Alerta[]>('/alertas/riesgo/estudiantes/ac012');
+      const response = await alertsApi.get<Alerta[]>(API_ENDPOINTS.alerts.ac012Legacy);
       let data = response.data;
 
       // Filtrado en cliente ya que el backend retorna la lista completa
@@ -38,7 +39,7 @@ export const alertasService = {
   
   getAlertaByCodigo: async (codigo: string) => {
     try {
-      const response = await alertsApi.get<Alerta[]>('/alertas/riesgo/estudiantes/ac012');
+      const response = await alertsApi.get<Alerta[]>(API_ENDPOINTS.alerts.ac012Legacy);
       const alerta = response.data.find(a => a.codigo === codigo);
       if (!alerta) throw new Error('Estudiante no encontrado en riesgo AC012');
       return { data: alerta };

@@ -1,4 +1,5 @@
 import { authApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import type { User } from '../../../store/authStore';
 
@@ -137,7 +138,7 @@ export const authService = {
     const pw = password.trim();
 
     try {
-      const response = await authApi.post('/auth/login', { username: c, password: pw });
+      const response = await authApi.post(API_ENDPOINTS.auth.login, { username: c, password: pw });
       const raw = response.data as Record<string, unknown>;
       const accessToken = extractAccessToken(raw);
       const user = (raw.user as User | undefined) ?? extractUserFromToken(accessToken ?? '');
@@ -184,7 +185,7 @@ export const authService = {
    * El backend valida que el correo sea @ufps.edu.co antes de emitir el JWT.
    */
   loginWithGoogle: async (code: string, redirectUri: string) => {
-    const response = await authApi.post('/auth/google', { code, redirectUri });
+    const response = await authApi.post(API_ENDPOINTS.auth.google, { code, redirectUri });
     const raw = response.data as Record<string, unknown>;
     const accessToken =
       (raw.accessToken as string | undefined) ?? (raw.access_token as string | undefined);

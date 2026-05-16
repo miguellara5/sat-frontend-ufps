@@ -1,73 +1,194 @@
-# React + TypeScript + Vite
+# SAT Frontend — Sistema de Alertas Tempranas
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Universidad Francisco de Paula Santander (UFPS)**  
+Interfaz de usuario del Sistema de Alertas Tempranas de Deserción Estudiantil.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack Tecnológico
 
-## React Compiler
+| Tecnología | Versión | Uso |
+|-----------|---------|-----|
+| React | 19 | Librería de UI |
+| TypeScript | 5.9 | Tipado estático |
+| Vite | 8 | Bundler y servidor de desarrollo |
+| Tailwind CSS | 4 | Utilidades CSS |
+| TanStack Query | 5 | Estado del servidor y caché |
+| Zustand | 5 | Estado global (auth, sesión) |
+| React Router DOM | 7 | Enrutamiento SPA |
+| React Hook Form + Zod | 7 / 4 | Formularios con validación |
+| Axios | 1 | Cliente HTTP |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Requisitos
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Node.js 20 LTS o superior
+- pnpm 9+
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install -g pnpm
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Quick Start
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+# Instalar dependencias
+pnpm install
+
+# Desarrollo con hot reload (puerto 3000)
+pnpm dev
+
+# Build de producción
+pnpm build
+
+# Preview del build de producción
+pnpm preview
 ```
+
+La app corre en **http://localhost:3000** en modo desarrollo.
+
+> **Importante:** El frontend espera que el `gateway-service` esté corriendo en `http://localhost:8090`. Si el backend no está disponible, el sistema activa automáticamente el **modo mock** con datos de prueba.
+
+---
+
+## Arquitectura del Frontend
+
+```
+sat-frontend/
+├── src/
+│   ├── features/              # Módulos por dominio funcional
+│   │   ├── auth/              # Login, Google OAuth, callback
+│   │   ├── materias/          # Materias, estudiantes, perfil académico
+│   │   ├── director/          # Vista Director de Programa
+│   │   ├── dashboard/         # Dashboard Vicerrector, Psicólogo, Médico
+│   │   ├── seguimiento/       # Bitácora de seguimiento
+│   │   ├── perfil/            # Perfil del usuario autenticado
+│   │   └── admin/             # Gestión de usuarios (Admin)
+│   ├── layouts/               # RootLayout, AuthLayout, DashboardLayout
+│   ├── routes/                # AppRoutes, PrivateRoute, RoleRoute
+│   ├── store/                 # authStore (Zustand)
+│   ├── lib/                   # axios.ts (instancias API)
+│   └── components/            # Componentes reutilizables
+├── public/
+├── vite.config.ts
+├── tailwind.config.ts
+└── package.json
+```
+
+---
+
+## Roles y Acceso
+
+| Rol | Ruta principal | Acceso |
+|-----|---------------|--------|
+| `DOCENTE` / `COORDINADOR` | `/materias` | Materias asignadas, estudiantes, postulaciones |
+| `DIRECTOR` | `/director/inicio` | Dashboard del programa, postulaciones, reportes |
+| `VICERRECTOR` | `/dashboard` | Dashboard institucional, usuarios, postulados |
+| `PSICOLOGO` | `/dashboard` + `/psicologo/casos` | Casos asignados, bitácora, agendamiento de citas |
+| `MEDICO` | `/dashboard` | Dashboard de bienestar |
+
+---
+
+## Semáforo de Riesgo Académico
+
+El sistema clasifica estudiantes según promedio de notas definitivas:
+
+| Nivel | Color | Criterio |
+|-------|-------|---------|
+| Sin riesgo | 🟢 Verde | Promedio ≥ 3.5 y sin AC012 |
+| Leve | 🟡 Amarillo | Promedio 3.0 – 3.49, o matriculado en AC012 |
+| Moderado | 🟠 Naranja | Promedio 2.5 – 2.99 |
+| Crítico | 🔴 Rojo | Promedio < 2.5 |
+
+*Algoritmo implementado en `RiskCalculatorService.java` (alerts-service, capa Domain Model). Umbrales derivados del modelo estadístico UDES 2022.*
+
+---
+
+## Modo Mock
+
+Cuando el backend no está disponible, el frontend activa automáticamente el modo mock:
+
+- Las llamadas a `http://localhost:8090` fallan → se usan datos locales generados
+- Credenciales de demo en modo mock: `admin` / `admin123`
+- Los datos mock incluyen ~40 estudiantes en 4 programas de ingeniería
+
+---
+
+## Variables de Entorno
+
+Crea un archivo `.env.local` en la raíz del frontend:
+
+```env
+# URL del gateway (por defecto apunta al gateway local)
+VITE_GATEWAY_URL=http://localhost:8090
+```
+
+---
+
+## Credenciales de Prueba (backend activo)
+
+Contraseña para todos los usuarios: **`Sat2024!`**
+
+| Correo | Rol |
+|--------|-----|
+| `admin@ufps.edu.co` | ADMIN |
+| `luis.fuentes@ufps.edu.co` | DIRECTOR — Sistemas (2118) |
+| `gloria.mendez@ufps.edu.co` | DIRECTOR — Civil (2119) |
+| `carolina.vasquez@ufps.edu.co` | PSICOLOGO |
+| `rodrigo.leal@ufps.edu.co` | TUTOR / DOCENTE |
+| `ricardo.florez@ufps.edu.co` | VICERRECTOR |
+| `nathalia.cardenas@ufps.edu.co` | MEDICO |
+| `amparo.suarez@ufps.edu.co` | COORDINADOR |
+
+---
+
+## Build de Producción (Docker)
+
+El frontend en producción se sirve desde Nginx en el puerto **80**:
+
+```bash
+# Con docker compose (incluye todos los servicios)
+docker compose -f docker-compose.aws.yml up -d
+# Frontend disponible en http://localhost:80
+```
+
+---
+
+## Estructura de la API (via Gateway)
+
+Todas las peticiones van a través del `gateway-service` en `:8090`:
+
+| Prefijo | Servicio destino |
+|---------|-----------------|
+| `/api/auth/**` | auth-service :8080 |
+| `/api/alertas/**` | alerts-service :8084 |
+| `/api/estudiantes/**` | student-service :8082 |
+| `/api/binnacle/**` | followup-service :8083 |
+| `/api/postulaciones/**` | followup-service :8083 |
+| `/api/sia/**` | sia-integration-service / mock-sia :8081 |
+
+---
+
+## Google OAuth 2.0
+
+El callback de Google OAuth está configurado en la ruta:
+
+```
+http://localhost:3000/login/estudiante/google-callback
+```
+
+Configurar esta URI en Google Cloud Console → APIs y Servicios → Credenciales → URI de redirección autorizadas.
+
+---
+
+## Documentación relacionada
+
+- [Arquitectura del sistema](../sat_alertas_tempranas_MR/docs/ARQUITECTURA.md)
+- [Manual de instalación del backend](../sat_alertas_tempranas_MR/docs/MANUAL_INSTALACION.md)
+- [Modelo de datos MongoDB](../sat_alertas_tempranas_MR/docs/MODELO_DATOS.md)
+- [Lógica de cálculo de riesgo](../sat_alertas_tempranas_MR/docs/LOGICA_RIESGO.md)
+- [Manual de usuario completo](../sat_alertas_tempranas_MR/docs/MANUAL_USUARIO.md)
+- [Flujos de negocio por rol](../sat_alertas_tempranas_MR/docs/FLUJOS_NEGOCIO.md)

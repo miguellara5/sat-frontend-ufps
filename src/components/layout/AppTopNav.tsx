@@ -11,16 +11,27 @@ interface NavItem {
 }
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
-  DOCENTE:  [{ to: '/materias', label: 'Materias' }],
+  DOCENTE:      [{ to: '/materias', label: 'Materias' }],
+  COORDINADOR:  [{ to: '/materias', label: 'Materias' }],
   DIRECTOR: [
     { to: '/director/inicio',        label: 'Inicio'      },
     { to: '/director/materias',      label: 'Materias'    },
     { to: '/director/postulaciones', label: 'Postulados'  },
     { to: '/director/reportes',      label: 'Reportes'    },
   ],
-  PSICOLOGO:   [],
-  COORDINADOR: [],
-  VICERRECTOR: [],
+  VICERRECTOR: [
+    { to: '/dashboard',      label: 'Dashboard'  },
+    { to: '/postulados',     label: 'Postulados' },
+    { to: '/admin/usuarios', label: 'Usuarios'   },
+  ],
+  PSICOLOGO: [
+    { to: '/dashboard',       label: 'Dashboard' },
+    { to: '/psicologo/casos', label: 'Mis casos' },
+  ],
+  MEDICO: [
+    { to: '/dashboard',    label: 'Dashboard' },
+    { to: '/medico/casos', label: 'Mis casos' },
+  ],
 };
 
 const HOME_POR_ROL: Record<string, string> = {
@@ -28,16 +39,21 @@ const HOME_POR_ROL: Record<string, string> = {
   DIRECTOR:    '/director/inicio',
   PSICOLOGO:   '/dashboard',
   MEDICO:      '/dashboard',
-  COORDINADOR: '/dashboard',
+  COORDINADOR: '/materias',
   VICERRECTOR: '/dashboard',
 };
 
 interface AppTopNavProps {
-  onOpenNotif: () => void;
+  onOpenNotif?: () => void;
   unreadCount?: number;
+  showNotifications?: boolean;
 }
 
-export const AppTopNav = ({ onOpenNotif, unreadCount = 0 }: AppTopNavProps) => {
+export const AppTopNav = ({
+  onOpenNotif,
+  unreadCount = 0,
+  showNotifications = true,
+}: AppTopNavProps) => {
   const { pathname } = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
   const rol  = useAuthStore((s) => s.user?.rol ?? 'DOCENTE');
@@ -91,22 +107,23 @@ export const AppTopNav = ({ onOpenNotif, unreadCount = 0 }: AppTopNavProps) => {
 
       {/* Acciones derecha */}
       <div className="flex items-center gap-1">
-        {/* Notificaciones */}
-        <button
-          onClick={onOpenNotif}
-          className="relative p-2 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
-          aria-label="Notificaciones"
-        >
-          <Bell size={20} />
-          {unreadCount > 0 && (
-            <span
-              className="absolute top-1 right-1 w-4 h-4 text-white text-[10px] font-bold rounded-full flex items-center justify-center"
-              style={{ backgroundColor: '#C0392B' }}
-            >
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </button>
+        {showNotifications && onOpenNotif && (
+          <button
+            onClick={onOpenNotif}
+            className="relative p-2 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
+            aria-label="Notificaciones"
+          >
+            <Bell size={20} />
+            {unreadCount > 0 && (
+              <span
+                className="absolute top-1 right-1 w-4 h-4 text-white text-[10px] font-bold rounded-full flex items-center justify-center"
+                style={{ backgroundColor: '#C0392B' }}
+              >
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Avatar / Perfil */}
         <div className="relative">

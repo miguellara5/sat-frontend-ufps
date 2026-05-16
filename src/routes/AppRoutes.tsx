@@ -29,6 +29,8 @@ const DashboardPage                         = lazy(() => import('../features/das
 const VicerrectorPostuladosPage             = lazy(() => import('../features/dashboard/pages/VicerrectorPostuladosPage'));
 const PsicologoCasosPage                    = lazy(() => import('../features/dashboard/pages/PsicologoCasosPage'));
 const PsicologoBitacoraPage                 = lazy(() => import('../features/dashboard/pages/PsicologoBitacoraPage'));
+const MedicoCasosPage                       = lazy(() => import('../features/medico/pages/MedicoCasosPage'));
+const MedicoBitacoraPage                    = lazy(() => import('../features/medico/pages/MedicoBitacoraPage'));
 const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
 const UsuariosPage                          = lazy(() => import('../features/admin/pages/UsuariosPage'));
 
@@ -39,9 +41,9 @@ const LoginRoute = () => {
 
 const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
-  if (rol === 'DOCENTE')   return <Navigate to="/materias"         replace />;
+  if (rol === 'DOCENTE' || rol === 'COORDINADOR') return <Navigate to="/materias"         replace />;
   if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
-  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO' || rol === 'COORDINADOR')
+  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
     return <Navigate to="/dashboard" replace />;
   return <Navigate to="/perfil" replace />;
 };
@@ -70,8 +72,8 @@ export const AppRoutes = () => (
           >
             <Route index element={<HomeRedirect />} />
 
-            {/* ── DOCENTE ─────────────────────────────────────────────── */}
-            <Route element={<RoleRoute roles={['DOCENTE']} />}>
+            {/* ── DOCENTE / COORDINADOR ──────────────────────────────── */}
+            <Route element={<RoleRoute roles={['DOCENTE', 'COORDINADOR']} />}>
               <Route path="materias">
                 <Route index element={<MateriasListPage />} />
                 <Route path=":id" element={<MateriaDetallePage />} />
@@ -103,8 +105,8 @@ export const AppRoutes = () => (
               </Route>
             </Route>
 
-            {/* ── VICERRECTOR / PSICOLOGO / MEDICO / COORDINADOR ───────────── */}
-            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO', 'MEDICO', 'COORDINADOR']} />}>
+            {/* ── VICERRECTOR / PSICOLOGO / MEDICO ─────────────────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO', 'MEDICO']} />}>
               <Route path="dashboard" element={<DashboardPage />} />
             </Route>
 
@@ -117,6 +119,12 @@ export const AppRoutes = () => (
             <Route element={<RoleRoute roles={['PSICOLOGO']} />}>
               <Route path="psicologo/casos" element={<PsicologoCasosPage />} />
               <Route path="psicologo/bitacora/:codigoEstudiante" element={<PsicologoBitacoraPage />} />
+            </Route>
+
+            {/* ── MEDICO (exclusivo) ──────────────────────────────────── */}
+            <Route element={<RoleRoute roles={['MEDICO']} />}>
+              <Route path="medico/casos" element={<MedicoCasosPage />} />
+              <Route path="medico/bitacora/:codigoEstudiante" element={<MedicoBitacoraPage />} />
             </Route>
 
             {/* ── VICERRECTOR: gestión de usuarios ─────────────────────────── */}

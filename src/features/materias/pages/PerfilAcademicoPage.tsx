@@ -25,14 +25,14 @@ const CORTES: Array<{ key: keyof Asignatura['notas']; label: string }> = [
 export const PerfilAcademicoPage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
   const location = useLocation();
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string } | null;
 
   if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
 
-  const estudiante  = getEstudianteDetalle(estudianteId, navState ?? undefined);
+  const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
-  const asignaturas = getAsignaturas(estudianteId);
+  const asignaturas = getAsignaturas(estudianteId, navState?.nivelRiesgo, navState?.codPrograma);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">

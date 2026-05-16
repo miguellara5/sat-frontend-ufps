@@ -1,7 +1,8 @@
+import { useState, useEffect } from 'react';
 import { ChevronRight, UserPlus, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { usePostulacionEstudiante } from '../../../store/postulacionesStore';
-import type { EstadoPostulacion, NivelRiesgo } from '../types';
+import { postulacionService } from '../services/postulacionService';
+import type { EstadoPostulacion, NivelRiesgo, Postulacion } from '../types';
 
 export type ModoAcciones = 'datos' | 'asignaturas' | 'riesgos' | 'postular' | 'bitacora';
 
@@ -11,6 +12,8 @@ interface Props {
   estudianteId: string;
   /** Override del prefijo de ruta. Si no se pasa, se detecta automáticamente desde la URL. */
   baseUrl?: string;
+  /** Fuerza el estado "ya postulado" desde el padre (datos de MongoDB). Evita la consulta al store local. */
+  yaPostulado?: boolean;
 }
 
 const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; Icon: React.ElementType }> = {
@@ -19,7 +22,7 @@ const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; I
   RECHAZADA: { label: 'Postulación rechazada',   color: 'text-red-700  bg-red-50  border-red-200',    Icon: XCircle },
 };
 
-export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp }: Props) => {
+export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp, yaPostulado: yaPostuladoProp }: Props) => {
   const navigate    = useNavigate();
   const location    = useLocation();
   const navState    = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
@@ -31,11 +34,26 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
       ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
       : `/materias/${materiaId}/estudiante/${estudianteId}`);
 
-  const postulacion = usePostulacionEstudiante(estudianteId, materiaId);
+  // Fuente de verdad: API MongoDB (no el store local que puede tener datos de prueba)
+  const [apiPostulacion, setApiPostulacion] = useState<Postulacion | null>(null);
+  const [apiCargada, setApiCargada] = useState(false);
 
-  const estadoCfg   = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
-  const yaPostulado = !!postulacion;
-  const enPostular  = mode === 'postular';
+  useEffect(() => {
+    if (!estudianteId) return;
+    postulacionService.porEstudiante(estudianteId)
+      .then((lista) => {
+        const activa = lista.find((p) => p.estado !== 'RECHAZADA') ?? null;
+        setApiPostulacion(activa);
+      })
+      .catch(() => {})
+      .finally(() => setApiCargada(true));
+  }, [estudianteId]);
+
+  // Usar API una vez cargada; antes de que cargue no mostrar nada (evita flash del store)
+  const postulacion  = apiCargada ? apiPostulacion : null;
+  const yaPostulado  = yaPostuladoProp ?? (apiCargada ? !!postulacion : false);
+  const estadoCfg    = postulacion ? ESTADO_CONFIG[postulacion.estado] : null;
+  const enPostular   = mode === 'postular';
 
   // Links de navegación según la vista activa (se muestran todas excepto la actual)
   const LINKS: Record<ModoAcciones, Array<{ label: string; path: string }>> = {
@@ -62,7 +80,7 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
       <div className="bg-red-50 rounded-2xl border border-red-100 p-5 sticky top-6 space-y-4">
         <h3 className="text-sm font-semibold text-gray-800">Acciones de Gestión</h3>
 
-        {/* Estado de postulación (si existe) */}
+        {/* Estado de postulación (si existe en API) */}
         {estadoCfg && postulacion && (
           <div className={`rounded-xl border px-3 py-3 flex items-start gap-2 ${estadoCfg.color}`}>
             <estadoCfg.Icon size={15} className="mt-0.5 shrink-0" />

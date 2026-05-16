@@ -1,161 +1,211 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
-  ChevronRight, CalendarCheck, Ban,
+  CalendarCheck, Ban, RefreshCw, AlertCircle,
 } from 'lucide-react';
-import {
-  postulacionService,
-  type PostulacionBackend,
-} from '../../materias/services/postulacionService';
+import { toast } from 'react-hot-toast';
+import { followupApi } from '../../../lib/axios';
+import { RolePageHeader } from '../../../components/layout/RolePageHeader';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { PostulacionesStatCard } from '../../postulaciones/components/PostulacionesStatCard';
+import type { PostulacionBackend } from '../../materias/services/postulacionService';
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Config estados ────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  SIN_ATENDER:            { label: 'Pendiente revisión',  color: 'bg-gray-100   text-gray-600',    Icon: Clock          },
-  EN_REVISION:            { label: 'En revisión',          color: 'bg-amber-100  text-amber-700',   Icon: Clock          },
-  NOTIFICADO_PARA_CITA:   { label: 'Cita programada',      color: 'bg-green-100  text-green-700',   Icon: CheckCircle2   },
-  ATENDIDO:               { label: 'Atendido',          color: 'bg-blue-100   text-blue-700',    Icon: CheckCircle2   },
-  RECHAZADO:              { label: 'Rechazado',         color: 'bg-red-100    text-red-700',     Icon: XCircle        },
+  SIN_ATENDER:          { label: 'Pendiente revisión', color: 'bg-gray-100 text-gray-600',   Icon: Clock         },
+  EN_REVISION:          { label: 'En revisión',        color: 'bg-amber-100 text-amber-700', Icon: Clock         },
+  NOTIFICADO_PARA_CITA: { label: 'Cita agendada',      color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
+  ATENDIDO:             { label: 'Atendido',           color: 'bg-blue-100 text-blue-700',   Icon: CheckCircle2  },
+  RECHAZADO:            { label: 'Rechazado',          color: 'bg-red-100 text-red-700',     Icon: XCircle       },
 };
+
+const ROL_LABEL: Record<string, string> = {
+  DOCENTE:  'Docente',
+  DIRECTOR: 'Jefe de Plan',
+  SISTEMA:  'Sistema',
+};
+
+type ModalType = 'agendar' | 'rechazar' | 'atendido';
 
 function formatDate(iso?: string): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 
-const ROL_LABEL: Record<string, string> = {
-  DOCENTE:   'Docente',
-  DIRECTOR:  'Jefe de Plan',
-  SISTEMA:   'Sistema',
-};
-
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function VicerrectorPostuladosPage() {
-  const navigate = useNavigate();
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState('');
+  const [loading,       setLoading]       = useState(true);
+  const [error,         setError]         = useState('');
+  const [filtroEstado,  setFiltroEstado]  = useState('');
 
-  // Modal de acción
-  const [selected, setSelected] = useState<PostulacionBackend | null>(null);
-  const [modalType, setModalType] = useState<'aprobar' | 'rechazar' | null>(null);
-  const [observacion, setObservacion] = useState('');
+  // Modal
+  const [selected,      setSelected]      = useState<PostulacionBackend | null>(null);
+  const [modalType,     setModalType]     = useState<ModalType | null>(null);
+  const [observacion,   setObservacion]   = useState('');
+  const [obsError,      setObsError]      = useState('');
   const [actionLoading, setActionLoading] = useState(false);
-  const [actionError, setActionError] = useState('');
 
-  useEffect(() => {
-    loadPostulaciones();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => { loadPostulaciones(); }, []);
 
-  function loadPostulaciones() {
+  async function loadPostulaciones() {
     setLoading(true);
     setError('');
-    followupApiRaw()
-      .then((data) => setPostulaciones(data))
-      .catch(() => setError('No se pudieron cargar las postulaciones.'))
-      .finally(() => setLoading(false));
+    try {
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
+      setPostulaciones(r.data);
+    } catch {
+      setError('No se pudieron cargar las postulaciones. Verifica la conexión con el servidor.');
+    } finally {
+      setLoading(false);
+    }
   }
 
-  async function followupApiRaw(): Promise<PostulacionBackend[]> {
-    const { followupApi } = await import('../../../lib/axios');
-    const r = await followupApi.get<PostulacionBackend[]>('/postulaciones');
-    return r.data;
-  }
+  // Conteos para tarjetas de resumen
+  const pendientes   = postulaciones.filter((p) => p.estado === 'EN_REVISION').length;
+  const citaAgendada = postulaciones.filter((p) => p.estado === 'NOTIFICADO_PARA_CITA').length;
+  const atendidos    = postulaciones.filter((p) => p.estado === 'ATENDIDO').length;
 
   const lista = filtroEstado
     ? postulaciones.filter((p) => p.estado === filtroEstado)
     : postulaciones;
 
-  function openModal(p: PostulacionBackend, type: 'aprobar' | 'rechazar') {
+  function openModal(p: PostulacionBackend, type: ModalType) {
     setSelected(p);
     setModalType(type);
     setObservacion('');
-    setActionError('');
+    setObsError('');
   }
 
   function closeModal() {
     setSelected(null);
     setModalType(null);
     setObservacion('');
-    setActionError('');
+    setObsError('');
   }
 
   async function handleAction() {
     if (!selected || !modalType) return;
-    setActionLoading(true);
-    setActionError('');
 
-    const nuevoEstado = modalType === 'aprobar' ? 'NOTIFICADO_PARA_CITA' : 'RECHAZADO';
-    const result = await postulacionService.actualizarEstado(
-      selected.id,
-      nuevoEstado,
-      observacion.trim() || undefined,
-    );
-
-    if (result) {
-      setPostulaciones((prev) =>
-        prev.map((p) => (p.id === selected.id ? { ...p, estado: nuevoEstado, observacion } : p)),
-      );
-      closeModal();
-    } else {
-      setActionError('No se pudo actualizar el estado. Intenta de nuevo.');
+    // Validación: motivo obligatorio al rechazar
+    if (modalType === 'rechazar' && !observacion.trim()) {
+      setObsError('El motivo del rechazo es obligatorio.');
+      return;
     }
-    setActionLoading(false);
+
+    const estadoDestino: Record<ModalType, string> = {
+      agendar:  'NOTIFICADO_PARA_CITA',
+      rechazar: 'RECHAZADO',
+      atendido: 'ATENDIDO',
+    };
+
+    setActionLoading(true);
+    try {
+      const r = await followupApi.put<PostulacionBackend>(
+        API_ENDPOINTS.followup.postulacionEstado(selected.id),
+        { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
+      );
+      // Actualizar fila en tabla local con datos reales del backend
+      setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));
+
+      const mensajes: Record<ModalType, string> = {
+        agendar:  'Cita agendada. El estudiante y el jefe de plan han sido notificados.',
+        rechazar: 'Postulación rechazada.',
+        atendido: 'Postulación marcada como atendida.',
+      };
+      toast.success(mensajes[modalType]);
+      closeModal();
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(apiMsg ?? 'No se pudo actualizar el estado. Intenta de nuevo.');
+    } finally {
+      setActionLoading(false);
+    }
   }
+
+  // ── Render ────────────────────────────────────────────────────────────────
 
   return (
     <div className="space-y-6">
-      {/* Encabezado */}
-      <div>
-        <h1 className="font-bold text-3xl text-gray-800">Postulados</h1>
-        <p className="text-gray-500 mt-1">
-          Estudiantes postulados a seguimiento institucional
-        </p>
+
+      <RolePageHeader
+        title="Postulados"
+        subtitle="Estudiantes postulados a seguimiento institucional"
+        actions={
+          <button
+            type="button"
+            onClick={loadPostulaciones}
+            disabled={loading}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            Actualizar
+          </button>
+        }
+      />
+
+      {/* Tarjetas de resumen */}
+      <div className="grid grid-cols-3 gap-4">
+        <PostulacionesStatCard label="Pendientes de revisión" value={pendientes}   color="text-amber-600" bg="bg-amber-50"  border="border-amber-200" />
+        <PostulacionesStatCard label="Cita agendada"          value={citaAgendada} color="text-green-600" bg="bg-green-50"  border="border-green-200" />
+        <PostulacionesStatCard label="Atendidos"              value={atendidos}    color="text-blue-600"  bg="bg-blue-50"   border="border-blue-200"  />
       </div>
 
-      {/* Filtro de estado */}
+      {/* Filtros */}
       <div className="flex gap-2 flex-wrap">
-        {['', 'SIN_ATENDER', 'EN_REVISION', 'NOTIFICADO_PARA_CITA', 'ATENDIDO', 'RECHAZADO'].map(
-          (est) => (
-            <button
-              key={est}
-              onClick={() => setFiltroEstado(est)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                filtroEstado === est
-                  ? 'bg-red-600 text-white border-red-600'
-                  : 'bg-white text-gray-600 border-gray-200 hover:border-red-300'
-              }`}
-            >
-              {est === '' ? 'Todos' : (ESTADO_CFG[est]?.label ?? est)}
-            </button>
-          ),
-        )}
-        <button
-          onClick={loadPostulaciones}
-          className="ml-auto px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50"
-        >
-          Actualizar
-        </button>
+        {[
+          { key: '',                     label: 'Todos' },
+          { key: 'EN_REVISION',          label: 'Pendiente revisión' },
+          { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
+          { key: 'ATENDIDO',             label: 'Atendido' },
+          { key: 'RECHAZADO',            label: 'Rechazado' },
+        ].map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => setFiltroEstado(key)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+              filtroEstado === key
+                ? 'bg-red-600 text-white border-red-600'
+                : 'bg-white text-gray-600 border-gray-200 hover:border-red-300'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {/* Tabla */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+
         {loading && (
           <div className="flex justify-center py-16">
             <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
           </div>
         )}
 
-        {error && <p className="px-6 py-8 text-red-600 text-sm">{error}</p>}
+        {!loading && error && (
+          <div className="flex flex-col items-center gap-3 py-16 text-red-500">
+            <AlertCircle size={40} className="opacity-60" />
+            <p className="text-sm font-medium text-center px-8">{error}</p>
+            <button
+              onClick={loadPostulaciones}
+              className="mt-1 text-xs underline hover:text-red-700"
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
 
         {!loading && !error && lista.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-16 text-gray-400">
             <ClipboardList size={40} className="opacity-20" />
-            <p className="text-sm">No hay postulaciones{filtroEstado ? ' con este estado' : ''}.</p>
+            <p className="text-sm">
+              {filtroEstado
+                ? `No hay postulaciones con estado "${ESTADO_CFG[filtroEstado]?.label ?? filtroEstado}".`
+                : 'No hay postulaciones registradas.'}
+            </p>
           </div>
         )}
 
@@ -163,10 +213,10 @@ export default function VicerrectorPostuladosPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100">
+                <tr className="border-b border-gray-100 bg-gray-50/50">
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Motivo</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Postulador</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Remitente</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Fecha</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
                   <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
@@ -175,18 +225,17 @@ export default function VicerrectorPostuladosPage() {
               <tbody className="divide-y divide-gray-50">
                 {lista.map((p) => {
                   const cfg = ESTADO_CFG[p.estado] ?? ESTADO_CFG.SIN_ATENDER;
-                  const puedeActuar = p.estado === 'EN_REVISION';
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
                         <p className="font-semibold text-gray-800">{p.nombreEstudiante}</p>
                         <p className="text-xs text-gray-400">{p.codigoEstudiante} · {p.programa}</p>
                       </td>
-                      <td className="px-6 py-4">
-                        <p className="text-gray-700 text-xs max-w-[200px] line-clamp-2">{p.motivo}</p>
+                      <td className="px-6 py-4 max-w-[200px]">
+                        <p className="text-gray-700 text-xs line-clamp-2">{p.motivo}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-gray-700">{p.codigoRemitente}</p>
+                        <p className="text-gray-700 text-sm">{p.codigoRemitente}</p>
                         <p className="text-xs text-gray-400">{ROL_LABEL[p.rolRemitente] ?? p.rolRemitente}</p>
                       </td>
                       <td className="px-6 py-4 text-gray-500 text-xs whitespace-nowrap">
@@ -205,10 +254,11 @@ export default function VicerrectorPostuladosPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
-                          {puedeActuar && (
+                          {/* Acciones según estado */}
+                          {p.estado === 'EN_REVISION' && (
                             <>
                               <button
-                                onClick={() => openModal(p, 'aprobar')}
+                                onClick={() => openModal(p, 'agendar')}
                                 className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition-colors"
                               >
                                 <CalendarCheck size={13} />
@@ -223,13 +273,15 @@ export default function VicerrectorPostuladosPage() {
                               </button>
                             </>
                           )}
-                          <button
-                            onClick={() => navigate(`/dashboard`)}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                            title="Ver permanencia"
-                          >
-                            <ChevronRight size={16} />
-                          </button>
+                          {p.estado === 'NOTIFICADO_PARA_CITA' && (
+                            <button
+                              onClick={() => openModal(p, 'atendido')}
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
+                            >
+                              <CheckCircle2 size={13} />
+                              Marcar atendido
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -241,73 +293,89 @@ export default function VicerrectorPostuladosPage() {
         )}
       </div>
 
-      {/* Modal */}
+      {/* Modal de acción */}
       {selected && modalType && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
             <h3 className="font-bold text-lg text-gray-800">
-              {modalType === 'aprobar' ? 'Agendar cita de seguimiento' : 'Rechazar postulación'}
+              {modalType === 'agendar'  && 'Agendar cita de seguimiento'}
+              {modalType === 'rechazar' && 'Rechazar postulación'}
+              {modalType === 'atendido' && 'Confirmar atención'}
             </h3>
 
+            {/* Info del estudiante */}
             <div className="bg-gray-50 rounded-xl p-4 space-y-1">
               <p className="text-sm font-semibold text-gray-800">{selected.nombreEstudiante}</p>
               <p className="text-xs text-gray-500">{selected.codigoEstudiante} · {selected.programa}</p>
               <p className="text-xs text-gray-600 mt-2">{selected.motivo}</p>
             </div>
 
-            {modalType === 'aprobar' && (
+            {modalType === 'agendar' && (
               <div className="bg-green-50 rounded-xl p-3 border border-green-100">
-                <p className="text-xs text-green-700 font-medium">
-                  La postulación pasará a estado "Cita agendada". El estudiante, el jefe de plan
-                  y el profesional serán notificados.
-                </p>
-                <p className="text-xs text-green-600 mt-1 opacity-70">
-                  (Próximamente: selección de profesional, fecha, hora y lugar)
+                <p className="text-xs text-green-700">
+                  La postulación pasará a <strong>Cita agendada</strong>.
+                  El estudiante y el jefe de plan serán notificados.
                 </p>
               </div>
             )}
 
+            {modalType === 'atendido' && (
+              <div className="bg-blue-50 rounded-xl p-3 border border-blue-100">
+                <p className="text-xs text-blue-700">
+                  Confirma que la cita de seguimiento fue realizada.
+                  La postulación pasará a <strong>Atendido</strong>.
+                </p>
+              </div>
+            )}
+
+            {/* Observación */}
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">
-                {modalType === 'aprobar' ? 'Observación (opcional)' : 'Motivo del rechazo *'}
+                {modalType === 'rechazar' ? 'Motivo del rechazo *' : 'Observación (opcional)'}
               </label>
               <textarea
                 value={observacion}
-                onChange={(e) => setObservacion(e.target.value)}
+                onChange={(e) => { setObservacion(e.target.value); setObsError(''); }}
                 rows={3}
-                required={modalType === 'rechazar'}
                 placeholder={
-                  modalType === 'aprobar'
-                    ? 'Añade notas sobre la cita...'
-                    : 'Explica el motivo del rechazo...'
+                  modalType === 'rechazar'
+                    ? 'Explica el motivo del rechazo...'
+                    : 'Añade observaciones adicionales...'
                 }
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 resize-none"
+                className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 resize-none transition-colors ${
+                  obsError
+                    ? 'border-red-400 focus:ring-red-300'
+                    : 'border-gray-200 focus:ring-red-300'
+                }`}
               />
+              {obsError && <p className="text-xs text-red-600 mt-1">{obsError}</p>}
             </div>
 
-            {actionError && <p className="text-xs text-red-600">{actionError}</p>}
-
+            {/* Botones */}
             <div className="flex gap-2 justify-end pt-2">
               <button
                 onClick={closeModal}
-                className="px-4 py-2 rounded-xl text-sm border border-gray-200 text-gray-600 hover:bg-gray-50"
+                disabled={actionLoading}
+                className="px-4 py-2 rounded-xl text-sm border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={handleAction}
-                disabled={actionLoading || (modalType === 'rechazar' && !observacion.trim())}
-                className={`px-5 py-2 rounded-xl text-sm text-white font-semibold disabled:opacity-50 transition-colors ${
-                  modalType === 'aprobar'
-                    ? 'bg-green-600 hover:bg-green-700'
-                    : 'bg-red-600 hover:bg-red-700'
+                disabled={actionLoading}
+                className={`px-5 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-50 transition-colors ${
+                  modalType === 'rechazar'
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : modalType === 'atendido'
+                    ? 'bg-blue-600 hover:bg-blue-700'
+                    : 'bg-green-600 hover:bg-green-700'
                 }`}
               >
                 {actionLoading
-                  ? 'Procesando...'
-                  : modalType === 'aprobar'
-                  ? 'Confirmar cita'
-                  : 'Rechazar'}
+                  ? 'Guardando...'
+                  : modalType === 'agendar'  ? 'Agendar cita'
+                  : modalType === 'rechazar' ? 'Rechazar'
+                  : 'Confirmar atención'}
               </button>
             </div>
           </div>

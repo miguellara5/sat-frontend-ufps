@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   BarChart3, Users, AlertTriangle, RefreshCw,
   GraduationCap, ShieldAlert, CheckCircle2, Clock,
-  Stethoscope, BookOpen,
+  Stethoscope, BookOpen, Search,
 } from 'lucide-react';
 import { alertsApi } from '../../../lib/axios';
 import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
@@ -65,6 +65,7 @@ function VicerrectorDashboard() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [filtroNivel, setFiltroNivel] = useState<string>('');
+  const [busqueda, setBusqueda] = useState('');
   const PERIODO = '2026-I';
 
   const cargar = async () => {
@@ -107,12 +108,25 @@ function VicerrectorDashboard() {
     ROJO:     'bg-red-100 text-red-700',
   };
 
-  const filtrados = filtroNivel
-    ? estudiantes.filter((e) => {
-        if (filtroNivel === 'AC012') return e.esAc012;
-        return e.nivelRiesgo === filtroNivel;
-      })
-    : estudiantes;
+  const filtrados = (() => {
+    let lista = filtroNivel
+      ? estudiantes.filter((e) => {
+          if (filtroNivel === 'AC012') return e.esAc012;
+          return e.nivelRiesgo === filtroNivel;
+        })
+      : estudiantes;
+
+    if (busqueda.trim()) {
+      const q = busqueda.toLowerCase().trim();
+      lista = lista.filter(
+        (e) =>
+          `${e.nombre} ${e.apellido}`.toLowerCase().includes(q) ||
+          e.codigoEstudiante.toLowerCase().includes(q) ||
+          (e.nombrePrograma ?? e.programa ?? '').toLowerCase().includes(q),
+      );
+    }
+    return lista;
+  })();
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto">
@@ -188,17 +202,29 @@ function VicerrectorDashboard() {
       {/* Tabla de estudiantes */}
       {!loading && estudiantes.length > 0 && (
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3 flex-wrap">
-            <Users size={18} className="text-gray-500" />
-            <h2 className="font-bold text-gray-800">
-              Estudiantes
-              {filtroNivel && filtroNivel in NIVEL_CONFIG && (
-                <span className="ml-2 text-sm font-normal text-gray-500">
-                  — {NIVEL_CONFIG[filtroNivel as keyof typeof NIVEL_CONFIG].label}
-                </span>
-              )}
-            </h2>
-            <span className="text-xs text-gray-400 ml-0.5">({filtrados.length})</span>
+          <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <Users size={18} className="text-gray-500 shrink-0" />
+              <h2 className="font-bold text-gray-800 whitespace-nowrap">
+                Estudiantes
+                {filtroNivel && filtroNivel in NIVEL_CONFIG && (
+                  <span className="ml-2 text-sm font-normal text-gray-500">
+                    — {NIVEL_CONFIG[filtroNivel as keyof typeof NIVEL_CONFIG].label}
+                  </span>
+                )}
+              </h2>
+              <span className="text-xs text-gray-400 ml-0.5">({filtrados.length})</span>
+            </div>
+            <div className="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2 w-full sm:w-72 focus-within:border-gray-400 transition-colors ml-auto">
+              <Search size={15} className="text-gray-400 shrink-0" />
+              <input
+                type="text"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar por nombre o código…"
+                className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
+              />
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -221,20 +247,29 @@ function VicerrectorDashboard() {
                       {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '—'}
                     </td>
                     <td className="px-6 py-3.5">
-                      {e.esAc012 ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
-                          AC012
-                        </span>
-                      ) : (
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${
-                            e.nivelRiesgo === 'ROJO'     ? 'bg-red-500'    :
-                            e.nivelRiesgo === 'NARANJA'  ? 'bg-orange-400' :
-                            e.nivelRiesgo === 'AMARILLO' ? 'bg-yellow-400' : 'bg-green-500'
-                          }`} />
-                          {NIVEL_CONFIG[e.nivelRiesgo as keyof typeof NIVEL_CONFIG]?.label ?? e.nivelRiesgo}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {e.nivelRiesgo && e.nivelRiesgo !== 'VERDE' && (
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${
+                              e.nivelRiesgo === 'ROJO'     ? 'bg-red-500'    :
+                              e.nivelRiesgo === 'NARANJA'  ? 'bg-orange-400' :
+                              e.nivelRiesgo === 'AMARILLO' ? 'bg-yellow-400' : 'bg-green-500'
+                            }`} />
+                            {NIVEL_CONFIG[e.nivelRiesgo as keyof typeof NIVEL_CONFIG]?.label ?? e.nivelRiesgo}
+                          </span>
+                        )}
+                        {e.nivelRiesgo === 'VERDE' && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                            Sin riesgo
+                          </span>
+                        )}
+                        {e.esAc012 && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
+                            AC012
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
