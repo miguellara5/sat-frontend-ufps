@@ -4,6 +4,7 @@
  * Fallback al store local si la API no responde (offline / dev sin backend).
  */
 import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import type { Postulacion, EstadoPostulacion } from '../types';
 
 // ── Tipos del backend ────────────────────────────────────────────────────────
@@ -68,14 +69,14 @@ export interface CrearPostulacionPayload {
 export const postulacionService = {
   /** Crea una postulación en el backend. Lanza error si falla. */
   async crear(payload: CrearPostulacionPayload): Promise<PostulacionBackend> {
-    const r = await followupApi.post<PostulacionBackend>('/postulaciones', payload);
+    const r = await followupApi.post<PostulacionBackend>(API_ENDPOINTS.followup.postulaciones, payload);
     return r.data;
   },
 
   /** Lista postulaciones con filtros opcionales. Retorna [] si falla. */
   async listar(params?: { programa?: string; estado?: string }): Promise<Postulacion[]> {
     try {
-      const r = await followupApi.get<PostulacionBackend[]>('/postulaciones', { params });
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones, { params });
       return r.data.map(toPostulacion);
     } catch (err) {
       console.warn('postulacionService.listar: API no disponible', err);
@@ -86,7 +87,7 @@ export const postulacionService = {
   /** Postulaciones de un estudiante específico. Retorna [] si falla. */
   async porEstudiante(codigo: string): Promise<Postulacion[]> {
     try {
-      const r = await followupApi.get<PostulacionBackend[]>(`/postulaciones/estudiante/${codigo}`);
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulacionesEstudiante(codigo));
       return r.data.map(toPostulacion);
     } catch (err) {
       console.warn('postulacionService.porEstudiante: API no disponible', err);
@@ -104,7 +105,7 @@ export const postulacionService = {
     observacion?: string,
   ): Promise<PostulacionBackend | null> {
     try {
-      const r = await followupApi.put<PostulacionBackend>(`/postulaciones/${id}/estado`, {
+      const r = await followupApi.put<PostulacionBackend>(API_ENDPOINTS.followup.postulacionEstado(id), {
         estado,
         observacion: observacion ?? null,
       });

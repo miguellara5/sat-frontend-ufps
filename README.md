@@ -38,7 +38,7 @@ npm install -g pnpm
 # Instalar dependencias
 pnpm install
 
-# Desarrollo con hot reload (puerto 5173)
+# Desarrollo con hot reload (puerto 3000)
 pnpm dev
 
 # Build de producción
@@ -48,7 +48,7 @@ pnpm build
 pnpm preview
 ```
 
-La app corre en **http://localhost:5173** en modo desarrollo.
+La app corre en **http://localhost:3000** en modo desarrollo.
 
 > **Importante:** El frontend espera que el `gateway-service` esté corriendo en `http://localhost:8090`. Si el backend no está disponible, el sistema activa automáticamente el **modo mock** con datos de prueba.
 
@@ -177,7 +177,7 @@ Todas las peticiones van a través del `gateway-service` en `:8090`:
 El callback de Google OAuth está configurado en la ruta:
 
 ```
-http://localhost:5173/login/estudiante/google-callback
+http://localhost:3000/login/estudiante/google-callback
 ```
 
 Configurar esta URI en Google Cloud Console → APIs y Servicios → Credenciales → URI de redirección autorizadas.

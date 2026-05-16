@@ -4,6 +4,7 @@ import {
   Key, Trash2, ChevronDown, X, CheckCircle2,
 } from 'lucide-react';
 import { adminService, type AdminUser, type CrearUsuarioPayload } from '../services/adminService';
+import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -278,25 +279,21 @@ export default function UsuariosPage() {
         />
       )}
 
-      {/* Cabecera */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <Users size={24} className="text-red-600" />
-            Gestión de Usuarios
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Administra los usuarios del sistema SAT — {usuarios.length} registrados
-          </p>
-        </div>
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity"
-          style={{ backgroundColor: '#C0392B' }}>
-          <Plus size={16} />
-          Nuevo usuario
-        </button>
-      </div>
+      <RolePageHeader
+        title="Gestión de usuarios"
+        subtitle={`Administra los usuarios del sistema SAT — ${usuarios.length} registrados`}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity"
+            style={{ backgroundColor: '#C0392B' }}
+          >
+            <Plus size={16} />
+            Nuevo usuario
+          </button>
+        }
+      />
 
       {/* Filtros */}
       <div className="flex flex-wrap gap-3">

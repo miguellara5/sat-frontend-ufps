@@ -6,6 +6,7 @@ import { AccionesGestion } from '../../materias/components/AccionesGestion';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
 import type { NivelRiesgo } from '../../materias/types';
 import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
@@ -90,7 +91,7 @@ export const BitacoraPage = () => {
     if (!estudianteId) return;
     let cancelled = false;
     followupApi
-      .get<unknown[]>(`/binnacle/${estudianteId}`)
+      .get<unknown[]>(API_ENDPOINTS.followup.binnacleByStudent(estudianteId))
       .then((r) => { if (!cancelled) setEntries(r.data.map(normalizeEntry)); })
       .catch(() => { if (!cancelled) setEntries([]); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -116,7 +117,7 @@ export const BitacoraPage = () => {
     setSending(true);
     setSendError('');
     followupApi
-      .post<BinnacleEntry>('/binnacle', {
+      .post<BinnacleEntry>(API_ENDPOINTS.followup.binnacle, {
         student: estudianteId,
         text: texto.trim(),
         role: roleBackend,

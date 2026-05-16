@@ -29,6 +29,8 @@ const DashboardPage                         = lazy(() => import('../features/das
 const VicerrectorPostuladosPage             = lazy(() => import('../features/dashboard/pages/VicerrectorPostuladosPage'));
 const PsicologoCasosPage                    = lazy(() => import('../features/dashboard/pages/PsicologoCasosPage'));
 const PsicologoBitacoraPage                 = lazy(() => import('../features/dashboard/pages/PsicologoBitacoraPage'));
+const MedicoCasosPage                       = lazy(() => import('../features/medico/pages/MedicoCasosPage'));
+const MedicoBitacoraPage                    = lazy(() => import('../features/medico/pages/MedicoBitacoraPage'));
 const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
 const UsuariosPage                          = lazy(() => import('../features/admin/pages/UsuariosPage'));
 
@@ -117,6 +119,12 @@ export const AppRoutes = () => (
             <Route element={<RoleRoute roles={['PSICOLOGO']} />}>
               <Route path="psicologo/casos" element={<PsicologoCasosPage />} />
               <Route path="psicologo/bitacora/:codigoEstudiante" element={<PsicologoBitacoraPage />} />
+            </Route>
+
+            {/* ── MEDICO (exclusivo) ──────────────────────────────────── */}
+            <Route element={<RoleRoute roles={['MEDICO']} />}>
+              <Route path="medico/casos" element={<MedicoCasosPage />} />
+              <Route path="medico/bitacora/:codigoEstudiante" element={<MedicoBitacoraPage />} />
             </Route>
 
             {/* ── VICERRECTOR: gestión de usuarios ─────────────────────────── */}

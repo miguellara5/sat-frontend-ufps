@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
 
 // ── Config estados ────────────────────────────────────────────────────────────
@@ -63,7 +64,7 @@ export const PostulacionesListPage = () => {
     setLoading(true);
     setError('');
     try {
-      const r = await followupApi.get<PostulacionBackend[]>('/postulaciones');
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
       setPostulaciones(r.data);
     } catch {
       setError('No se pudieron cargar las postulaciones. Verifica la conexión con el servidor.');
@@ -111,7 +112,7 @@ export const PostulacionesListPage = () => {
     setActionLoading(true);
     try {
       const r = await followupApi.put<PostulacionBackend>(
-        `/postulaciones/${selected.id}/estado`,
+        API_ENDPOINTS.followup.postulacionEstado(selected.id),
         { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
       setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));

@@ -4,6 +4,7 @@
  * Todos los métodos tienen fallback silencioso para no romper la UI.
  */
 import { alertsApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -55,7 +56,7 @@ export const riesgoService = {
    */
   async sync(programa: string, periodo: string = PERIODO_ACTUAL): Promise<SyncResult | null> {
     try {
-      const r = await alertsApi.post<SyncResult>('/alertas/riesgo/sync', null, {
+      const r = await alertsApi.post<SyncResult>(API_ENDPOINTS.alerts.sync, null, {
         params: { programa, periodo },
       });
       return r.data;
@@ -68,7 +69,7 @@ export const riesgoService = {
   /** Jefe de plan: riesgo del programa completo. */
   async porPrograma(programa: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
     try {
-      const r = await alertsApi.get<RiesgoListResponse>(`/alertas/riesgo/programa/${programa}`, {
+      const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.porPrograma(programa), {
         params: { periodo },
       });
       return r.data;
@@ -81,7 +82,7 @@ export const riesgoService = {
   /** Docente: riesgo de sus estudiantes. */
   async porDocente(codigoDocente: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
     try {
-      const r = await alertsApi.get<RiesgoListResponse>(`/alertas/riesgo/docente/${codigoDocente}`, {
+      const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.porDocente(codigoDocente), {
         params: { periodo },
       });
       return r.data;
@@ -94,7 +95,7 @@ export const riesgoService = {
   /** Vicerrector/admin: todos los estudiantes. */
   async todos(periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
     try {
-      const r = await alertsApi.get<RiesgoListResponse>('/alertas/riesgo/todos', {
+      const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.todos, {
         params: { periodo },
       });
       return r.data;

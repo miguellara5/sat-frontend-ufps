@@ -5,6 +5,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
+import { RolePageHeader } from '../../../components/layout/RolePageHeader';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { PostulacionesStatCard } from '../../postulaciones/components/PostulacionesStatCard';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
 
 // ── Config estados ────────────────────────────────────────────────────────────
@@ -30,19 +33,6 @@ function formatDate(iso?: string): string {
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 
-// ── StatCard ──────────────────────────────────────────────────────────────────
-
-function StatCard({ label, value, color, bg, border }: {
-  label: string; value: number; color: string; bg: string; border: string;
-}) {
-  return (
-    <div className={`${bg} border ${border} rounded-2xl p-5`}>
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide leading-tight">{label}</p>
-      <p className={`text-3xl font-extrabold mt-1 ${color}`}>{value}</p>
-    </div>
-  );
-}
-
 // ── Componente ────────────────────────────────────────────────────────────────
 
 export default function VicerrectorPostuladosPage() {
@@ -64,7 +54,7 @@ export default function VicerrectorPostuladosPage() {
     setLoading(true);
     setError('');
     try {
-      const r = await followupApi.get<PostulacionBackend[]>('/postulaciones');
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
       setPostulaciones(r.data);
     } catch {
       setError('No se pudieron cargar las postulaciones. Verifica la conexión con el servidor.');
@@ -114,7 +104,7 @@ export default function VicerrectorPostuladosPage() {
     setActionLoading(true);
     try {
       const r = await followupApi.put<PostulacionBackend>(
-        `/postulaciones/${selected.id}/estado`,
+        API_ENDPOINTS.followup.postulacionEstado(selected.id),
         { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
       // Actualizar fila en tabla local con datos reales del backend
@@ -140,27 +130,27 @@ export default function VicerrectorPostuladosPage() {
   return (
     <div className="space-y-6">
 
-      {/* Encabezado */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-bold text-3xl text-gray-800">Postulados</h1>
-          <p className="text-gray-500 mt-1">Estudiantes postulados a seguimiento institucional</p>
-        </div>
-        <button
-          onClick={loadPostulaciones}
-          disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 transition-colors"
-        >
-          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-          Actualizar
-        </button>
-      </div>
+      <RolePageHeader
+        title="Postulados"
+        subtitle="Estudiantes postulados a seguimiento institucional"
+        actions={
+          <button
+            type="button"
+            onClick={loadPostulaciones}
+            disabled={loading}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            Actualizar
+          </button>
+        }
+      />
 
       {/* Tarjetas de resumen */}
       <div className="grid grid-cols-3 gap-4">
-        <StatCard label="Pendientes de revisión" value={pendientes}   color="text-amber-600" bg="bg-amber-50"  border="border-amber-200" />
-        <StatCard label="Cita agendada"          value={citaAgendada} color="text-green-600" bg="bg-green-50"  border="border-green-200" />
-        <StatCard label="Atendidos"              value={atendidos}    color="text-blue-600"  bg="bg-blue-50"   border="border-blue-200"  />
+        <PostulacionesStatCard label="Pendientes de revisión" value={pendientes}   color="text-amber-600" bg="bg-amber-50"  border="border-amber-200" />
+        <PostulacionesStatCard label="Cita agendada"          value={citaAgendada} color="text-green-600" bg="bg-green-50"  border="border-green-200" />
+        <PostulacionesStatCard label="Atendidos"              value={atendidos}    color="text-blue-600"  bg="bg-blue-50"   border="border-blue-200"  />
       </div>
 
       {/* Filtros */}
