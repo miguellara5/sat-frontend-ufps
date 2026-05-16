@@ -59,9 +59,6 @@ function SemaforoCard({ label, value, color, bgColor, borderColor, dot, active, 
 
 // ── Vista Vicerrector / Admin ─────────────────────────────────────────────────
 
-/** Programas de la UFPS registrados en el SIA mock. */
-const PROGRAMAS_UFPS = ['2116', '2117', '2118', '2119', '2120', '2121'];
-
 function VicerrectorDashboard() {
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
   const [ac012, setAc012] = useState<EstudianteAC012[]>([]);
@@ -91,22 +88,25 @@ function VicerrectorDashboard() {
 
   const sincronizar = async () => {
     setSyncing(true);
-    // Sincroniza todos los programas de la UFPS en paralelo
+    // Obtiene los programas dinámicamente desde el SIA y sincroniza todos en paralelo
+    const programas = await riesgoService.getProgramas();
     await Promise.allSettled(
-      PROGRAMAS_UFPS.map((prog) => riesgoService.sync(prog, PERIODO)),
+      programas.map((prog) => riesgoService.sync(prog, PERIODO)),
     );
     await cargarDatos();
     setSyncing(false);
   };
 
-  // Al montar: sincroniza todos los programas y luego carga
+  // Al montar: obtiene programas del SIA, sincroniza todos y carga datos
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    Promise.allSettled(
-      PROGRAMAS_UFPS.map((prog) => riesgoService.sync(prog, PERIODO)),
-    )
-      .then(() => cargarDatos())
+    riesgoService
+      .getProgramas()
+      .then((programas) =>
+        Promise.allSettled(programas.map((prog) => riesgoService.sync(prog, PERIODO))),
+      )
+      .then(() => { if (!cancelled) return cargarDatos(); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps

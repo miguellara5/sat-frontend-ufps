@@ -29,6 +29,7 @@ export const API_ENDPOINTS = {
     binnacleByStudent: (codigo: string) => `/v1/binnacle/${codigo}`,
   },
   sia: {
+    programas: '/sia/programas',
     docenteByEmail: (email: string) => `/sia/docentes/email/${encodeURIComponent(email)}`,
     docenteCursos: (codigo: string) => `/sia/docentes/${codigo}/cursos`,
     estudiantesGrupo: (codCar: string, codMat: string, grupo: string) =>
