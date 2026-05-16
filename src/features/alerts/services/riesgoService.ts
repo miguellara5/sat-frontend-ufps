@@ -4,6 +4,7 @@
  * Todos los métodos tienen fallback silencioso para no romper la UI.
  */
 import { alertsApi } from '../../../lib/axios';
+import { siaApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
@@ -50,6 +51,20 @@ const PERIODO_ACTUAL = '2026-I';
 // ── Servicio ─────────────────────────────────────────────────────────────────
 
 export const riesgoService = {
+  /**
+   * Retorna los códigos de todos los programas académicos registrados en el SIA.
+   * Falla silenciosamente devolviendo lista vacía.
+   */
+  async getProgramas(): Promise<string[]> {
+    try {
+      const r = await siaApi.get<{ codigo: string; nombre: string }[]>(API_ENDPOINTS.sia.programas);
+      return r.data.map((p) => p.codigo);
+    } catch (err) {
+      console.warn('riesgoService.getProgramas: no disponible', err);
+      return [];
+    }
+  },
+
   /**
    * Sincroniza snapshots desde el SIA para un programa y periodo.
    * Lo llama el director o docente al entrar. Falla silenciosamente.

@@ -68,15 +68,19 @@ function VicerrectorDashboard() {
   const [busqueda, setBusqueda] = useState('');
   const PERIODO = '2026-I';
 
+  const cargarDatos = async () => {
+    const [riesgo, ac] = await Promise.allSettled([
+      riesgoService.todos(PERIODO),
+      alertsApi.get<EstudianteAC012[]>('/alertas/riesgo/estudiantes/ac012'),
+    ]);
+    if (riesgo.status === 'fulfilled') setRiesgoData(riesgo.value);
+    if (ac.status === 'fulfilled') setAc012(ac.value.data);
+  };
+
   const cargar = async () => {
     setLoading(true);
     try {
-      const [riesgo, ac] = await Promise.allSettled([
-        riesgoService.todos(PERIODO),
-        alertsApi.get<EstudianteAC012[]>('/alertas/riesgo/estudiantes/ac012'),
-      ]);
-      if (riesgo.status === 'fulfilled') setRiesgoData(riesgo.value);
-      if (ac.status === 'fulfilled') setAc012(ac.value.data);
+      await cargarDatos();
     } finally {
       setLoading(false);
     }
@@ -84,12 +88,29 @@ function VicerrectorDashboard() {
 
   const sincronizar = async () => {
     setSyncing(true);
-    await riesgoService.sync('2118', PERIODO).catch(() => {});
-    await cargar();
+    // Obtiene los programas dinámicamente desde el SIA y sincroniza todos en paralelo
+    const programas = await riesgoService.getProgramas();
+    await Promise.allSettled(
+      programas.map((prog) => riesgoService.sync(prog, PERIODO)),
+    );
+    await cargarDatos();
     setSyncing(false);
   };
 
-  useEffect(() => { void cargar(); }, []);
+  // Al montar: obtiene programas del SIA, sincroniza todos y carga datos
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    riesgoService
+      .getProgramas()
+      .then((programas) =>
+        Promise.allSettled(programas.map((prog) => riesgoService.sync(prog, PERIODO))),
+      )
+      .then(() => { if (!cancelled) return cargarDatos(); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const semaforo = riesgoData?.semaforo;
   const estudiantes = riesgoData?.estudiantes ?? [];
@@ -284,8 +305,8 @@ function VicerrectorDashboard() {
         </section>
       )}
 
-      {/* AC012 (sección separada cuando no hay filtro) */}
-      {!loading && !filtroNivel && ac012.length > 0 && estudiantes.length === 0 && (
+      {/* AC012 — siempre visible cuando hay datos */}
+      {!loading && ac012.length > 0 && (
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
             <ShieldAlert size={18} className="text-gray-700" />
