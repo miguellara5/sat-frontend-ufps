@@ -3,69 +3,67 @@ import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
-export type TipoActividad = 'REUNION' | 'EVENTO' | 'CAPACITACION' | 'OTRO';
+export type TipoActividad = 'MEETING' | 'EVENT' | 'TRAINING' | 'OTHER';
 
 export interface Actividad {
   id: string;
-  titulo: string;
-  descripcion?: string;
-  fecha: string;           // yyyy-MM-dd
-  hora?: string;           // HH:mm
-  lugar?: string;
-  tipo: TipoActividad;
-  creadoPorCodigo: string;
-  creadoPorNombre: string;
-  creadoPorRol: string;
-  fechaCreacion: string;
-  fechaActualizacion: string;
+  title: string;
+  description?: string;
+  date: string;            // yyyy-MM-dd
+  time?: string;           // HH:mm
+  location?: string;
+  type: TipoActividad;
+  creatorCode: string;
+  creatorName: string;
+  creatorRole: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CrearActividadPayload {
-  titulo: string;
-  descripcion?: string;
-  fecha: string;
-  hora?: string;
-  lugar?: string;
-  tipo: TipoActividad;
-  creadoPorCodigo: string;
-  creadoPorNombre: string;
-  creadoPorRol: string;
+  title: string;
+  description?: string;
+  date: string;
+  time?: string;
+  location?: string;
+  type: TipoActividad;
+  creatorCode: string;
+  creatorName: string;
+  creatorRole: string;
 }
 
 export interface ActualizarActividadPayload {
-  titulo?: string;
-  descripcion?: string;
-  fecha?: string;
-  hora?: string;
-  lugar?: string;
-  tipo?: TipoActividad;
+  title?: string;
+  description?: string;
+  date?: string;
+  time?: string;
+  location?: string;
+  type?: TipoActividad;
 }
 
 // ── API calls ────────────────────────────────────────────────────────────────
 
 export const actividadService = {
-  crear: async (payload: CrearActividadPayload): Promise<Actividad> => {
-    const { data } = await followupApi.post<Actividad>(
+  crear: async (payload: CrearActividadPayload): Promise<void> => {
+    await followupApi.post(
       API_ENDPOINTS.followup.actividades,
       payload
     );
-    return data;
   },
 
-  listar: async (tipo?: TipoActividad): Promise<Actividad[]> => {
+  listar: async (type?: TipoActividad): Promise<Actividad[]> => {
     const { data } = await followupApi.get<Actividad[]>(
       API_ENDPOINTS.followup.actividades,
-      tipo ? { params: { tipo } } : undefined
+      type ? { params: { type } } : undefined
     );
     return data;
   },
 
-  actualizar: async (id: string, payload: ActualizarActividadPayload): Promise<Actividad> => {
-    const { data } = await followupApi.put<Actividad>(
+  actualizar: async (id: string, payload: ActualizarActividadPayload): Promise<void> => {
+    await followupApi.put(
       API_ENDPOINTS.followup.actividadById(id),
       payload
     );
-    return data;
   },
 
   eliminar: async (id: string): Promise<void> => {

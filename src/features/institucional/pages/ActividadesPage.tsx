@@ -8,37 +8,37 @@ import {
 } from '../services/actividadService';
 import { useAuthStore } from '../../../store/authStore';
 
-const TIPOS: TipoActividad[] = ['REUNION', 'EVENTO', 'CAPACITACION', 'OTRO'];
+const TIPOS: TipoActividad[] = ['MEETING', 'EVENT', 'TRAINING', 'OTHER'];
 const TIPO_LABELS: Record<TipoActividad, string> = {
-  REUNION: 'Reunión',
-  EVENTO: 'Evento',
-  CAPACITACION: 'Capacitación',
-  OTRO: 'Otro',
+  MEETING: 'Reunión',
+  EVENT: 'Evento',
+  TRAINING: 'Capacitación',
+  OTHER: 'Otro',
 };
 
 const TIPO_COLORS: Record<TipoActividad, string> = {
-  REUNION: 'bg-blue-100 text-blue-700',
-  EVENTO: 'bg-purple-100 text-purple-700',
-  CAPACITACION: 'bg-green-100 text-green-700',
-  OTRO: 'bg-gray-100 text-gray-600',
+  MEETING: 'bg-blue-100 text-blue-700',
+  EVENT: 'bg-purple-100 text-purple-700',
+  TRAINING: 'bg-green-100 text-green-700',
+  OTHER: 'bg-gray-100 text-gray-600',
 };
 
 interface FormState {
-  titulo: string;
-  descripcion: string;
-  fecha: string;
-  hora: string;
-  lugar: string;
-  tipo: TipoActividad;
+  title: string;
+  description: string;
+  date: string;
+  time: string;
+  location: string;
+  type: TipoActividad;
 }
 
 const FORM_EMPTY: FormState = {
-  titulo: '',
-  descripcion: '',
-  fecha: '',
-  hora: '',
-  lugar: '',
-  tipo: 'REUNION',
+  title: '',
+  description: '',
+  date: '',
+  time: '',
+  location: '',
+  type: 'MEETING',
 };
 
 export default function ActividadesPage() {
@@ -66,7 +66,7 @@ export default function ActividadesPage() {
         filtroTipo ? (filtroTipo as TipoActividad) : undefined
       );
       // Ordenar por fecha descendente
-      data.sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+      data.sort((a, b) => (a.date < b.date ? 1 : -1));
       setActividades(data);
     } catch {
       setError('No se pudieron cargar las actividades.');
@@ -85,12 +85,12 @@ export default function ActividadesPage() {
 
   const abrirEditar = (a: Actividad) => {
     setForm({
-      titulo:      a.titulo ?? '',
-      descripcion: a.descripcion ?? '',
-      fecha:       a.fecha ?? '',
-      hora:        a.hora ?? '',
-      lugar:       a.lugar ?? '',
-      tipo:        a.tipo,
+      title:       a.title ?? '',
+      description: a.description ?? '',
+      date:        a.date ?? '',
+      time:        a.time ?? '',
+      location:    a.location ?? '',
+      type:        a.type,
     });
     setEditandoId(a.id);
     setModoFormulario('editar');
@@ -110,9 +110,9 @@ export default function ActividadesPage() {
       if (modoFormulario === 'crear') {
         const payload: CrearActividadPayload = {
           ...form,
-          creadoPorCodigo: user?.username ?? '',
-          creadoPorNombre: user?.nombre ?? user?.username ?? '',
-          creadoPorRol:    user?.rol ?? '',
+          creatorCode: user?.username ?? '',
+          creatorName: user?.nombre ?? user?.username ?? '',
+          creatorRole: user?.rol ?? '',
         };
         await actividadService.crear(payload);
       } else if (modoFormulario === 'editar' && editandoId) {
@@ -200,8 +200,8 @@ export default function ActividadesPage() {
               <label className="block text-xs font-medium text-gray-600 mb-1">Título *</label>
               <input
                 required
-                value={form.titulo}
-                onChange={(e) => setForm({ ...form, titulo: e.target.value })}
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
                 className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="Nombre de la actividad"
               />
@@ -211,8 +211,8 @@ export default function ActividadesPage() {
               <label className="block text-xs font-medium text-gray-600 mb-1">Descripción</label>
               <textarea
                 rows={3}
-                value={form.descripcion}
-                onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
                 className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="Detalles de la actividad"
               />
@@ -223,8 +223,8 @@ export default function ActividadesPage() {
               <input
                 type="date"
                 required
-                value={form.fecha}
-                onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
                 className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
@@ -233,8 +233,8 @@ export default function ActividadesPage() {
               <label className="block text-xs font-medium text-gray-600 mb-1">Hora</label>
               <input
                 type="time"
-                value={form.hora}
-                onChange={(e) => setForm({ ...form, hora: e.target.value })}
+                value={form.time}
+                onChange={(e) => setForm({ ...form, time: e.target.value })}
                 className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
@@ -242,8 +242,8 @@ export default function ActividadesPage() {
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Lugar</label>
               <input
-                value={form.lugar}
-                onChange={(e) => setForm({ ...form, lugar: e.target.value })}
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
                 className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 placeholder="Sala, campus, virtual…"
               />
@@ -252,8 +252,8 @@ export default function ActividadesPage() {
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Tipo</label>
               <select
-                value={form.tipo}
-                onChange={(e) => setForm({ ...form, tipo: e.target.value as TipoActividad })}
+                value={form.type}
+                onChange={(e) => setForm({ ...form, type: e.target.value as TipoActividad })}
                 className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
               >
                 {TIPOS.map((t) => (
@@ -298,19 +298,19 @@ export default function ActividadesPage() {
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${TIPO_COLORS[a.tipo]}`}>
-                      {TIPO_LABELS[a.tipo]}
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${TIPO_COLORS[a.type]}`}>
+                      {TIPO_LABELS[a.type]}
                     </span>
-                    <h3 className="text-sm font-semibold text-gray-800 truncate">{a.titulo}</h3>
+                    <h3 className="text-sm font-semibold text-gray-800 truncate">{a.title}</h3>
                   </div>
-                  {a.descripcion && (
-                    <p className="text-xs text-gray-500 mb-1">{a.descripcion}</p>
+                  {a.description && (
+                    <p className="text-xs text-gray-500 mb-1">{a.description}</p>
                   )}
                   <p className="text-xs text-gray-400">
-                    📅 {a.fecha}{a.hora ? ` · 🕐 ${a.hora}` : ''}{a.lugar ? ` · 📍 ${a.lugar}` : ''}
+                    📅 {a.date}{a.time ? ` · 🕐 ${a.time}` : ''}{a.location ? ` · 📍 ${a.location}` : ''}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    Creado por {a.creadoPorNombre} ({a.creadoPorRol})
+                    Creado por {a.creatorName} ({a.creatorRole})
                   </p>
                 </div>
                 {/* Acciones */}

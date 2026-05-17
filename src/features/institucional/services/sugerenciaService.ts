@@ -3,41 +3,39 @@ import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
-export type EstadoSugerencia = 'PENDIENTE' | 'REVISADA';
+export type EstadoSugerencia = 'PENDING' | 'REVIEWED';
 
 export interface Sugerencia {
   id: string;
-  texto: string;
-  autorCodigo: string;
-  autorNombre: string;
-  autorRol: string;
-  estado: EstadoSugerencia;
-  fechaCreacion: string;
-  fechaActualizacion: string;
+  text: string;
+  authorCode: string;
+  authorName: string;
+  authorRole: string;
+  status: EstadoSugerencia;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CrearSugerenciaPayload {
-  texto: string;
-  autorCodigo: string;
-  autorNombre: string;
-  autorRol: string;
+  text: string;
+  authorCode: string;
+  authorName: string;
+  authorRole: string;
 }
 
 // ── API calls ────────────────────────────────────────────────────────────────
 
 export const sugerenciaService = {
-  crear: async (payload: CrearSugerenciaPayload): Promise<Sugerencia> => {
-    const { data } = await followupApi.post<Sugerencia>(
+  crear: async (payload: CrearSugerenciaPayload): Promise<void> => {
+    await followupApi.post(
       API_ENDPOINTS.followup.sugerencias,
       payload
     );
-    return data;
   },
 
   listar: async (params?: {
-    autorCodigo?: string;
-    rol?: string;
-    estado?: string;
+    authorCode?: string;
+    status?: string;
   }): Promise<Sugerencia[]> => {
     const { data } = await followupApi.get<Sugerencia[]>(
       API_ENDPOINTS.followup.sugerencias,
@@ -46,10 +44,14 @@ export const sugerenciaService = {
     return data;
   },
 
-  marcarRevisada: async (id: string): Promise<Sugerencia> => {
-    const { data } = await followupApi.put<Sugerencia>(
-      API_ENDPOINTS.followup.sugerenciaEstado(id)
+  listarPorAutor: async (authorCode: string): Promise<Sugerencia[]> => {
+    const { data } = await followupApi.get<Sugerencia[]>(
+      `${API_ENDPOINTS.followup.sugerencias}/author/${authorCode}`
     );
     return data;
+  },
+
+  marcarRevisada: async (id: string): Promise<void> => {
+    await followupApi.put(API_ENDPOINTS.followup.sugerenciaEstado(id));
   },
 };
