@@ -38,6 +38,15 @@ export const API_ENDPOINTS = {
     applications: '/applications',
     applicationStatus: (id: string) => `/applications/${id}/status`,
     applicationsByStudent: (code: string) => `/applications/student/${code}`,
+    // Historia psicológica
+    psicologoHistoriaPsicologica:              '/psychological-history',
+    psicologoHistoriaPsicologicaByStudent:     (code: string) => `/psychological-history/student/${code}`,
+    psicologoHistoriaPsicologicaById:          (id: string)   => `/psychological-history/${id}`,
+    psicologoHistoriaPsicologicaObservaciones: (id: string)   => `/psychological-history/${id}/observations`,
+    // Historia familiar
+    psicologoHistoriaFamiliar:                 '/family-history',
+    psicologoHistoriaFamiliarByStudent:        (code: string) => `/family-history/student/${code}`,
+    psicologoHistoriaFamiliarById:             (id: string)   => `/family-history/${id}`,
   },
   sia: {
     programas: '/sia/programas',

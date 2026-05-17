@@ -29,6 +29,9 @@ const DashboardPage                         = lazy(() => import('../features/das
 const VicerrectorPostuladosPage             = lazy(() => import('../features/dashboard/pages/VicerrectorPostuladosPage'));
 const PsicologoCasosPage                    = lazy(() => import('../features/dashboard/pages/PsicologoCasosPage'));
 const PsicologoBitacoraPage                 = lazy(() => import('../features/dashboard/pages/PsicologoBitacoraPage'));
+const PsicologoCitasPage                    = lazy(() => import('../features/psicologo/pages/PsicologoCitasPage'));
+const PsicologoHistoriaPsicologicaPage      = lazy(() => import('../features/psicologo/pages/PsicologoHistoriaPsicologicaPage'));
+const PsicologoHistoriaFamiliarPage         = lazy(() => import('../features/psicologo/pages/PsicologoHistoriaFamiliarPage'));
 const MedicoCasosPage                       = lazy(() => import('../features/medico/pages/MedicoCasosPage'));
 const MedicoBitacoraPage                    = lazy(() => import('../features/medico/pages/MedicoBitacoraPage'));
 const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
@@ -132,8 +135,13 @@ export const AppRoutes = () => (
 
             {/* ── PSICOLOGO (exclusivo) ───────────────────────────────── */}
             <Route element={<RoleRoute roles={['PSICOLOGO']} />}>
-              <Route path="psicologo/casos" element={<PsicologoCasosPage />} />
-              <Route path="psicologo/bitacora/:codigoEstudiante" element={<PsicologoBitacoraPage />} />
+              <Route path="psicologo/citas"                                     element={<PsicologoCitasPage />} />
+              <Route path="psicologo/casos"                                     element={<PsicologoCasosPage />} />
+              <Route path="psicologo/bitacora/:codigoEstudiante"                element={<PsicologoBitacoraPage />} />
+              <Route path="psicologo/historia-psicologica"                      element={<PsicologoHistoriaPsicologicaPage />} />
+              <Route path="psicologo/historia-psicologica/:codigoEstudiante"    element={<PsicologoHistoriaPsicologicaPage />} />
+              <Route path="psicologo/historia-familiar"                         element={<PsicologoHistoriaFamiliarPage />} />
+              <Route path="psicologo/historia-familiar/:codigoEstudiante"       element={<PsicologoHistoriaFamiliarPage />} />
             </Route>
 
             {/* ── MEDICO (exclusivo) ──────────────────────────────────── */}
