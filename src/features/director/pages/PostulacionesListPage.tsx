@@ -235,7 +235,7 @@ export const PostulacionesListPage = () => {
                         <p className="text-xs text-gray-400">{p.studentCode} · {p.programCode}</p>
                       </td>
                       <td className="px-6 py-4 max-w-[200px]">
-                        <p className="text-gray-700 text-xs line-clamp-2">{p.motivo}</p>
+                        <p className="text-gray-700 text-xs line-clamp-2">{p.reason}</p>
                       </td>
                       <td className="px-6 py-4">
                         <p className="text-gray-700 text-sm">{p.applicantCode}</p>
@@ -249,9 +249,9 @@ export const PostulacionesListPage = () => {
                           <cfg.Icon size={11} />
                           {cfg.label}
                         </span>
-                        {p.observacion && (
+                        {p.notes && (
                           <p className="text-xs text-gray-400 mt-1 italic max-w-[160px] truncate">
-                            "{p.observacion}"
+                            "{p.notes}"
                           </p>
                         )}
                       </td>
@@ -298,7 +298,7 @@ export const PostulacionesListPage = () => {
             <div className="bg-gray-50 rounded-xl p-4 space-y-1">
               <p className="text-sm font-semibold text-gray-800">{selected.studentName}</p>
               <p className="text-xs text-gray-500">{selected.studentCode} · {selected.programCode}</p>
-              <p className="text-xs text-gray-600 mt-2">{selected.motivo}</p>
+              <p className="text-xs text-gray-600 mt-2">{selected.reason}</p>
             </div>
 
             {modalType === 'aprobar' && (

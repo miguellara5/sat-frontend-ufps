@@ -13,11 +13,11 @@ import type { PostulacionBackend } from '../../materias/services/postulacionServ
 // ── Config estados ────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  SIN_ATENDER:          { label: 'Pendiente revisión', color: 'bg-gray-100 text-gray-600',   Icon: Clock         },
-  EN_REVISION:          { label: 'En revisión',        color: 'bg-amber-100 text-amber-700', Icon: Clock         },
-  NOTIFICADO_PARA_CITA: { label: 'Cita agendada',      color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
-  ATENDIDO:             { label: 'Atendido',           color: 'bg-blue-100 text-blue-700',   Icon: CheckCircle2  },
-  RECHAZADO:            { label: 'Rechazado',          color: 'bg-red-100 text-red-700',     Icon: XCircle       },
+  PENDING:                { label: 'Pendiente revisión', color: 'bg-gray-100 text-gray-600',   Icon: Clock         },
+  IN_REVIEW:              { label: 'En revisión',        color: 'bg-amber-100 text-amber-700', Icon: Clock         },
+  APPOINTMENT_SCHEDULED:  { label: 'Cita agendada',      color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
+  ATTENDED:               { label: 'Atendido',           color: 'bg-blue-100 text-blue-700',   Icon: CheckCircle2  },
+  REJECTED:               { label: 'Rechazado',          color: 'bg-red-100 text-red-700',     Icon: XCircle       },
 };
 
 const ROL_LABEL: Record<string, string> = {
@@ -64,12 +64,12 @@ export default function VicerrectorPostuladosPage() {
   }
 
   // Conteos para tarjetas de resumen
-  const pendientes   = postulaciones.filter((p) => p.estado === 'EN_REVISION').length;
-  const citaAgendada = postulaciones.filter((p) => p.estado === 'NOTIFICADO_PARA_CITA').length;
-  const atendidos    = postulaciones.filter((p) => p.estado === 'ATENDIDO').length;
+  const pendientes   = postulaciones.filter((p) => p.status === 'IN_REVIEW').length;
+  const citaAgendada = postulaciones.filter((p) => p.status === 'APPOINTMENT_SCHEDULED').length;
+  const atendidos    = postulaciones.filter((p) => p.status === 'ATTENDED').length;
 
   const lista = filtroEstado
-    ? postulaciones.filter((p) => p.estado === filtroEstado)
+    ? postulaciones.filter((p) => p.status === filtroEstado)
     : postulaciones;
 
   function openModal(p: PostulacionBackend, type: ModalType) {
@@ -224,38 +224,38 @@ export default function VicerrectorPostuladosPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {lista.map((p) => {
-                  const cfg = ESTADO_CFG[p.estado] ?? ESTADO_CFG.SIN_ATENDER;
+                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.PENDING;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
-                        <p className="font-semibold text-gray-800">{p.nombreEstudiante}</p>
-                        <p className="text-xs text-gray-400">{p.codigoEstudiante} · {p.programa}</p>
+                        <p className="font-semibold text-gray-800">{p.studentName}</p>
+                        <p className="text-xs text-gray-400">{p.studentCode} · {p.programCode}</p>
                       </td>
                       <td className="px-6 py-4 max-w-[200px]">
-                        <p className="text-gray-700 text-xs line-clamp-2">{p.motivo}</p>
+                        <p className="text-gray-700 text-xs line-clamp-2">{p.reason}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-gray-700 text-sm">{p.codigoRemitente}</p>
-                        <p className="text-xs text-gray-400">{ROL_LABEL[p.rolRemitente] ?? p.rolRemitente}</p>
+                        <p className="text-gray-700 text-sm">{p.applicantCode}</p>
+                        <p className="text-xs text-gray-400">{ROL_LABEL[p.applicantRole] ?? p.applicantRole}</p>
                       </td>
                       <td className="px-6 py-4 text-gray-500 text-xs whitespace-nowrap">
-                        {formatDate(p.fechaCreacion)}
+                        {formatDate(p.createdAt)}
                       </td>
                       <td className="px-6 py-4">
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.color}`}>
                           <cfg.Icon size={11} />
                           {cfg.label}
                         </span>
-                        {p.observacion && (
+                        {p.notes && (
                           <p className="text-xs text-gray-400 mt-1 italic max-w-[160px] truncate">
-                            "{p.observacion}"
+                            "{p.notes}"
                           </p>
                         )}
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
                           {/* Acciones según estado */}
-                          {p.estado === 'EN_REVISION' && (
+                          {p.status === 'IN_REVIEW' && (
                             <>
                               <button
                                 onClick={() => openModal(p, 'agendar')}
@@ -273,7 +273,7 @@ export default function VicerrectorPostuladosPage() {
                               </button>
                             </>
                           )}
-                          {p.estado === 'NOTIFICADO_PARA_CITA' && (
+                          {p.status === 'APPOINTMENT_SCHEDULED' && (
                             <button
                               onClick={() => openModal(p, 'atendido')}
                               className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
@@ -305,9 +305,9 @@ export default function VicerrectorPostuladosPage() {
 
             {/* Info del estudiante */}
             <div className="bg-gray-50 rounded-xl p-4 space-y-1">
-              <p className="text-sm font-semibold text-gray-800">{selected.nombreEstudiante}</p>
-              <p className="text-xs text-gray-500">{selected.codigoEstudiante} · {selected.programa}</p>
-              <p className="text-xs text-gray-600 mt-2">{selected.motivo}</p>
+              <p className="text-sm font-semibold text-gray-800">{selected.studentName}</p>
+              <p className="text-xs text-gray-500">{selected.studentCode} · {selected.programCode}</p>
+              <p className="text-xs text-gray-600 mt-2">{selected.reason}</p>
             </div>
 
             {modalType === 'agendar' && (

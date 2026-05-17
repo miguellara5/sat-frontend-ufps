@@ -36,15 +36,15 @@ export const PsicologoDashboardPage = () => {
       if (acRes.status === 'fulfilled') setAc012(acRes.value.data);
       if (postRes.status === 'fulfilled') {
         const casos = postRes.value.data.filter(
-          (p) => p.estado === 'NOTIFICADO_PARA_CITA' || p.estado === 'ATENDIDO',
+          (p) => p.status === 'APPOINTMENT_SCHEDULED' || p.status === 'ATTENDED',
         );
-        setPendientes(casos.filter((p) => p.estado === 'NOTIFICADO_PARA_CITA').length);
-        setAtendidos(casos.filter((p) => p.estado === 'ATENDIDO').length);
+        setPendientes(casos.filter((p) => p.status === 'APPOINTMENT_SCHEDULED').length);
+        setAtendidos(casos.filter((p) => p.status === 'ATTENDED').length);
         setConCita(
           casos.filter(
             (p) =>
-              p.estado === 'NOTIFICADO_PARA_CITA' &&
-              (p.observacion?.includes('[Reunión agendada]') ?? false),
+              p.status === 'APPOINTMENT_SCHEDULED' &&
+              (p.notes?.includes('[Reunión agendada]') ?? false),
           ).length,
         );
       }
