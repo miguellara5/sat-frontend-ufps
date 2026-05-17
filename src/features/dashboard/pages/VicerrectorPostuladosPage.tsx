@@ -13,11 +13,11 @@ import type { PostulacionBackend } from '../../materias/services/postulacionServ
 // ── Config estados ────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  PENDING:                { label: 'Pendiente revisión', color: 'bg-gray-100 text-gray-600',   Icon: Clock         },
-  IN_REVIEW:              { label: 'En revisión',        color: 'bg-amber-100 text-amber-700', Icon: Clock         },
-  APPOINTMENT_SCHEDULED:  { label: 'Cita agendada',      color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
-  ATTENDED:               { label: 'Atendido',           color: 'bg-blue-100 text-blue-700',   Icon: CheckCircle2  },
-  REJECTED:               { label: 'Rechazado',          color: 'bg-red-100 text-red-700',     Icon: XCircle       },
+  SIN_ATENDER:          { label: 'Pendiente revisión', color: 'bg-gray-100 text-gray-600',   Icon: Clock         },
+  EN_REVISION:          { label: 'En revisión',        color: 'bg-amber-100 text-amber-700', Icon: Clock         },
+  NOTIFICADO_PARA_CITA: { label: 'Cita agendada',      color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
+  ATENDIDO:             { label: 'Atendido',           color: 'bg-blue-100 text-blue-700',   Icon: CheckCircle2  },
+  RECHAZADO:            { label: 'Rechazado',          color: 'bg-red-100 text-red-700',     Icon: XCircle       },
 };
 
 const ROL_LABEL: Record<string, string> = {
@@ -64,9 +64,9 @@ export default function VicerrectorPostuladosPage() {
   }
 
   // Conteos para tarjetas de resumen
-  const pendientes   = postulaciones.filter((p) => p.status === 'IN_REVIEW').length;
-  const citaAgendada = postulaciones.filter((p) => p.status === 'APPOINTMENT_SCHEDULED').length;
-  const atendidos    = postulaciones.filter((p) => p.status === 'ATTENDED').length;
+  const pendientes   = postulaciones.filter((p) => p.status === 'EN_REVISION').length;
+  const citaAgendada = postulaciones.filter((p) => p.status === 'NOTIFICADO_PARA_CITA').length;
+  const atendidos    = postulaciones.filter((p) => p.status === 'ATENDIDO').length;
 
   const lista = filtroEstado
     ? postulaciones.filter((p) => p.status === filtroEstado)
@@ -96,16 +96,16 @@ export default function VicerrectorPostuladosPage() {
     }
 
     const estadoDestino: Record<ModalType, string> = {
-      agendar:  'APPOINTMENT_SCHEDULED',
-      rechazar: 'REJECTED',
-      atendido: 'ATTENDED',
+      agendar:  'NOTIFICADO_PARA_CITA',
+      rechazar: 'RECHAZADO',
+      atendido: 'ATENDIDO',
     };
 
     setActionLoading(true);
     try {
       const r = await followupApi.put<PostulacionBackend>(
-        API_ENDPOINTS.followup.applicationStatus(selected.id),
-        { status: estadoDestino[modalType], notes: observacion.trim() || null },
+        API_ENDPOINTS.followup.postulacionEstado(selected.id),
+        { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
       // Actualizar fila en tabla local con datos reales del backend
       setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));
@@ -156,11 +156,11 @@ export default function VicerrectorPostuladosPage() {
       {/* Filtros */}
       <div className="flex gap-2 flex-wrap">
         {[
-          { key: '',                        label: 'Todos' },
-          { key: 'IN_REVIEW',              label: 'Pendiente revisión' },
-          { key: 'APPOINTMENT_SCHEDULED',  label: 'Cita agendada' },
-          { key: 'ATTENDED',               label: 'Atendido' },
-          { key: 'REJECTED',               label: 'Rechazado' },
+          { key: '',                     label: 'Todos' },
+          { key: 'EN_REVISION',          label: 'Pendiente revisión' },
+          { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
+          { key: 'ATENDIDO',             label: 'Atendido' },
+          { key: 'RECHAZADO',            label: 'Rechazado' },
         ].map(({ key, label }) => (
           <button
             key={key}

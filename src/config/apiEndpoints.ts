@@ -35,9 +35,10 @@ export const API_ENDPOINTS = {
     actividadDesactivar:   (id: string) => `/activities/${id}/deactivate`,
     actividadReprogramar:  (id: string) => `/activities/${id}/reschedule`,
     actividadAsistentes:   (id: string) => `/activities/${id}/attendees`,
-    applications: '/applications',
-    applicationStatus: (id: string) => `/applications/${id}/status`,
-    applicationsByStudent: (code: string) => `/applications/student/${code}`,
+    // aliases en inglés apuntando a rutas en español (compatibilidad)
+    applications: '/postulaciones',
+    applicationStatus: (id: string) => `/postulaciones/${id}/estado`,
+    applicationsByStudent: (codigo: string) => `/postulaciones/estudiante/${codigo}`,
     // Historia psicológica
     psicologoHistoriaPsicologica:              '/psychological-history',
     psicologoHistoriaPsicologicaByStudent:     (code: string) => `/psychological-history/student/${code}`,
