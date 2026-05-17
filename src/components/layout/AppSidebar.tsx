@@ -3,6 +3,7 @@ import { useAuthStore } from '../../store/authStore';
 import {
   LogOut, LayoutDashboard, ClipboardList,
   Users, UserCircle, ShieldAlert, Stethoscope, BookOpen,
+  FileText, MessageSquare, Calendar,
 } from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
 
@@ -10,10 +11,13 @@ type NavItem = { to: string; label: string; icon: React.ElementType };
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
   VICERRECTOR: [
-    { to: '/dashboard',      label: 'Dashboard',  icon: LayoutDashboard },
-    { to: '/postulados',     label: 'Postulados', icon: ClipboardList   },
-    { to: '/admin/usuarios', label: 'Usuarios',   icon: Users           },
-    { to: '/perfil',         label: 'Mi perfil',  icon: UserCircle      },
+    { to: '/dashboard',      label: 'Dashboard',   icon: LayoutDashboard },
+    { to: '/reportes',       label: 'Reportes',    icon: FileText        },
+    { to: '/postulados',     label: 'Postulados',  icon: ClipboardList   },
+    { to: '/sugerencias',    label: 'Sugerencias', icon: MessageSquare   },
+    { to: '/actividades',    label: 'Actividades', icon: Calendar        },
+    { to: '/admin/usuarios', label: 'Usuarios',    icon: Users           },
+    { to: '/perfil',         label: 'Mi perfil',   icon: UserCircle      },
   ],
   PSICOLOGO: [
     { to: '/dashboard',       label: 'Dashboard', icon: LayoutDashboard },

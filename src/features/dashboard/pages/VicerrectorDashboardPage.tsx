@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Calendar } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
 import { VicerrectorEstudiantesTable } from '../components/VicerrectorEstudiantesTable';
 import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
 import { PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../../director/config/programaDirector';
+import { actividadService, type Actividad } from '../../institucional/services/actividadService';
 
 const PERIODO_DEFAULT = PERIODO_SISTEMA;
 const TODOS_PROGRAMAS = ['2116', '2117', '2118', '2119', '2120', '2121'];
@@ -14,6 +15,8 @@ export const VicerrectorDashboardPage = () => {
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [reuniones, setReuniones] = useState<Actividad[]>([]);
+  const [loadingReuniones, setLoadingReuniones] = useState(true);
 
   const syncTodos = async (p: string) => {
     await Promise.all(
@@ -48,6 +51,22 @@ export const VicerrectorDashboardPage = () => {
   useEffect(() => {
     void cargar(periodo);
   }, [periodo]);
+
+  // Cargar reuniones al montar
+  useEffect(() => {
+    actividadService.listar('REUNION')
+      .then((data) => {
+        // Ordenar por fecha asc — solo próximas (hoy en adelante)
+        const hoy = new Date().toISOString().slice(0, 10);
+        const proximas = data
+          .filter((r) => r.fecha >= hoy)
+          .sort((a, b) => (a.fecha < b.fecha ? -1 : 1))
+          .slice(0, 5);
+        setReuniones(proximas);
+      })
+      .catch(() => { /* silencioso */ })
+      .finally(() => setLoadingReuniones(false));
+  }, []);
 
 
   const counts = riesgoData
@@ -142,6 +161,37 @@ export const VicerrectorDashboardPage = () => {
           </button>
         </div>
       )}
+
+      {/* ── Próximas Reuniones ─────────────────────────────────────────────── */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <Calendar size={16} className="text-blue-600" />
+          <h2 className="text-sm font-semibold text-gray-700">Próximas reuniones</h2>
+        </div>
+        {loadingReuniones ? (
+          <div className="text-gray-400 text-sm py-4">Cargando reuniones...</div>
+        ) : reuniones.length === 0 ? (
+          <div className="text-gray-400 text-sm py-4">No hay reuniones próximas registradas.</div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {reuniones.map((r) => (
+              <div
+                key={r.id}
+                className="bg-white border border-blue-100 rounded-xl p-4 shadow-sm"
+              >
+                <p className="text-sm font-semibold text-gray-800 truncate">{r.titulo}</p>
+                <p className="text-xs text-blue-600 font-medium mt-1">
+                  📅 {r.fecha}{r.hora ? ` · 🕐 ${r.hora}` : ''}
+                </p>
+                {r.lugar && <p className="text-xs text-gray-500 mt-0.5">📍 {r.lugar}</p>}
+                <p className="text-xs text-gray-400 mt-1">
+                  {r.creadoPorNombre} ({r.creadoPorRol})
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

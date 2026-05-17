@@ -27,6 +27,10 @@ export const API_ENDPOINTS = {
     postulacionesEstudiante: (codigo: string) => `/postulaciones/estudiante/${codigo}`,
     binnacle: '/v1/binnacle',
     binnacleByStudent: (codigo: string) => `/v1/binnacle/${codigo}`,
+    sugerencias: '/sugerencias',
+    sugerenciaEstado: (id: string) => `/sugerencias/${id}/estado`,
+    actividades: '/actividades',
+    actividadById: (id: string) => `/actividades/${id}`,
   },
   sia: {
     programas: '/sia/programas',

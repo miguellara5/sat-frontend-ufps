@@ -33,6 +33,8 @@ const MedicoCasosPage                       = lazy(() => import('../features/med
 const MedicoBitacoraPage                    = lazy(() => import('../features/medico/pages/MedicoBitacoraPage'));
 const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
 const UsuariosPage                          = lazy(() => import('../features/admin/pages/UsuariosPage'));
+const SugerenciasPage                       = lazy(() => import('../features/institucional/pages/SugerenciasPage'));
+const ActividadesPage                       = lazy(() => import('../features/institucional/pages/ActividadesPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -118,6 +120,15 @@ export const AppRoutes = () => (
             <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
               <Route path="postulados" element={<VicerrectorPostuladosPage />} />
             </Route>
+
+            {/* ── VICERRECTOR: reportes, sugerencias y actividades ──────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
+              <Route path="reportes"    element={<DirectorReportesPage />} />
+              <Route path="actividades" element={<ActividadesPage />} />
+            </Route>
+
+            {/* ── Sugerencias: cualquier rol autenticado puede enviar ─────── */}
+            <Route path="sugerencias" element={<SugerenciasPage />} />
 
             {/* ── PSICOLOGO (exclusivo) ───────────────────────────────── */}
             <Route element={<RoleRoute roles={['PSICOLOGO']} />}>
