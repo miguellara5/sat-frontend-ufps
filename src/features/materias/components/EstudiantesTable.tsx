@@ -19,15 +19,21 @@ const riskBadge: Record<NonNullable<NivelRiesgo> | 'SinRiesgo', { bg: string; te
 };
 
 const seguimientoBadge: Record<string, { bg: string; text: string; label: string }> = {
-  PENDIENTE:             { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'En revisión' },
-  APROBADA:              { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Aprobado'    },
-  RECHAZADA:             { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'   },
-  // estados del backend
-  PENDING:           { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Pendiente'   },
-  IN_REVIEW:           { bg: 'bg-blue-100',   text: 'text-blue-700',   label: 'En revisión' },
-  APPOINTMENT_SCHEDULED:  { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Cita agendada'},
-  ATTENDED:              { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Atendido'    },
-  REJECTED:             { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'   },
+  // estados en español (backend actual)
+  SIN_ATENDER:            { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Sin atender'  },
+  EN_REVISION:            { bg: 'bg-blue-100',   text: 'text-blue-700',   label: 'En revisión'  },
+  NOTIFICADO_PARA_CITA:   { bg: 'bg-purple-100', text: 'text-purple-700', label: 'Cita agendada'},
+  ATENDIDO:               { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Atendido'     },
+  RECHAZADO:              { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'    },
+  // aliases en inglés (compatibilidad hacia atrás)
+  PENDIENTE:              { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'En revisión'  },
+  APROBADA:               { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Aprobado'     },
+  RECHAZADA:              { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'    },
+  PENDING:                { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Pendiente'    },
+  IN_REVIEW:              { bg: 'bg-blue-100',   text: 'text-blue-700',   label: 'En revisión'  },
+  APPOINTMENT_SCHEDULED:  { bg: 'bg-purple-100', text: 'text-purple-700', label: 'Cita agendada'},
+  ATTENDED:               { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Atendido'     },
+  REJECTED:               { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'    },
 };
 
 function formatEstadoMatricula(estado?: string): string {

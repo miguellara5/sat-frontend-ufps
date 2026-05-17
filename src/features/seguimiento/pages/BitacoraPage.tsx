@@ -39,7 +39,7 @@ function normalizeEntry(raw: any): BinnacleEntry {
     student:       raw.student ?? raw.codigoEstudiante ?? '',
     text:          raw.text   ?? raw.texto ?? '',
     role:          SEED_ROLE_TO_ENTRY[role] ?? role,
-    fechaRegistro: raw.fechaRegistro ?? raw.fecha,
+    fechaRegistro: raw.fechaRegistro ?? raw.fecha ?? raw.date,
   };
 }
 
@@ -98,16 +98,18 @@ export const BitacoraPage = () => {
     return () => { cancelled = true; };
   }, [estudianteId]);
 
-  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
+  if (!estudianteId) return <Navigate to="/" replace />;
 
   const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
-  if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
 
   const isDirector = location.pathname.startsWith('/director/');
-  const backUrl = isDirector
-    ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
-    : `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const isDashboard = location.pathname.startsWith('/dashboard/');
+  const backUrl = isDashboard
+    ? `/dashboard/estudiante/${estudianteId}`
+    : isDirector
+      ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
+      : `/materias/${materiaId}/estudiante/${estudianteId}`;
 
   const roleBackend: EntryRole = ROLE_MAP[user?.rol ?? ''] ?? 'tutor';
 

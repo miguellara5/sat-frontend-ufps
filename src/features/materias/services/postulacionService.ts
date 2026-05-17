@@ -25,8 +25,9 @@ export interface PostulacionBackend {
 
 /** Mapea el estado del backend al EstadoPostulacion del frontend. */
 function toEstadoFrontend(status: string): EstadoPostulacion {
-  if (status === 'REJECTED') return 'RECHAZADA';
-  if (status === 'ATTENDED' || status === 'APPOINTMENT_SCHEDULED') return 'APROBADA';
+  if (status === 'REJECTED'  || status === 'RECHAZADO')                              return 'RECHAZADA';
+  if (status === 'ATTENDED'  || status === 'ATENDIDO'
+   || status === 'APPOINTMENT_SCHEDULED' || status === 'NOTIFICADO_PARA_CITA')       return 'APROBADA';
   return 'PENDIENTE';
 }
 

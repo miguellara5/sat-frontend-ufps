@@ -24,7 +24,7 @@ function normalizeEntry(raw: BitacoraEntry) {
   return {
     text: raw.text ?? raw.texto ?? '',
     role: raw.role ?? raw.rol ?? '',
-    date: raw.fechaRegistro ?? raw.fecha ?? '',
+    date: raw.fechaRegistro ?? raw.fecha ?? (raw as any).date ?? '',
   };
 }
 
