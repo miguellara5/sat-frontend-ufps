@@ -35,6 +35,7 @@ interface NuevaCitaModalProps {
 function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: NuevaCitaModalProps) {
   const [studentCode, setStudentCode] = useState('');
   const [studentName, setStudentName] = useState('');
+  const [studentEmail, setStudentEmail] = useState('');
   const [programCode, setProgramCode] = useState('');
   const [reason, setReason]           = useState('');
   const [fecha, setFecha]             = useState('');
@@ -59,6 +60,7 @@ function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: Nue
           applicantCode: psicologoCode,
           applicantRole: 'PSICOLOGO',
           reason: reason.trim(),
+          studentEmail: studentEmail.trim() || undefined,
         },
       );
       // 2. Marcar directamente como APPOINTMENT_SCHEDULED
@@ -101,6 +103,16 @@ function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: Nue
                 placeholder="Nombre completo"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-gray-600 block mb-1">Correo estudiante</label>
+            <input
+              type="email"
+              value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:outline-none"
+              placeholder="correo@ufps.edu.co (opcional)"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
