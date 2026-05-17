@@ -7,6 +7,7 @@ import { riesgoService, type RiesgoListResponse } from '../../alerts/services/ri
 import { PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../../director/config/programaDirector';
 
 const PERIODO_DEFAULT = PERIODO_SISTEMA;
+const TODOS_PROGRAMAS = ['2116', '2117', '2118', '2119', '2120', '2121'];
 
 export const VicerrectorDashboardPage = () => {
   const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_DEFAULT);
@@ -14,11 +15,24 @@ export const VicerrectorDashboardPage = () => {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
 
+  const syncTodos = async (p: string) => {
+    for (const prog of TODOS_PROGRAMAS) {
+      await riesgoService.sync(prog, p).catch(() => {});
+    }
+  };
+
   const cargar = async (p: string) => {
     setLoading(true);
     try {
       const data = await riesgoService.todos(p);
-      setRiesgoData(data);
+      // Si no hay datos en MongoDB para este periodo, sincronizar todos los programas
+      if (!data || data.total === 0) {
+        await syncTodos(p);
+        const refreshed = await riesgoService.todos(p);
+        setRiesgoData(refreshed);
+      } else {
+        setRiesgoData(data);
+      }
     } finally {
       setLoading(false);
     }
@@ -26,7 +40,7 @@ export const VicerrectorDashboardPage = () => {
 
   const sincronizar = async () => {
     setSyncing(true);
-    await riesgoService.sync('2118', periodo).catch(() => {});
+    await syncTodos(periodo);
     await cargar(periodo);
     setSyncing(false);
   };
@@ -34,6 +48,7 @@ export const VicerrectorDashboardPage = () => {
   useEffect(() => {
     void cargar(periodo);
   }, [periodo]);
+
 
   const counts = riesgoData
     ? {
