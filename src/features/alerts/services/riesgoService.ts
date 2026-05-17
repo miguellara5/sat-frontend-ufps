@@ -44,6 +44,35 @@ export interface SyncResult {
   sincronizados:  number;
 }
 
+export interface FacultadSia {
+  id:       string;
+  nombre:   string;
+  programas: { codigo: string; nombre: string }[];
+}
+
+export interface MateriaRiesgoSia {
+  codigo:          string;
+  nombre:          string;
+  grupo:           string;
+  semestre:        number;
+  creditos:        number;
+  codigoDocente:   string;
+  nombreDocente:   string | null;
+  numMatriculados: number;
+  riesgo: { VERDE: number; AMARILLO: number; NARANJA: number; ROJO: number };
+}
+
+export interface EstudianteEnMateria {
+  codigo:      string;
+  documento:   string;
+  nombre:      string;
+  apellido:    string;
+  correo:      string;
+  promedio:    number;
+  esAc012:     boolean;
+  nivelRiesgo: 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO';
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const PERIODO_ACTUAL = '2026-I';
@@ -61,6 +90,42 @@ export const riesgoService = {
       return r.data.map((p) => p.codigo);
     } catch (err) {
       console.warn('riesgoService.getProgramas: no disponible', err);
+      return [];
+    }
+  },
+
+  async getFacultades(): Promise<FacultadSia[]> {
+    try {
+      const r = await siaApi.get<FacultadSia[]>(API_ENDPOINTS.sia.facultades);
+      return r.data;
+    } catch (err) {
+      console.warn('riesgoService.getFacultades: no disponible', err);
+      return [];
+    }
+  },
+
+  async getMateriasRiesgo(programa: string): Promise<MateriaRiesgoSia[]> {
+    try {
+      const r = await siaApi.get<MateriaRiesgoSia[]>(API_ENDPOINTS.sia.materiasRiesgo(programa));
+      return r.data;
+    } catch (err) {
+      console.warn('riesgoService.getMateriasRiesgo: no disponible', err);
+      return [];
+    }
+  },
+
+  async getEstudiantesEnMateria(
+    programa: string,
+    curso: string,
+    grupo: string,
+  ): Promise<EstudianteEnMateria[]> {
+    try {
+      const r = await siaApi.get<EstudianteEnMateria[]>(
+        API_ENDPOINTS.sia.cursoEstudiantes(programa, curso, grupo),
+      );
+      return r.data;
+    } catch (err) {
+      console.warn('riesgoService.getEstudiantesEnMateria: no disponible', err);
       return [];
     }
   },

@@ -30,6 +30,10 @@ export const API_ENDPOINTS = {
   },
   sia: {
     programas: '/sia/programas',
+    facultades: '/sia/facultades',
+    materiasRiesgo: (programa: string) => `/sia/programas/${programa}/materias/riesgo`,
+    cursoEstudiantes: (programa: string, curso: string, grupo: string) =>
+      `/sia/programas/${programa}/cursos/${curso}/grupos/${grupo}/estudiantes`,
     docenteByEmail: (email: string) => `/sia/docentes/email/${encodeURIComponent(email)}`,
     docenteCursos: (codigo: string) => `/sia/docentes/${codigo}/cursos`,
     estudiantesGrupo: (codCar: string, codMat: string, grupo: string) =>
