@@ -24,21 +24,21 @@ function periodoStyle(p: PeriodoCursado): { bg: string; border: string; text: st
 
 // ---------- Page ----------
 export const EstudianteDetallePage = () => {
-  const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
+  const { materiaId, estudianteId } = useParams<{ materiaId?: string; estudianteId: string }>();
   const location = useLocation();
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string; from?: string } | null;
 
-  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
+  if (!estudianteId) return <Navigate to={navState?.from ?? '/materias'} replace />;
 
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
-  if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
+  if (!estudiante) return <Navigate to={navState?.from ?? (materiaId ? `/materias/${materiaId}` : '/dashboard')} replace />;
 
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Back */}
       <Link
-        to={`/materias/${materiaId}`}
+        to={navState?.from ?? (materiaId ? `/materias/${materiaId}` : '/dashboard')}
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
       >
         <ChevronLeft size={16} />
@@ -114,7 +114,7 @@ export const EstudianteDetallePage = () => {
         </div>
 
         {/* Sidebar */}
-        <AccionesGestion mode="datos" materiaId={materiaId} estudianteId={estudianteId} />
+        <AccionesGestion mode="datos" materiaId={materiaId} estudianteId={estudianteId} baseUrl={materiaId ? undefined : `/dashboard/estudiante/${estudianteId}`} />
       </div>
     </div>
   );
