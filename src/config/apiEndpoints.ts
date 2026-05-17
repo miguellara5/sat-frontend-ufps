@@ -31,6 +31,9 @@ export const API_ENDPOINTS = {
     sugerenciaEstado: (id: string) => `/suggestions/${id}/status`,
     actividades: '/activities',
     actividadById: (id: string) => `/activities/${id}`,
+    applications: '/applications',
+    applicationStatus: (id: string) => `/applications/${id}/status`,
+    applicationsByStudent: (code: string) => `/applications/student/${code}`,
   },
   sia: {
     programas: '/sia/programas',

@@ -90,15 +90,15 @@ export const DirectorPostularEstudiantePage = () => {
     // Persistir en backend (ATENDIDO porque lo pone el director directamente)
     try {
       const creada = await postulacionService.crear({
-        codigoEstudiante: estudiante.codigo,
-        nombreEstudiante: `${estudiante.nombres} ${estudiante.apellidos}`,
-        programa:         estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
-        codigoRemitente:  user?.username ?? 'director',
-        rolRemitente:     'DIRECTOR',
-        motivo,
+        studentCode:   estudiante.codigo,
+        studentName:   `${estudiante.nombres} ${estudiante.apellidos}`,
+        programCode:   estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
+        applicantCode: user?.username ?? 'director',
+        applicantRole: 'DIRECTOR',
+        reason:        motivo,
       });
-      // Mover a EN_REVISION para que el Vicerrector pueda revisarla y aprobarla
-      await postulacionService.actualizarEstado(creada.id, 'EN_REVISION');
+      // Mover a IN_REVIEW para que el Vicerrector pueda revisarla y aprobarla
+      await postulacionService.actualizarEstado(creada.id, 'IN_REVIEW');
     } catch (err) {
       console.error('DirectorPostularEstudiantePage: error al guardar postulación', err);
       setSubmitting(false);

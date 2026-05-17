@@ -97,12 +97,12 @@ export const PostularEstudiantePage = () => {
     // 1. Persistir en backend — si falla, mostrar error y no continuar
     try {
       await postulacionService.crear({
-        codigoEstudiante: estudiante.codigo,
-        nombreEstudiante: `${estudiante.nombres} ${estudiante.apellidos}`,
-        programa:         estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
-        codigoRemitente:  user?.username ?? 'docente',
-        rolRemitente:     user?.rol ?? 'DOCENTE',
-        motivo,
+        studentCode:   estudiante.codigo,
+        studentName:   `${estudiante.nombres} ${estudiante.apellidos}`,
+        programCode:   estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
+        applicantCode: user?.username ?? 'docente',
+        applicantRole: user?.rol ?? 'DOCENTE',
+        reason:        motivo,
       });
     } catch (err) {
       console.error('PostularEstudiantePage: error al guardar postulación', err);

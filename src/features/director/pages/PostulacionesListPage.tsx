@@ -11,11 +11,11 @@ import type { PostulacionBackend } from '../../materias/services/postulacionServ
 // ── Config estados ────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  SIN_ATENDER:          { label: 'Pendiente revisión',     color: 'bg-amber-100 text-amber-700', Icon: Clock         },
-  EN_REVISION:          { label: 'En Vicerrectoría',       color: 'bg-blue-100 text-blue-700',   Icon: CalendarCheck },
-  NOTIFICADO_PARA_CITA: { label: 'Cita agendada',          color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
-  ATENDIDO:             { label: 'Atendido',               color: 'bg-teal-100 text-teal-700',   Icon: CheckCircle2  },
-  RECHAZADO:            { label: 'Rechazado',              color: 'bg-red-100 text-red-700',     Icon: XCircle       },
+  PENDING:          { label: 'Pendiente revisión',     color: 'bg-amber-100 text-amber-700', Icon: Clock         },
+  IN_REVIEW:          { label: 'En Vicerrectoría',       color: 'bg-blue-100 text-blue-700',   Icon: CalendarCheck },
+  APPOINTMENT_SCHEDULED: { label: 'Cita agendada',          color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
+  ATTENDED:             { label: 'Atendido',               color: 'bg-teal-100 text-teal-700',   Icon: CheckCircle2  },
+  REJECTED:            { label: 'Rechazado',              color: 'bg-red-100 text-red-700',     Icon: XCircle       },
 };
 
 const ROL_LABEL: Record<string, string> = {
@@ -74,12 +74,12 @@ export const PostulacionesListPage = () => {
   }
 
   // Conteos
-  const pendientes = postulaciones.filter((p) => p.estado === 'SIN_ATENDER').length;
-  const enRevision = postulaciones.filter((p) => p.estado === 'EN_REVISION').length;
-  const rechazados = postulaciones.filter((p) => p.estado === 'RECHAZADO').length;
+  const pendientes = postulaciones.filter((p) => p.status === 'PENDING').length;
+  const enRevision = postulaciones.filter((p) => p.status === 'IN_REVIEW').length;
+  const rechazados = postulaciones.filter((p) => p.status === 'REJECTED').length;
 
   const lista = filtroEstado
-    ? postulaciones.filter((p) => p.estado === filtroEstado)
+    ? postulaciones.filter((p) => p.status === filtroEstado)
     : postulaciones;
 
   function openModal(p: PostulacionBackend, type: ModalType) {
@@ -105,15 +105,15 @@ export const PostulacionesListPage = () => {
     }
 
     const estadoDestino: Record<ModalType, string> = {
-      aprobar:  'EN_REVISION',
-      rechazar: 'RECHAZADO',
+      aprobar:  'IN_REVIEW',
+      rechazar: 'REJECTED',
     };
 
     setActionLoading(true);
     try {
       const r = await followupApi.put<PostulacionBackend>(
-        API_ENDPOINTS.followup.postulacionEstado(selected.id),
-        { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
+        API_ENDPOINTS.followup.applicationStatus(selected.id),
+        { status: estadoDestino[modalType], notes: observacion.trim() || null },
       );
       setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));
       const mensajes: Record<ModalType, string> = {
@@ -162,11 +162,11 @@ export const PostulacionesListPage = () => {
       <div className="flex gap-2 flex-wrap">
         {[
           { key: '',                     label: 'Todos' },
-          { key: 'SIN_ATENDER',          label: 'Pendiente revisión' },
-          { key: 'EN_REVISION',          label: 'En Vicerrectoría' },
-          { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
-          { key: 'ATENDIDO',             label: 'Atendido' },
-          { key: 'RECHAZADO',            label: 'Rechazado' },
+          { key: 'PENDING',          label: 'Pendiente revisión' },
+          { key: 'IN_REVIEW',          label: 'En Vicerrectoría' },
+          { key: 'APPOINTMENT_SCHEDULED', label: 'Cita agendada' },
+          { key: 'ATTENDED',             label: 'Atendido' },
+          { key: 'REJECTED',            label: 'Rechazado' },
         ].map(({ key, label }) => (
           <button
             key={key}
@@ -206,7 +206,7 @@ export const PostulacionesListPage = () => {
             <ClipboardList size={40} className="opacity-20" />
             <p className="text-sm">
               {filtroEstado
-                ? `No hay postulaciones con estado "${ESTADO_CFG[filtroEstado]?.label ?? filtroEstado}".`
+                ? `No hay postulaciones con estado "${ESTADO_CFG[filtroEstado]?.label ?? 'seleccionado'}".`
                 : 'No hay postulaciones registradas.'}
             </p>
           </div>
@@ -227,22 +227,22 @@ export const PostulacionesListPage = () => {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {lista.map((p) => {
-                  const cfg = ESTADO_CFG[p.estado] ?? ESTADO_CFG.SIN_ATENDER;
+                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.PENDING;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
-                        <p className="font-semibold text-gray-800">{p.nombreEstudiante}</p>
-                        <p className="text-xs text-gray-400">{p.codigoEstudiante} · {p.programa}</p>
+                        <p className="font-semibold text-gray-800">{p.studentName}</p>
+                        <p className="text-xs text-gray-400">{p.studentCode} · {p.programCode}</p>
                       </td>
                       <td className="px-6 py-4 max-w-[200px]">
                         <p className="text-gray-700 text-xs line-clamp-2">{p.motivo}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-gray-700 text-sm">{p.codigoRemitente}</p>
-                        <p className="text-xs text-gray-400">{ROL_LABEL[p.rolRemitente] ?? p.rolRemitente}</p>
+                        <p className="text-gray-700 text-sm">{p.applicantCode}</p>
+                        <p className="text-xs text-gray-400">{ROL_LABEL[p.applicantRole] ?? p.applicantRole}</p>
                       </td>
                       <td className="px-6 py-4 text-gray-500 text-xs whitespace-nowrap">
-                        {formatDate(p.fechaCreacion)}
+                        {formatDate(p.createdAt)}
                       </td>
                       <td className="px-6 py-4">
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.color}`}>
@@ -257,7 +257,7 @@ export const PostulacionesListPage = () => {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
-                          {p.estado === 'SIN_ATENDER' && (
+                          {p.status === 'PENDING' && (
                             <>
                               <button
                                 onClick={() => openModal(p, 'aprobar')}
@@ -296,8 +296,8 @@ export const PostulacionesListPage = () => {
             </h3>
 
             <div className="bg-gray-50 rounded-xl p-4 space-y-1">
-              <p className="text-sm font-semibold text-gray-800">{selected.nombreEstudiante}</p>
-              <p className="text-xs text-gray-500">{selected.codigoEstudiante} · {selected.programa}</p>
+              <p className="text-sm font-semibold text-gray-800">{selected.studentName}</p>
+              <p className="text-xs text-gray-500">{selected.studentCode} · {selected.programCode}</p>
               <p className="text-xs text-gray-600 mt-2">{selected.motivo}</p>
             </div>
 

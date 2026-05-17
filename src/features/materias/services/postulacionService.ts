@@ -1,32 +1,32 @@
 /**
- * Servicio de postulaciones.
- * Llama al followup-service (/api/postulaciones).
+ * Servicio de postulaciones → applications.
+ * Llama al followup-service (/api/applications).
  * Fallback al store local si la API no responde (offline / dev sin backend).
  */
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import type { Postulacion, EstadoPostulacion } from '../types';
 
-// ── Tipos del backend ────────────────────────────────────────────────────────
+// ── Tipos del backend (Application CQRS) ────────────────────────────────────
 
 export interface PostulacionBackend {
   id: string;
-  codigoEstudiante: string;
-  nombreEstudiante: string;
-  programa: string;
-  codigoRemitente: string;
-  rolRemitente: string;
-  motivo: string;
-  estado: string;           // SIN_ATENDER | EN_REVISION | NOTIFICADO_PARA_CITA | ATENDIDO | RECHAZADO
-  observacion?: string;
-  fechaCreacion?: string;
-  fechaActualizacion?: string;
+  studentCode: string;
+  studentName: string;
+  programCode: string;
+  applicantCode: string;
+  applicantRole: string;
+  reason: string;
+  status: string;   // PENDING | IN_REVIEW | APPOINTMENT_SCHEDULED | ATTENDED | REJECTED
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 /** Mapea el estado del backend al EstadoPostulacion del frontend. */
-function toEstadoFrontend(estado: string): EstadoPostulacion {
-  if (estado === 'RECHAZADO') return 'RECHAZADA';
-  if (estado === 'ATENDIDO' || estado === 'NOTIFICADO_PARA_CITA') return 'APROBADA';
+function toEstadoFrontend(status: string): EstadoPostulacion {
+  if (status === 'REJECTED') return 'RECHAZADA';
+  if (status === 'ATTENDED' || status === 'APPOINTMENT_SCHEDULED') return 'APROBADA';
   return 'PENDIENTE';
 }
 
@@ -34,34 +34,41 @@ function toEstadoFrontend(estado: string): EstadoPostulacion {
 function toPostulacion(b: PostulacionBackend): Postulacion {
   return {
     id:                  b.id,
-    estudianteId:        b.codigoEstudiante,
-    estudianteNombres:   b.nombreEstudiante.split(' ')[0] ?? b.nombreEstudiante,
-    estudianteApellidos: b.nombreEstudiante.split(' ').slice(1).join(' ') || '',
-    estudianteCodigo:    b.codigoEstudiante,
-    materiaId:           '',          // el backend no almacena materiaId aún
+    estudianteId:        b.studentCode,
+    estudianteNombres:   b.studentName.split(' ')[0] ?? b.studentName,
+    estudianteApellidos: b.studentName.split(' ').slice(1).join(' ') || '',
+    estudianteCodigo:    b.studentCode,
+    materiaId:           '',
     materiaNombre:       '',
     materiaGrupo:        '',
-    docenteUsername:     b.codigoRemitente,
-    docenteNombre:       b.codigoRemitente,
-    carrera:             b.programa,
-    categoria:           'Académico', // el backend solo tiene "motivo"
-    justificacion:       b.motivo,
-    estado:              toEstadoFrontend(b.estado),
-    fechaPostulacion:    b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : Date.now(),
-    fechaResolucion:     b.fechaActualizacion ? new Date(b.fechaActualizacion).getTime() : undefined,
-    observacion:         b.observacion,
+    docenteUsername:     b.applicantCode,
+    docenteNombre:       b.applicantCode,
+    carrera:             b.programCode,
+    categoria:           'Académico',
+    justificacion:       b.reason,
+    estado:              toEstadoFrontend(b.status),
+    fechaPostulacion:    b.createdAt ? new Date(b.createdAt).getTime() : Date.now(),
+    fechaResolucion:     b.updatedAt ? new Date(b.updatedAt).getTime() : undefined,
+    observacion:         b.notes,
   };
 }
 
 // ── Interfaz de creación ─────────────────────────────────────────────────────
 
 export interface CrearPostulacionPayload {
-  codigoEstudiante: string;
-  nombreEstudiante: string;
-  programa: string;
-  codigoRemitente: string;
-  rolRemitente: string;
-  motivo: string;
+  studentCode: string;
+  studentName: string;
+  programCode: string;
+  applicantCode: string;
+  applicantRole: string;
+  reason: string;
+}
+
+// ── Interfaz de actualización de estado ──────────────────────────────────────
+
+export interface ActualizarEstadoPayload {
+  status: string;   // PENDING | IN_REVIEW | APPOINTMENT_SCHEDULED | ATTENDED | REJECTED
+  notes?: string;
 }
 
 // ── Servicio ─────────────────────────────────────────────────────────────────
@@ -69,14 +76,14 @@ export interface CrearPostulacionPayload {
 export const postulacionService = {
   /** Crea una postulación en el backend. Lanza error si falla. */
   async crear(payload: CrearPostulacionPayload): Promise<PostulacionBackend> {
-    const r = await followupApi.post<PostulacionBackend>(API_ENDPOINTS.followup.postulaciones, payload);
+    const r = await followupApi.post<PostulacionBackend>(API_ENDPOINTS.followup.applications, payload);
     return r.data;
   },
 
   /** Lista postulaciones con filtros opcionales. Retorna [] si falla. */
-  async listar(params?: { programa?: string; estado?: string }): Promise<Postulacion[]> {
+  async listar(params?: { program?: string; status?: string }): Promise<Postulacion[]> {
     try {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones, { params });
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applications, { params });
       return r.data.map(toPostulacion);
     } catch (err) {
       console.warn('postulacionService.listar: API no disponible', err);
@@ -87,7 +94,7 @@ export const postulacionService = {
   /** Postulaciones de un estudiante específico. Retorna [] si falla. */
   async porEstudiante(codigo: string): Promise<Postulacion[]> {
     try {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulacionesEstudiante(codigo));
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applicationsByStudent(codigo));
       return r.data.map(toPostulacion);
     } catch (err) {
       console.warn('postulacionService.porEstudiante: API no disponible', err);
@@ -97,17 +104,17 @@ export const postulacionService = {
 
   /**
    * Actualiza el estado de una postulación.
-   * estados backend válidos: EN_REVISION | NOTIFICADO_PARA_CITA | ATENDIDO | RECHAZADO
+   * estados backend válidos: IN_REVIEW | APPOINTMENT_SCHEDULED | ATTENDED | REJECTED
    */
   async actualizarEstado(
     id: string,
-    estado: string,
-    observacion?: string,
+    status: string,
+    notes?: string,
   ): Promise<PostulacionBackend | null> {
     try {
-      const r = await followupApi.put<PostulacionBackend>(API_ENDPOINTS.followup.postulacionEstado(id), {
-        estado,
-        observacion: observacion ?? null,
+      const r = await followupApi.put<PostulacionBackend>(API_ENDPOINTS.followup.applicationStatus(id), {
+        status,
+        notes: notes ?? null,
       });
       return r.data;
     } catch (err) {

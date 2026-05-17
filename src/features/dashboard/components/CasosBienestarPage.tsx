@@ -25,11 +25,11 @@ export interface CasosBienestarConfig {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  SIN_ATENDER:          { label: 'Pendiente revisión',  color: 'bg-gray-100   text-gray-600',  Icon: Clock        },
-  EN_REVISION:          { label: 'En revisión',          color: 'bg-amber-100  text-amber-700', Icon: Clock        },
-  NOTIFICADO_PARA_CITA: { label: 'Cita programada',      color: 'bg-green-100  text-green-700', Icon: CalendarCheck },
-  ATENDIDO:             { label: 'Atendido',              color: 'bg-blue-100   text-blue-700',  Icon: CheckCircle2 },
-  RECHAZADO:            { label: 'No procede',            color: 'bg-red-100    text-red-700',   Icon: XCircle      },
+  PENDING:          { label: 'Pendiente revisión',  color: 'bg-gray-100   text-gray-600',  Icon: Clock        },
+  IN_REVIEW:          { label: 'En revisión',          color: 'bg-amber-100  text-amber-700', Icon: Clock        },
+  APPOINTMENT_SCHEDULED: { label: 'Cita programada',      color: 'bg-green-100  text-green-700', Icon: CalendarCheck },
+  ATTENDED:             { label: 'Atendido',              color: 'bg-blue-100   text-blue-700',  Icon: CheckCircle2 },
+  REJECTED:            { label: 'No procede',            color: 'bg-red-100    text-red-700',   Icon: XCircle      },
 };
 
 const TAG_REUNION = '[Reunión agendada]';
@@ -98,9 +98,9 @@ function AgendarModal({ postulacion, onConfirm, onClose, loading, error }: Agend
 
         {/* Info estudiante */}
         <div className="bg-red-50 rounded-xl p-4 border border-red-100 space-y-1">
-          <p className="text-sm font-semibold text-gray-800">{postulacion.nombreEstudiante}</p>
-          <p className="text-xs text-gray-500">{postulacion.codigoEstudiante} · {postulacion.programa}</p>
-          <p className="text-xs text-red-700 mt-2 italic">"{postulacion.motivo}"</p>
+          <p className="text-sm font-semibold text-gray-800">{postulacion.studentName}</p>
+          <p className="text-xs text-gray-500">{postulacion.studentCode} · {postulacion.programCode}</p>
+          <p className="text-xs text-red-700 mt-2 italic">"{postulacion.reason}"</p>
         </div>
 
         {/* Campos de la reunión */}
@@ -237,9 +237,9 @@ function AtenderModal({ postulacion, onConfirm, onClose, loading, error }: Atend
         </div>
 
         <div className="bg-red-50 rounded-xl p-4 space-y-1 border border-red-100">
-          <p className="text-sm font-semibold text-gray-800">{postulacion.nombreEstudiante}</p>
-          <p className="text-xs text-gray-500">{postulacion.codigoEstudiante} · {postulacion.programa}</p>
-          <p className="text-xs text-gray-600 mt-2 italic">"{postulacion.motivo}"</p>
+          <p className="text-sm font-semibold text-gray-800">{postulacion.studentName}</p>
+          <p className="text-xs text-gray-500">{postulacion.studentCode} · {postulacion.programCode}</p>
+          <p className="text-xs text-gray-600 mt-2 italic">"{postulacion.reason}"</p>
         </div>
 
         <div className="bg-red-50 rounded-xl p-3 border border-red-100">
@@ -295,7 +295,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
-  const [filtro,   setFiltro]   = useState<'NOTIFICADO_PARA_CITA' | 'ATENDIDO' | ''>('NOTIFICADO_PARA_CITA');
+  const [filtro,   setFiltro]   = useState<'APPOINTMENT_SCHEDULED' | 'ATTENDED' | ''>('APPOINTMENT_SCHEDULED');
   const [selected, setSelected] = useState<PostulacionBackend | null>(null);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -305,9 +305,9 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     setLoading(true);
     setError('');
     (async () => {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applications);
       return r.data.filter(p =>
-        p.estado === 'NOTIFICADO_PARA_CITA' || p.estado === 'ATENDIDO');
+        p.status === 'APPOINTMENT_SCHEDULED' || p.status === 'ATTENDED');
     })()
       .then(setPostulaciones)
       .catch(() => setError('No se pudieron cargar los casos.'))
@@ -335,11 +335,11 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
         : detalleCita;
 
       // 1. Actualizar observacion de la postulación (mantener estado NOTIFICADO_PARA_CITA)
-      await postulacionService.actualizarEstado(selected.id, 'NOTIFICADO_PARA_CITA', obsCompleta);
+      await postulacionService.actualizarEstado(selected.id, 'APPOINTMENT_SCHEDULED', obsCompleta);
 
       // 2. Registrar en bitácora del estudiante
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {
-        student: selected.codigoEstudiante,
+        student: selected.studentCode,
         text: `${config.agendarBitacoraLabel} ${
           new Date(`${fecha}T${hora}`).toLocaleDateString('es-CO', { dateStyle: 'long' })
         } a las ${hora} · ${modalidad}${lugar ? ` · ${lugar}` : ''}${notas ? ` — ${notas}` : ''}`,
@@ -348,7 +348,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
 
       // 3. Actualizar estado local
       setPostulaciones(prev => prev.map(p =>
-        p.id === selected.id ? { ...p, observacion: obsCompleta } : p
+        p.id === selected.id ? { ...p, notes: obsCompleta } : p
       ));
       setSelected(null);
       setModalMode(null);
@@ -366,14 +366,14 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     setActionLoading(true);
     setActionError('');
     try {
-      await postulacionService.actualizarEstado(selected.id, 'ATENDIDO', obs);
+      await postulacionService.actualizarEstado(selected.id, 'ATTENDED', obs);
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {
-        student: selected.codigoEstudiante,
+        student: selected.studentCode,
         text: `${config.atenderBitacoraLabel} ${obs}`,
         role: config.binnacleRole,
       });
       setPostulaciones(prev => prev.map(p =>
-        p.id === selected.id ? { ...p, estado: 'ATENDIDO', observacion: obs } : p));
+        p.id === selected.id ? { ...p, status: 'ATTENDED', notes: obs } : p));
       setSelected(null);
       setModalMode(null);
     } catch {
@@ -395,12 +395,12 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     setActionError('');
   };
 
-  const lista = filtro ? postulaciones.filter(p => p.estado === filtro) : postulaciones;
+  const lista = filtro ? postulaciones.filter(p => p.status === filtro) : postulaciones;
 
-  const countCitas     = postulaciones.filter(p => p.estado === 'NOTIFICADO_PARA_CITA').length;
-  const countAtendidos = postulaciones.filter(p => p.estado === 'ATENDIDO').length;
+  const countCitas     = postulaciones.filter(p => p.status === 'APPOINTMENT_SCHEDULED').length;
+  const countAtendidos = postulaciones.filter(p => p.status === 'ATTENDED').length;
   const countConCita   = postulaciones.filter(p =>
-    p.estado === 'NOTIFICADO_PARA_CITA' && parseCita(p.observacion) !== null
+    p.status === 'APPOINTMENT_SCHEDULED' && parseCita(p.notes) !== null
   ).length;
 
   // ── Render ───────────────────────────────────────────────────────────────────
@@ -449,8 +449,8 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
       {/* Filtros */}
       <div className="flex gap-2 flex-wrap">
         {[
-          { val: 'NOTIFICADO_PARA_CITA' as const, label: 'Citas pendientes' },
-          { val: 'ATENDIDO' as const,             label: 'Atendidos'        },
+          { val: 'APPOINTMENT_SCHEDULED' as const, label: 'Citas pendientes' },
+          { val: 'ATTENDED' as const,             label: 'Atendidos'        },
           { val: '' as const,                      label: 'Todos'            },
         ].map(({ val, label }) => (
           <button key={label} onClick={() => setFiltro(val)}
@@ -483,7 +483,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
           <div className="flex flex-col items-center gap-3 py-16 text-gray-400">
             <ClipboardList size={40} className="opacity-20" />
             <p className="text-sm">
-              {filtro === 'NOTIFICADO_PARA_CITA'
+              {filtro === 'APPOINTMENT_SCHEDULED'
                 ? 'No hay citas pendientes.'
                 : 'No hay casos para este filtro.'}
             </p>
@@ -504,9 +504,9 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
               </thead>
               <tbody>
                 {lista.map((p, idx) => {
-                  const cfg         = ESTADO_CFG[p.estado] ?? ESTADO_CFG.SIN_ATENDER;
-                  const pendiente   = p.estado === 'NOTIFICADO_PARA_CITA';
-                  const citaInfo    = parseCita(p.observacion);
+                  const cfg         = ESTADO_CFG[p.status] ?? ESTADO_CFG.PENDING;
+                  const pendiente   = p.status === 'APPOINTMENT_SCHEDULED';
+                  const citaInfo    = parseCita(p.notes);
                   const reunionAgendada = citaInfo !== null;
 
                   return (
@@ -515,14 +515,14 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
 
                       {/* Estudiante */}
                       <td className="px-5 py-3.5">
-                        <p className="text-sm font-semibold text-gray-800">{p.nombreEstudiante}</p>
-                        <p className="text-xs text-gray-400">{p.codigoEstudiante} · {p.programa}</p>
+                        <p className="text-sm font-semibold text-gray-800">{p.studentName}</p>
+                        <p className="text-xs text-gray-400">{p.studentCode} · {p.programCode}</p>
                       </td>
 
                       {/* Motivo */}
                       <td className="px-5 py-3.5 text-sm text-gray-600 max-w-[180px]">
-                        <p className="truncate text-xs" title={p.motivo}>{p.motivo}</p>
-                        <p className="text-xs text-gray-300 mt-0.5">{formatDate(p.fechaCreacion)}</p>
+                        <p className="truncate text-xs" title={p.reason}>{p.reason}</p>
+                        <p className="text-xs text-gray-300 mt-0.5">{formatDate(p.createdAt)}</p>
                       </td>
 
                       {/* Reunión */}
@@ -535,9 +535,9 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                         ) : pendiente ? (
                           <span className="text-xs text-gray-400 italic">Sin agendar</span>
                         ) : (
-                          p.observacion && !p.observacion.startsWith(TAG_REUNION) ? (
-                            <p className="text-xs text-gray-500 truncate max-w-[200px]" title={p.observacion}>
-                              {p.observacion}
+                          p.notes && !p.notes.startsWith(TAG_REUNION) ? (
+                            <p className="text-xs text-gray-500 truncate max-w-[200px]" title={p.notes}>
+                              {p.notes}
                             </p>
                           ) : (
                             <span className="text-xs text-gray-300">—</span>
@@ -592,7 +592,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
 
                           {/* Bitácora */}
                           <button
-                            onClick={() => navigate(config.bitacoraPath(p.codigoEstudiante))}
+                            onClick={() => navigate(config.bitacoraPath(p.studentCode))}
                             title="Ver bitácora"
                             className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
                           >
