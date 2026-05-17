@@ -30,6 +30,14 @@ const NIVEL_CFG = {
   ROJO:     { label: 'Riesgo Crítico',  badge: 'bg-red-100 text-red-700',       dot: 'bg-red-500'    },
 } as const;
 
+/** Convierte el nivelRiesgo del backend al formato que usa EstudianteCard. */
+function backendToFrontendNivel(nr: string): 'Leve' | 'Moderado' | 'Crítico' | null {
+  if (nr === 'ROJO')     return 'Crítico';
+  if (nr === 'NARANJA')  return 'Moderado';
+  if (nr === 'AMARILLO') return 'Leve';
+  return null;
+}
+
 interface RiesgoCount { VERDE: number; AMARILLO: number; NARANJA: number; ROJO: number }
 
 function calcRiesgo(lista: EstudianteRiesgoSnapshot[]): RiesgoCount {
@@ -407,7 +415,7 @@ function VicerrectorDashboard() {
                                 <td className="px-5 py-3.5 text-right">
                                   <button
                                     onClick={() => navigate(`/dashboard/estudiante/${e.codigoEstudiante}`, {
-                                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: e.nivelRiesgo, codPrograma: e.programa, from: '/dashboard' },
+                                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: backendToFrontendNivel(e.nivelRiesgo), codPrograma: e.programa, from: '/dashboard' },
                                     })}
                                     className="text-xs font-semibold text-red-600 hover:underline whitespace-nowrap"
                                   >

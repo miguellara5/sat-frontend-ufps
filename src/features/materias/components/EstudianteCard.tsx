@@ -2,11 +2,17 @@ import { Hash, GraduationCap, CalendarDays } from 'lucide-react';
 import type { EstudianteDetalle } from '../types';
 
 const riskBadgeStyle: Record<string, { bg: string; text: string; label: string }> = {
+  // Valores frontend ('Crítico', 'Moderado', 'Leve', null → 'SinRiesgo')
   Crítico:  { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Riesgo Crítico'  },
   Moderado: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Riesgo Moderado' },
   Leve:     { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'Riesgo Leve'     },
   AC012:    { bg: 'bg-gray-200',   text: 'text-gray-700',   label: 'AC012'           },
   SinRiesgo:{ bg: 'bg-green-100',  text: 'text-green-700',  label: 'Sin riesgo'      },
+  // Aliases del backend ('ROJO', 'NARANJA', 'AMARILLO', 'VERDE')
+  ROJO:     { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Riesgo Crítico'  },
+  NARANJA:  { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Riesgo Moderado' },
+  AMARILLO: { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'Riesgo Leve'     },
+  VERDE:    { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Sin riesgo'      },
 };
 
 interface Props {

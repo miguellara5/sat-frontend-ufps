@@ -21,6 +21,13 @@ const nivelLabel: Record<string, string> = {
   ROJO:     'Riesgo crítico',
 };
 
+function backendToFrontendNivel(nr: string): 'Leve' | 'Moderado' | 'Crítico' | null {
+  if (nr === 'ROJO')     return 'Crítico';
+  if (nr === 'NARANJA')  return 'Moderado';
+  if (nr === 'AMARILLO') return 'Leve';
+  return null;
+}
+
 interface VicerrectorEstudiantesTableProps {
   estudiantes: EstudianteRow[];
   periodoLabel: string;
@@ -115,7 +122,9 @@ export const VicerrectorEstudiantesTable = ({
                 <td className="px-6 py-3.5 text-right">
                   <button
                     type="button"
-                    onClick={() => navigate(`/dashboard/estudiante/${e.codigoEstudiante}`)}
+                    onClick={() => navigate(`/dashboard/estudiante/${e.codigoEstudiante}`, {
+                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: backendToFrontendNivel(e.nivelRiesgo), codPrograma: e.programa, from: '/dashboard' },
+                    })}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors"
                   >
                     <Eye size={13} />
