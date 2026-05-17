@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import type { RiesgoListResponse } from '../../alerts/services/riesgoService';
 
 type EstudianteRow = RiesgoListResponse['estudiantes'][number];
@@ -29,6 +30,7 @@ export const VicerrectorEstudiantesTable = ({
   estudiantes,
   periodoLabel,
 }: VicerrectorEstudiantesTableProps) => {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -77,6 +79,7 @@ export const VicerrectorEstudiantesTable = ({
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Programa</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Promedio</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Riesgo</th>
+              <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
@@ -108,6 +111,16 @@ export const VicerrectorEstudiantesTable = ({
                       </span>
                     )}
                   </div>
+                </td>
+                <td className="px-6 py-3.5 text-right">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/dashboard/estudiante/${e.codigoEstudiante}`)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors"
+                  >
+                    <Eye size={13} />
+                    Ver perfil
+                  </button>
                 </td>
               </tr>
             ))}
