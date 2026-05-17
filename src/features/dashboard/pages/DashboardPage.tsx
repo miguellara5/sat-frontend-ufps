@@ -3,32 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import {
   Users, AlertTriangle, RefreshCw,
   GraduationCap, ShieldAlert, CheckCircle2, Clock,
-  Stethoscope, BookOpen, Search, ChevronRight, Building2,
+  Stethoscope, Search, ChevronRight, Building2,
+  Brain, CalendarCheck, Heart,
 } from 'lucide-react';
-import { alertsApi } from '../../../lib/axios';
 import {
   riesgoService,
   type EstudianteRiesgoSnapshot,
   type FacultadSia,
 } from '../../alerts/services/riesgoService';
 import { useAuthStore } from '../../../store/authStore';
-
-// ── Tipos ─────────────────────────────────────────────────────────────────────
-
-interface EstudianteAC012 {
-  documento: string;
-  codigo: string;
-  primerNombre: string;
-  segundoNombre?: string;
-  primerApellido: string;
-  segundoApellido?: string;
-  moduloAcu012: string;
-}
-
-function nombreCompleto(e: EstudianteAC012) {
-  return [e.primerNombre, e.segundoNombre, e.primerApellido, e.segundoApellido]
-    .filter(Boolean).join(' ');
-}
 
 // ── Semáforo Card (usado en PsicologoDashboard si se necesita) ─────────────────
 
@@ -451,84 +434,207 @@ function VicerrectorDashboard() {
 // ── Vista Psicólogo ───────────────────────────────────────────────────────────
 
 
+const PSICOLOGO_SEMAFORO = [
+  { key: 'AMARILLO' as const, label: 'Riesgo Leve',     bg: 'bg-yellow-50',  border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
+  { key: 'NARANJA'  as const, label: 'Riesgo Moderado', bg: 'bg-orange-50',  border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
+  { key: 'ROJO'     as const, label: 'Riesgo Crítico',  bg: 'bg-red-50',     border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
+  { key: 'AC012'    as const, label: 'AC012',            bg: 'bg-gray-900',   border: 'border-gray-800',   color: 'text-white',      dot: 'bg-gray-400'   },
+];
+
 function PsicologoDashboard() {
   const navigate = useNavigate();
-  const [ac012, setAc012] = useState<EstudianteAC012[]>([]);
-  const [loading, setLoading] = useState(true);
+  const PERIODO_ACTUAL = '2026-I';
+
+  const [estudiantes,  setEstudiantes]  = useState<EstudianteRiesgoSnapshot[]>([]);
+  const [loading,      setLoading]      = useState(true);
+  const [syncing,      setSyncing]      = useState(false);
+  const [filtroNivel,  setFiltroNivel]  = useState<string>('');
+  const [busqueda,     setBusqueda]     = useState('');
 
   useEffect(() => {
-    alertsApi
-      .get<EstudianteAC012[]>('/alertas/riesgo/estudiantes/ac012')
-      .then((r) => setAc012(r.data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    const init = async () => {
+      setLoading(true);
+      try {
+        const programas = await riesgoService.getProgramas();
+        await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+        const r = await riesgoService.todos(PERIODO_ACTUAL);
+        if (!cancelled && r) setEstudiantes(r.estudiantes);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    init();
+    return () => { cancelled = true; };
   }, []);
 
+  const sincronizar = async () => {
+    setSyncing(true);
+    const programas = await riesgoService.getProgramas();
+    await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+    const r = await riesgoService.todos(PERIODO_ACTUAL);
+    if (r) setEstudiantes(r.estudiantes);
+    setSyncing(false);
+  };
+
+  const countFor = (key: 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012') =>
+    key === 'AC012'
+      ? estudiantes.filter((e) => e.esAc012).length
+      : estudiantes.filter((e) => e.nivelRiesgo === key).length;
+
+  const filtrados = (() => {
+    let lista = filtroNivel === 'AC012'
+      ? estudiantes.filter((e) => e.esAc012)
+      : filtroNivel
+        ? estudiantes.filter((e) => e.nivelRiesgo === filtroNivel)
+        : estudiantes.filter((e) => e.nivelRiesgo !== 'VERDE');
+    if (busqueda.trim()) {
+      const q = busqueda.toLowerCase();
+      lista = lista.filter((e) =>
+        `${e.nombre} ${e.apellido}`.toLowerCase().includes(q) || e.codigoEstudiante.toLowerCase().includes(q),
+      );
+    }
+    return lista;
+  })();
+
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-1">Panel de seguimiento — SAT UFPS</p>
+    <div className="space-y-6 max-w-6xl mx-auto">
+
+      {/* Encabezado */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard</h1>
+          <p className="text-sm text-gray-500 mt-1">Panel de seguimiento psicológico — SAT UFPS</p>
+        </div>
+        <button onClick={sincronizar} disabled={syncing || loading}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors shadow-sm"
+        >
+          <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
+          {syncing ? 'Sincronizando...' : 'Sincronizar SIA'}
+        </button>
       </div>
 
       {/* Accesos rápidos */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <button
-          onClick={() => navigate('/psicologo/casos')}
-          className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-left hover:shadow-md hover:border-teal-200 transition-all group"
-        >
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600 group-hover:bg-teal-100 transition-colors">
-              <Stethoscope size={20} />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { icon: CalendarCheck, label: 'Citas',              path: '/psicologo/citas',                 bg: 'bg-teal-50',   color: 'text-teal-600',   hover: 'hover:border-teal-200'   },
+          { icon: Stethoscope,   label: 'Mis casos',          path: '/psicologo/casos',                 bg: 'bg-blue-50',   color: 'text-blue-600',   hover: 'hover:border-blue-200'   },
+          { icon: Brain,         label: 'Hist. Psicológica',  path: '/psicologo/historia-psicologica',  bg: 'bg-purple-50', color: 'text-purple-600', hover: 'hover:border-purple-200' },
+          { icon: Heart,         label: 'Hist. Familiar',     path: '/psicologo/historia-familiar',     bg: 'bg-rose-50',   color: 'text-rose-600',   hover: 'hover:border-rose-200'   },
+        ].map(({ icon: Icon, label, path, bg, color, hover }) => (
+          <button key={path} onClick={() => navigate(path)}
+            className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-5 text-left ${hover} hover:shadow-md transition-all group`}
+          >
+            <div className={`p-2.5 rounded-xl ${bg} ${color} w-fit mb-3 group-hover:scale-110 transition-transform`}>
+              <Icon size={20} />
             </div>
-            <h3 className="font-bold text-gray-800">Mis casos</h3>
-          </div>
-          <p className="text-sm text-gray-500">Ver citas pendientes y estudiantes derivados para atención psicológica</p>
-          <p className="text-xs text-teal-600 font-semibold mt-3">Ir a mis casos →</p>
-        </button>
-
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
-              <BookOpen size={20} />
-            </div>
-            <h3 className="font-bold text-gray-800">Bitácoras</h3>
-          </div>
-          <p className="text-sm text-gray-500">Accede a las bitácoras individuales desde la vista de tus casos activos</p>
-        </div>
+            <p className="text-sm font-semibold text-gray-800">{label}</p>
+          </button>
+        ))}
       </div>
 
-      {/* AC012 */}
+      {/* Semáforo de riesgo */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {PSICOLOGO_SEMAFORO.map((cfg) => {
+          const count  = countFor(cfg.key);
+          const active = filtroNivel === cfg.key;
+          return (
+            <button key={cfg.key}
+              onClick={() => setFiltroNivel(active ? '' : cfg.key)}
+              className={`${cfg.bg} border-2 ${
+                active ? 'ring-2 ring-offset-1 border-current' : cfg.border
+              } rounded-xl p-4 text-left transition-all hover:shadow-md`}
+            >
+              <div className="flex items-center gap-2 mb-1">
+                <span className={`w-2.5 h-2.5 rounded-full ${cfg.dot}`} />
+                <p className={`text-xs font-semibold uppercase tracking-wide ${cfg.color}`}>{cfg.label}</p>
+              </div>
+              <p className={`text-3xl font-extrabold ${cfg.color}`}>{loading ? '—' : count}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tabla de estudiantes con riesgo */}
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
-          <ShieldAlert size={18} className="text-gray-600" />
-          <h2 className="font-bold text-gray-800">Estudiantes AC012</h2>
-          <span className="text-xs text-gray-400">({ac012.length})</span>
+        <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldAlert size={16} className="text-gray-500" />
+            <span className="text-sm font-semibold text-gray-700">
+              {filtrados.length} estudiante{filtrados.length !== 1 ? 's' : ''} con riesgo
+              {filtroNivel ? ` · ${PSICOLOGO_SEMAFORO.find((s) => s.key === filtroNivel)?.label}` : ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2 w-full sm:w-72 focus-within:border-gray-400 transition-colors ml-auto">
+            <Search size={15} className="text-gray-400 shrink-0" />
+            <input type="text" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)}
+              placeholder="Buscar por nombre o código…"
+              className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
+            />
+          </div>
         </div>
+
         {loading ? (
-          <div className="flex justify-center py-10">
+          <div className="flex justify-center py-14">
             <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-teal-600 animate-spin" />
           </div>
-        ) : ac012.length === 0 ? (
-          <p className="px-6 py-10 text-sm text-center text-gray-400">Sin datos disponibles.</p>
+        ) : filtrados.length === 0 ? (
+          <div className="py-14 text-center text-gray-400 text-sm flex flex-col items-center gap-3">
+            <AlertTriangle size={28} className="opacity-20" />
+            <p>{estudiantes.length === 0 ? 'Sin datos. Sincroniza el SIA para cargar estudiantes.' : 'No hay estudiantes con ese filtro.'}</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Módulo</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide hidden md:table-cell">Programa</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Riesgo</th>
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {ac012.map((e) => (
-                  <tr key={e.codigo} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="px-6 py-3 font-medium text-gray-800">{nombreCompleto(e)}</td>
-                    <td className="px-6 py-3 text-gray-500 font-mono text-xs">{e.codigo}</td>
-                    <td className="px-6 py-3 text-gray-600 text-xs">{e.moduloAcu012}</td>
-                  </tr>
-                ))}
+                {filtrados.map((e) => {
+                  const cfg = NIVEL_CFG[e.nivelRiesgo];
+                  return (
+                    <tr key={e.codigoEstudiante} className="hover:bg-gray-50/60 transition-colors">
+                      <td className="px-5 py-3.5 font-mono text-xs text-gray-500">{e.codigoEstudiante}</td>
+                      <td className="px-5 py-3.5 font-medium text-gray-800">
+                        {e.nombre} {e.apellido}
+                        {e.esAc012 && (
+                          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">AC012</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-gray-500 text-xs hidden md:table-cell">{e.nombrePrograma || e.programa}</td>
+                      <td className="px-5 py-3.5">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.badge}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                          {cfg.label}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => navigate(`/psicologo/historia-psicologica/${e.codigoEstudiante}`)}
+                            title="Historia psicológica"
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors"
+                          >
+                            <Brain size={13} /> Psicológica
+                          </button>
+                          <button
+                            onClick={() => navigate(`/psicologo/historia-familiar/${e.codigoEstudiante}`)}
+                            title="Historia familiar"
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors"
+                          >
+                            <Heart size={13} /> Familiar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
