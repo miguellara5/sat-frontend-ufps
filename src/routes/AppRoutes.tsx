@@ -35,6 +35,7 @@ const GoogleCallbackPage                    = lazy(() => import('../features/aut
 const UsuariosPage                          = lazy(() => import('../features/admin/pages/UsuariosPage'));
 const SugerenciasPage                       = lazy(() => import('../features/institucional/pages/SugerenciasPage'));
 const ActividadesPage                       = lazy(() => import('../features/institucional/pages/ActividadesPage'));
+const CitasPage                             = lazy(() => import('../features/vicerrector/pages/CitasPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -124,8 +125,7 @@ export const AppRoutes = () => (
             {/* ── VICERRECTOR: reportes, sugerencias y actividades ──────────── */}
             <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
               <Route path="reportes"    element={<DirectorReportesPage />} />
-              <Route path="actividades" element={<ActividadesPage />} />
-            </Route>
+              <Route path="actividades" element={<ActividadesPage />} />              <Route path="citas"       element={<CitasPage />} />            </Route>
 
             {/* ── Sugerencias: cualquier rol autenticado puede enviar ─────── */}
             <Route path="sugerencias" element={<SugerenciasPage />} />

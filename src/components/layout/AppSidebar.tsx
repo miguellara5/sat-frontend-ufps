@@ -3,7 +3,7 @@ import { useAuthStore } from '../../store/authStore';
 import {
   LogOut, LayoutDashboard, ClipboardList,
   Users, UserCircle, ShieldAlert, Stethoscope, BookOpen,
-  FileText, MessageSquare, Calendar,
+  FileText, MessageSquare, Calendar, Clock,
 } from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
 
@@ -14,8 +14,9 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/dashboard',      label: 'Dashboard',   icon: LayoutDashboard },
     { to: '/reportes',       label: 'Reportes',    icon: FileText        },
     { to: '/postulados',     label: 'Postulados',  icon: ClipboardList   },
-    { to: '/sugerencias',    label: 'Sugerencias', icon: MessageSquare   },
     { to: '/actividades',    label: 'Actividades', icon: Calendar        },
+    { to: '/citas',          label: 'Citas',       icon: Clock           },
+    { to: '/sugerencias',    label: 'Sugerencias', icon: MessageSquare   },
     { to: '/admin/usuarios', label: 'Usuarios',    icon: Users           },
     { to: '/perfil',         label: 'Mi perfil',   icon: UserCircle      },
   ],

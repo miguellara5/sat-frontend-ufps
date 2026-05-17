@@ -54,13 +54,12 @@ export const VicerrectorDashboardPage = () => {
 
   // Cargar reuniones al montar
   useEffect(() => {
-    actividadService.listar('REUNION')
+    actividadService.listar('MEETING')
       .then((data) => {
-        // Ordenar por fecha asc — solo próximas (hoy en adelante)
         const hoy = new Date().toISOString().slice(0, 10);
         const proximas = data
-          .filter((r) => r.fecha >= hoy)
-          .sort((a, b) => (a.fecha < b.fecha ? -1 : 1))
+          .filter((r) => r.date >= hoy)
+          .sort((a, b) => (a.date < b.date ? -1 : 1))
           .slice(0, 5);
         setReuniones(proximas);
       })
@@ -179,13 +178,13 @@ export const VicerrectorDashboardPage = () => {
                 key={r.id}
                 className="bg-white border border-blue-100 rounded-xl p-4 shadow-sm"
               >
-                <p className="text-sm font-semibold text-gray-800 truncate">{r.titulo}</p>
+                <p className="text-sm font-semibold text-gray-800 truncate">{r.title}</p>
                 <p className="text-xs text-blue-600 font-medium mt-1">
-                  📅 {r.fecha}{r.hora ? ` · 🕐 ${r.hora}` : ''}
+                  📅 {r.date}{r.time ? ` · 🕐 ${r.time}` : ''}
                 </p>
-                {r.lugar && <p className="text-xs text-gray-500 mt-0.5">📍 {r.lugar}</p>}
+                {r.location && <p className="text-xs text-gray-500 mt-0.5">📍 {r.location}</p>}
                 <p className="text-xs text-gray-400 mt-1">
-                  {r.creadoPorNombre} ({r.creadoPorRol})
+                  {r.creatorName} ({r.creatorRole})
                 </p>
               </div>
             ))}
