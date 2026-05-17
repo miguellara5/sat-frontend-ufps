@@ -295,7 +295,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
-  const [filtro,   setFiltro]   = useState<'APPOINTMENT_SCHEDULED' | 'ATTENDED' | ''>('APPOINTMENT_SCHEDULED');
+  const [filtro,   setFiltro]   = useState<'NOTIFICADO_PARA_CITA' | 'ATENDIDO' | ''>('NOTIFICADO_PARA_CITA');
   const [selected, setSelected] = useState<PostulacionBackend | null>(null);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -305,9 +305,9 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     setLoading(true);
     setError('');
     (async () => {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applications);
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
       return r.data.filter(p =>
-        p.status === 'APPOINTMENT_SCHEDULED' || p.status === 'ATTENDED');
+        p.status === 'NOTIFICADO_PARA_CITA' || p.status === 'ATENDIDO');
     })()
       .then(setPostulaciones)
       .catch(() => setError('No se pudieron cargar los casos.'))
@@ -335,7 +335,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
         : detalleCita;
 
       // 1. Actualizar observacion de la postulación (mantener estado NOTIFICADO_PARA_CITA)
-      await postulacionService.actualizarEstado(selected.id, 'APPOINTMENT_SCHEDULED', obsCompleta);
+      await postulacionService.actualizarEstado(selected.id, 'NOTIFICADO_PARA_CITA', obsCompleta);
 
       // 2. Registrar en bitácora del estudiante
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {
@@ -366,14 +366,14 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     setActionLoading(true);
     setActionError('');
     try {
-      await postulacionService.actualizarEstado(selected.id, 'ATTENDED', obs);
+      await postulacionService.actualizarEstado(selected.id, 'ATENDIDO', obs);
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {
         student: selected.studentCode,
         text: `${config.atenderBitacoraLabel} ${obs}`,
         role: config.binnacleRole,
       });
       setPostulaciones(prev => prev.map(p =>
-        p.id === selected.id ? { ...p, status: 'ATTENDED', notes: obs } : p));
+        p.id === selected.id ? { ...p, status: 'ATENDIDO', notes: obs } : p));
       setSelected(null);
       setModalMode(null);
     } catch {
@@ -397,10 +397,10 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
 
   const lista = filtro ? postulaciones.filter(p => p.status === filtro) : postulaciones;
 
-  const countCitas     = postulaciones.filter(p => p.status === 'APPOINTMENT_SCHEDULED').length;
-  const countAtendidos = postulaciones.filter(p => p.status === 'ATTENDED').length;
+  const countCitas     = postulaciones.filter(p => p.status === 'NOTIFICADO_PARA_CITA').length;
+  const countAtendidos = postulaciones.filter(p => p.status === 'ATENDIDO').length;
   const countConCita   = postulaciones.filter(p =>
-    p.status === 'APPOINTMENT_SCHEDULED' && parseCita(p.notes) !== null
+    p.status === 'NOTIFICADO_PARA_CITA' && parseCita(p.notes) !== null
   ).length;
 
   // ── Render ───────────────────────────────────────────────────────────────────

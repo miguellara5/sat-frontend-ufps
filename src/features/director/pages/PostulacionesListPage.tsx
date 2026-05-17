@@ -11,11 +11,11 @@ import type { PostulacionBackend } from '../../materias/services/postulacionServ
 // ── Config estados ────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  PENDING:          { label: 'Pendiente revisión',     color: 'bg-amber-100 text-amber-700', Icon: Clock         },
-  IN_REVIEW:          { label: 'En Vicerrectoría',       color: 'bg-blue-100 text-blue-700',   Icon: CalendarCheck },
-  APPOINTMENT_SCHEDULED: { label: 'Cita agendada',          color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
-  ATTENDED:             { label: 'Atendido',               color: 'bg-teal-100 text-teal-700',   Icon: CheckCircle2  },
-  REJECTED:            { label: 'Rechazado',              color: 'bg-red-100 text-red-700',     Icon: XCircle       },
+  SIN_ATENDER:          { label: 'Pendiente revisión',     color: 'bg-amber-100 text-amber-700', Icon: Clock         },
+  EN_REVISION:          { label: 'En Vicerrectoría',       color: 'bg-blue-100 text-blue-700',   Icon: CalendarCheck },
+  NOTIFICADO_PARA_CITA: { label: 'Cita agendada',          color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
+  ATENDIDO:             { label: 'Atendido',               color: 'bg-teal-100 text-teal-700',   Icon: CheckCircle2  },
+  RECHAZADO:            { label: 'Rechazado',              color: 'bg-red-100 text-red-700',     Icon: XCircle       },
 };
 
 const ROL_LABEL: Record<string, string> = {
@@ -105,15 +105,15 @@ export const PostulacionesListPage = () => {
     }
 
     const estadoDestino: Record<ModalType, string> = {
-      aprobar:  'IN_REVIEW',
-      rechazar: 'REJECTED',
+      aprobar:  'EN_REVISION',
+      rechazar: 'RECHAZADO',
     };
 
     setActionLoading(true);
     try {
       const r = await followupApi.put<PostulacionBackend>(
-        API_ENDPOINTS.followup.applicationStatus(selected.id),
-        { status: estadoDestino[modalType], notes: observacion.trim() || null },
+        API_ENDPOINTS.followup.postulacionEstado(selected.id),
+        { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
       setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));
       const mensajes: Record<ModalType, string> = {

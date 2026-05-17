@@ -113,9 +113,9 @@ export const postulacionService = {
     notes?: string,
   ): Promise<PostulacionBackend | null> {
     try {
-      const r = await followupApi.put<PostulacionBackend>(API_ENDPOINTS.followup.applicationStatus(id), {
-        status,
-        notes: notes ?? null,
+      const r = await followupApi.put<PostulacionBackend>(API_ENDPOINTS.followup.postulacionEstado(id), {
+        estado: status,
+        observacion: notes ?? null,
       });
       return r.data;
     } catch (err) {

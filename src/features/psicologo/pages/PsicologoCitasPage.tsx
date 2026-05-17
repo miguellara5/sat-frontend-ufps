@@ -13,9 +13,9 @@ import type { PostulacionBackend } from '../../materias/services/postulacionServ
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  APPOINTMENT_SCHEDULED: { label: 'Cita programada', color: 'bg-green-100 text-green-700',  Icon: CalendarCheck },
-  ATTENDED:              { label: 'Atendido',         color: 'bg-blue-100  text-blue-700',   Icon: CheckCircle2  },
-  REJECTED:              { label: 'Cancelada',        color: 'bg-red-100   text-red-700',    Icon: XCircle       },
+  NOTIFICADO_PARA_CITA: { label: 'Cita programada', color: 'bg-green-100 text-green-700',  Icon: CalendarCheck },
+  ATENDIDO:             { label: 'Atendido',         color: 'bg-blue-100  text-blue-700',   Icon: CheckCircle2  },
+  RECHAZADO:            { label: 'Cancelada',        color: 'bg-red-100   text-red-700',    Icon: XCircle       },
 };
 
 function formatDate(iso?: string) {
@@ -63,11 +63,11 @@ function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: Nue
           studentEmail: studentEmail.trim() || undefined,
         },
       );
-      // 2. Marcar directamente como APPOINTMENT_SCHEDULED
+      // 2. Marcar directamente como NOTIFICADO_PARA_CITA
       const notes = fecha ? `Cita: ${fecha}${hora ? ` a las ${hora}` : ''}${lugar ? ` · ${lugar}` : ''}` : undefined;
       await followupApi.put(
-        API_ENDPOINTS.followup.applicationStatus(create.data.id),
-        { status: 'APPOINTMENT_SCHEDULED', notes },
+        API_ENDPOINTS.followup.postulacionEstado(create.data.id),
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes },
       );
       onCreada();
     } catch {
@@ -199,8 +199,8 @@ function AtenderModal({ cita, onClose, onAtendida }: AtenderModalProps) {
     setError('');
     try {
       await followupApi.put(
-        API_ENDPOINTS.followup.applicationStatus(cita.id),
-        { status: 'ATTENDED', notes: notas.trim() || undefined },
+        API_ENDPOINTS.followup.postulacionEstado(cita.id),
+        { estado: 'ATENDIDO', observacion: notas.trim() || undefined },
       );
       onAtendida();
     } catch {
@@ -267,8 +267,8 @@ export default function PsicologoCitasPage() {
     setLoading(true);
     setError('');
     try {
-      const { data } = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applications);
-      setCitas(data.filter((p) => p.status === 'APPOINTMENT_SCHEDULED' || p.status === 'ATTENDED'));
+      const { data } = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
+      setCitas(data.filter((p) => p.status === 'NOTIFICADO_PARA_CITA' || p.status === 'ATENDIDO'));
     } catch {
       setError('No se pudieron cargar las citas.');
     } finally {
@@ -280,8 +280,8 @@ export default function PsicologoCitasPage() {
     void cargar();
   }, [cargar]);
 
-  const proximas  = citas.filter((p) => p.status === 'APPOINTMENT_SCHEDULED');
-  const historial = citas.filter((p) => p.status === 'ATTENDED');
+  const proximas  = citas.filter((p) => p.status === 'NOTIFICADO_PARA_CITA');
+  const historial = citas.filter((p) => p.status === 'ATENDIDO');
   const lista     = tab === 'proximas' ? proximas : historial;
 
   return (
