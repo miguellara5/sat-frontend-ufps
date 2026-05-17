@@ -12,6 +12,7 @@ interface BitacoraEntry {
   rol?: string;
   fechaRegistro?: string;
   fecha?: string;
+  date?: string;
 }
 
 const ROL_LABEL: Record<string, string> = {
@@ -24,7 +25,7 @@ function normalizeEntry(raw: BitacoraEntry) {
   return {
     text: raw.text ?? raw.texto ?? '',
     role: raw.role ?? raw.rol ?? '',
-    date: raw.fechaRegistro ?? raw.fecha ?? (raw as any).date ?? '',
+    date: raw.fechaRegistro ?? raw.fecha ?? raw.date ?? '',
   };
 }
 
