@@ -8,7 +8,7 @@ export type ModoAcciones = 'datos' | 'asignaturas' | 'riesgos' | 'postular' | 'b
 
 interface Props {
   mode: ModoAcciones;
-  materiaId: string;
+  materiaId?: string;
   estudianteId: string;
   /** Override del prefijo de ruta. Si no se pasa, se detecta automáticamente desde la URL. */
   baseUrl?: string;
