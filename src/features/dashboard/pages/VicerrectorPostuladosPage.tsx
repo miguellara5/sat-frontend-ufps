@@ -107,7 +107,6 @@ export default function VicerrectorPostuladosPage() {
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
         { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
-      // Actualizar fila en tabla local (el backend retorna 204 sin cuerpo)
       setPostulaciones((prev) => prev.map((p) =>
         p.id === selected.id
           ? { ...p, status: estadoDestino[modalType], notes: observacion.trim() || p.notes }
