@@ -16,9 +16,9 @@ export const VicerrectorDashboardPage = () => {
   const [syncing, setSyncing] = useState(false);
 
   const syncTodos = async (p: string) => {
-    for (const prog of TODOS_PROGRAMAS) {
-      await riesgoService.sync(prog, p).catch(() => {});
-    }
+    await Promise.all(
+      TODOS_PROGRAMAS.map((prog) => riesgoService.sync(prog, p).catch(() => {}))
+    );
   };
 
   const cargar = async (p: string) => {
@@ -123,6 +123,15 @@ export const VicerrectorDashboardPage = () => {
           estudiantes={riesgoData.estudiantes}
           periodoLabel={periodo}
         />
+      )}
+
+      {!loading && riesgoData && riesgoData.estudiantes.length === 0 && (
+        <div className="text-center py-12 text-gray-400 text-sm">
+          No se encontraron estudiantes para el período {periodo}.{' '}
+          <button type="button" onClick={sincronizar} className="underline hover:text-red-600">
+            Sincronizar SIA
+          </button>
+        </div>
       )}
 
       {!loading && !riesgoData && (
