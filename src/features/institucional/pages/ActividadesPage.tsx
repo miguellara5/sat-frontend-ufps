@@ -108,15 +108,12 @@ export default function ActividadesPage() {
   const [form, setForm]                   = useState<FormState>(FORM_EMPTY);
   const [guardando, setGuardando]         = useState(false);
 
-  // ── Reprogramar ───────────────────────────────────────────────────────────
   const [reprogramandoId, setReprogramandoId] = useState<string | null>(null);
   const [reprForm, setReprForm]               = useState<ReprogramarState>({ date: '', time: '', location: '' });
   const [guardandoRepr, setGuardandoRepr]     = useState(false);
 
-  // ── Confirmación eliminar ─────────────────────────────────────────────────
   const [eliminandoId, setEliminandoId]   = useState<string | null>(null);
 
-  // ── Asistencia ────────────────────────────────────────────────────────────
   const [asistenciaActId, setAsistenciaActId]     = useState<string | null>(null);
   const [asistentes, setAsistentes]               = useState<AsistenteActividad[]>([]);
   const [loadingAsistentes, setLoadingAsistentes] = useState(false);
@@ -145,7 +142,9 @@ export default function ActividadesPage() {
     }
   };
 
-  useEffect(() => { cargar(); }, []);
+  useEffect(() => {
+    cargar();
+  }, []);
 
   // ── Filtro por pestaña ────────────────────────────────────────────────────
   const activas   = actividades.filter((a) => a.activo  && !esActividadPasada(a));

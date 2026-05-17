@@ -211,8 +211,6 @@ export default function SugerenciasPage() {
     </div>
   );
 }
-
-  const [sugerencias, setSugerencias] = useState<Sugerencia[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroEstado, setFiltroEstado] = useState<string>('');
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
