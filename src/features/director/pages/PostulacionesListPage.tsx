@@ -111,11 +111,16 @@ export const PostulacionesListPage = () => {
 
     setActionLoading(true);
     try {
-      const r = await followupApi.put<PostulacionBackend>(
+      await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
         { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
-      setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));
+      // Backend retorna 204 sin cuerpo — actualizamos la fila localmente
+      setPostulaciones((prev) => prev.map((p) =>
+        p.id === selected.id
+          ? { ...p, status: estadoDestino[modalType], notes: observacion.trim() || p.notes }
+          : p
+      ));
       const mensajes: Record<ModalType, string> = {
         aprobar:  'Postulación aprobada. Se ha notificado a Vicerrectoría.',
         rechazar: 'Postulación rechazada. Se notificó al docente y al estudiante.',
