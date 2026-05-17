@@ -77,6 +77,33 @@ export interface EstudianteEnMateria {
 
 const PERIODO_ACTUAL = '2026-I';
 
+// Mapping estático facultad → programas (UFPS). Se usa cuando el endpoint no está disponible.
+const FACULTAD_MAP: Record<string, { id: string; nombre: string }> = {
+  '2116': { id: 'FCEA', nombre: 'Facultad de Ciencias Económicas y Administrativas' },
+  '2117': { id: 'FCEA', nombre: 'Facultad de Ciencias Económicas y Administrativas' },
+  '2118': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+  '2119': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+  '2120': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+  '2121': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+};
+
+function buildFacultadesFromProgramas(programas: { codigo: string; nombre: string }[]): FacultadSia[] {
+  const map = new Map<string, FacultadSia>();
+  for (const prog of programas) {
+    const fac = FACULTAD_MAP[prog.codigo];
+    const key = fac?.id ?? prog.codigo;
+    if (!map.has(key)) {
+      map.set(key, {
+        id:       key,
+        nombre:   fac?.nombre ?? `Facultad (${prog.codigo})`,
+        programas: [],
+      });
+    }
+    map.get(key)!.programas.push({ codigo: prog.codigo, nombre: prog.nombre });
+  }
+  return Array.from(map.values());
+}
+
 // ── Servicio ─────────────────────────────────────────────────────────────────
 
 export const riesgoService = {
@@ -95,9 +122,17 @@ export const riesgoService = {
   },
 
   async getFacultades(): Promise<FacultadSia[]> {
+    // 1. Intentar el endpoint dedicado
     try {
       const r = await siaApi.get<FacultadSia[]>(API_ENDPOINTS.sia.facultades);
-      return r.data;
+      if (r.data && r.data.length > 0) return r.data;
+    } catch {
+      // endpoint no disponible → fallback
+    }
+    // 2. Fallback: derivar facultades de la lista de programas
+    try {
+      const r = await siaApi.get<{ codigo: string; nombre: string }[]>(API_ENDPOINTS.sia.programas);
+      return buildFacultadesFromProgramas(r.data ?? []);
     } catch (err) {
       console.warn('riesgoService.getFacultades: no disponible', err);
       return [];
