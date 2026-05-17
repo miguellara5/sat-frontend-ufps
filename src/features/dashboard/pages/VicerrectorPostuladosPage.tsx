@@ -103,12 +103,16 @@ export default function VicerrectorPostuladosPage() {
 
     setActionLoading(true);
     try {
-      const r = await followupApi.put<PostulacionBackend>(
+      await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
         { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
-      // Actualizar fila en tabla local con datos reales del backend
-      setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));
+      // Actualizar fila en tabla local (el backend retorna 204 sin cuerpo)
+      setPostulaciones((prev) => prev.map((p) =>
+        p.id === selected.id
+          ? { ...p, status: estadoDestino[modalType], notes: observacion.trim() || p.notes }
+          : p
+      ));
 
       const mensajes: Record<ModalType, string> = {
         agendar:  'Cita agendada. El estudiante y el jefe de plan han sido notificados.',
