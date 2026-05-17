@@ -224,7 +224,7 @@ export default function VicerrectorPostuladosPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {lista.map((p) => {
-                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.PENDING;
+                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.SIN_ATENDER;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
@@ -255,7 +255,7 @@ export default function VicerrectorPostuladosPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
                           {/* Acciones según estado */}
-                          {p.status === 'IN_REVIEW' && (
+                          {p.status === 'EN_REVISION' && (
                             <>
                               <button
                                 onClick={() => openModal(p, 'agendar')}
@@ -273,7 +273,7 @@ export default function VicerrectorPostuladosPage() {
                               </button>
                             </>
                           )}
-                          {p.status === 'APPOINTMENT_SCHEDULED' && (
+                          {p.status === 'NOTIFICADO_PARA_CITA' && (
                             <button
                               onClick={() => openModal(p, 'atendido')}
                               className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
