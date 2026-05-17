@@ -25,11 +25,11 @@ export interface CasosBienestarConfig {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  PENDING:          { label: 'Pendiente revisión',  color: 'bg-gray-100   text-gray-600',  Icon: Clock        },
-  IN_REVIEW:          { label: 'En revisión',          color: 'bg-amber-100  text-amber-700', Icon: Clock        },
-  APPOINTMENT_SCHEDULED: { label: 'Cita programada',      color: 'bg-green-100  text-green-700', Icon: CalendarCheck },
-  ATTENDED:             { label: 'Atendido',              color: 'bg-blue-100   text-blue-700',  Icon: CheckCircle2 },
-  REJECTED:            { label: 'No procede',            color: 'bg-red-100    text-red-700',   Icon: XCircle      },
+  SIN_ATENDER:          { label: 'Pendiente revisión',  color: 'bg-gray-100   text-gray-600',  Icon: Clock        },
+  EN_REVISION:          { label: 'En revisión',          color: 'bg-amber-100  text-amber-700', Icon: Clock        },
+  NOTIFICADO_PARA_CITA: { label: 'Cita programada',      color: 'bg-green-100  text-green-700', Icon: CalendarCheck },
+  ATENDIDO:             { label: 'Atendido',              color: 'bg-blue-100   text-blue-700',  Icon: CheckCircle2 },
+  RECHAZADO:            { label: 'No procede',            color: 'bg-red-100    text-red-700',   Icon: XCircle      },
 };
 
 const TAG_REUNION = '[Reunión agendada]';
@@ -449,9 +449,9 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
       {/* Filtros */}
       <div className="flex gap-2 flex-wrap">
         {[
-          { val: 'APPOINTMENT_SCHEDULED' as const, label: 'Citas pendientes' },
-          { val: 'ATTENDED' as const,             label: 'Atendidos'        },
-          { val: '' as const,                      label: 'Todos'            },
+          { val: 'NOTIFICADO_PARA_CITA' as const, label: 'Citas pendientes' },
+          { val: 'ATENDIDO' as const,             label: 'Atendidos'        },
+          { val: '' as const,                     label: 'Todos'            },
         ].map(({ val, label }) => (
           <button key={label} onClick={() => setFiltro(val)}
             className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors border ${
@@ -483,7 +483,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
           <div className="flex flex-col items-center gap-3 py-16 text-gray-400">
             <ClipboardList size={40} className="opacity-20" />
             <p className="text-sm">
-              {filtro === 'APPOINTMENT_SCHEDULED'
+              {filtro === 'NOTIFICADO_PARA_CITA'
                 ? 'No hay citas pendientes.'
                 : 'No hay casos para este filtro.'}
             </p>
