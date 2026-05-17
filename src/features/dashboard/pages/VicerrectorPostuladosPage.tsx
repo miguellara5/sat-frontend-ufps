@@ -54,7 +54,7 @@ export default function VicerrectorPostuladosPage() {
     setLoading(true);
     setError('');
     try {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applications);
       setPostulaciones(r.data);
     } catch {
       setError('No se pudieron cargar las postulaciones. Verifica la conexión con el servidor.');
@@ -96,16 +96,16 @@ export default function VicerrectorPostuladosPage() {
     }
 
     const estadoDestino: Record<ModalType, string> = {
-      agendar:  'NOTIFICADO_PARA_CITA',
-      rechazar: 'RECHAZADO',
-      atendido: 'ATENDIDO',
+      agendar:  'APPOINTMENT_SCHEDULED',
+      rechazar: 'REJECTED',
+      atendido: 'ATTENDED',
     };
 
     setActionLoading(true);
     try {
       const r = await followupApi.put<PostulacionBackend>(
-        API_ENDPOINTS.followup.postulacionEstado(selected.id),
-        { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
+        API_ENDPOINTS.followup.applicationStatus(selected.id),
+        { status: estadoDestino[modalType], notes: observacion.trim() || null },
       );
       // Actualizar fila en tabla local con datos reales del backend
       setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));
@@ -156,11 +156,11 @@ export default function VicerrectorPostuladosPage() {
       {/* Filtros */}
       <div className="flex gap-2 flex-wrap">
         {[
-          { key: '',                     label: 'Todos' },
-          { key: 'EN_REVISION',          label: 'Pendiente revisión' },
-          { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
-          { key: 'ATENDIDO',             label: 'Atendido' },
-          { key: 'RECHAZADO',            label: 'Rechazado' },
+          { key: '',                        label: 'Todos' },
+          { key: 'IN_REVIEW',              label: 'Pendiente revisión' },
+          { key: 'APPOINTMENT_SCHEDULED',  label: 'Cita agendada' },
+          { key: 'ATTENDED',               label: 'Atendido' },
+          { key: 'REJECTED',               label: 'Rechazado' },
         ].map(({ key, label }) => (
           <button
             key={key}
