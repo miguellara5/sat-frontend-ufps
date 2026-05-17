@@ -295,7 +295,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
-  const [filtro,   setFiltro]   = useState<'NOTIFICADO_PARA_CITA' | 'ATENDIDO' | ''>('NOTIFICADO_PARA_CITA');
+  const [filtro,   setFiltro]   = useState<'SIN_ATENDER' | 'EN_REVISION' | 'NOTIFICADO_PARA_CITA' | 'ATENDIDO' | ''>('');
   const [selected, setSelected] = useState<PostulacionBackend | null>(null);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -306,11 +306,13 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     setError('');
     (async () => {
       const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
-      return r.data.filter(p =>
-        p.status === 'NOTIFICADO_PARA_CITA' || p.status === 'ATENDIDO');
+      return r.data.filter(p => p.status !== 'RECHAZADO');
     })()
       .then(setPostulaciones)
-      .catch(() => setError('No se pudieron cargar los casos.'))
+      .catch((err) => {
+        console.error('[CasosBienestarPage] Error al cargar casos:', err);
+        setError('No se pudieron cargar los casos.');
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -383,6 +385,18 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     }
   };
 
+  // ── Tomar caso (SIN_ATENDER → EN_REVISION) ───────────────────────────────────
+
+  const handleTomarCaso = async (p: PostulacionBackend) => {
+    try {
+      await postulacionService.actualizarEstado(p.id, 'EN_REVISION', p.notes ?? undefined);
+      setPostulaciones(prev => prev.map(x =>
+        x.id === p.id ? { ...x, status: 'EN_REVISION' } : x));
+    } catch (err) {
+      console.error('[CasosBienestarPage] Error al tomar caso:', err);
+    }
+  };
+
   const openModal = (p: PostulacionBackend, mode: ModalMode) => {
     setSelected(p);
     setModalMode(mode);
@@ -397,7 +411,8 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
 
   const lista = filtro ? postulaciones.filter(p => p.status === filtro) : postulaciones;
 
-  const countCitas     = postulaciones.filter(p => p.status === 'NOTIFICADO_PARA_CITA').length;
+  const countNuevos    = postulaciones.filter(p => p.status === 'SIN_ATENDER').length;
+  const countRevision  = postulaciones.filter(p => p.status === 'EN_REVISION').length;
   const countAtendidos = postulaciones.filter(p => p.status === 'ATENDIDO').length;
   const countConCita   = postulaciones.filter(p =>
     p.status === 'NOTIFICADO_PARA_CITA' && parseCita(p.notes) !== null
@@ -433,12 +448,16 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Pendientes de reunión</p>
-          <p className="text-3xl font-extrabold text-green-600">{countCitas - countConCita}</p>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Casos nuevos</p>
+          <p className="text-3xl font-extrabold text-amber-600">{countNuevos}</p>
+        </div>
+        <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">En revisión</p>
+          <p className="text-3xl font-extrabold text-orange-600">{countRevision}</p>
         </div>
         <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Reuniones agendadas</p>
-          <p className="text-3xl font-extrabold text-red-600">{countConCita}</p>
+          <p className="text-3xl font-extrabold text-green-600">{countConCita}</p>
         </div>
         <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Ya atendidos</p>
@@ -449,9 +468,11 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
       {/* Filtros */}
       <div className="flex gap-2 flex-wrap">
         {[
-          { val: 'NOTIFICADO_PARA_CITA' as const, label: 'Citas pendientes' },
-          { val: 'ATENDIDO' as const,             label: 'Atendidos'        },
-          { val: '' as const,                     label: 'Todos'            },
+          { val: 'SIN_ATENDER' as const,          label: 'Nuevos'          },
+          { val: 'EN_REVISION' as const,          label: 'En revisión'     },
+          { val: 'NOTIFICADO_PARA_CITA' as const, label: 'Con cita'        },
+          { val: 'ATENDIDO' as const,             label: 'Atendidos'       },
+          { val: '' as const,                     label: 'Todos'           },
         ].map(({ val, label }) => (
           <button key={label} onClick={() => setFiltro(val)}
             className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors border ${
@@ -483,9 +504,11 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
           <div className="flex flex-col items-center gap-3 py-16 text-gray-400">
             <ClipboardList size={40} className="opacity-20" />
             <p className="text-sm">
-              {filtro === 'NOTIFICADO_PARA_CITA'
-                ? 'No hay citas pendientes.'
-                : 'No hay casos para este filtro.'}
+              {filtro === 'SIN_ATENDER'           ? 'No hay casos nuevos.'
+               : filtro === 'EN_REVISION'         ? 'No hay casos en revisión.'
+               : filtro === 'NOTIFICADO_PARA_CITA'? 'No hay citas pendientes.'
+               : filtro === 'ATENDIDO'            ? 'No hay casos atendidos.'
+               : 'No hay casos asignados.'}
             </p>
           </div>
         )}
@@ -504,9 +527,11 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
               </thead>
               <tbody>
                 {lista.map((p, idx) => {
-                  const cfg         = ESTADO_CFG[p.status] ?? ESTADO_CFG.PENDING;
-                  const pendiente   = p.status === 'APPOINTMENT_SCHEDULED';
-                  const citaInfo    = parseCita(p.notes);
+                  const cfg            = ESTADO_CFG[p.status] ?? ESTADO_CFG['SIN_ATENDER'];
+                  const pendiente      = p.status === 'NOTIFICADO_PARA_CITA';
+                  const enRevision     = p.status === 'EN_REVISION';
+                  const sinAtender     = p.status === 'SIN_ATENDER';
+                  const citaInfo       = parseCita(p.notes);
                   const reunionAgendada = citaInfo !== null;
 
                   return (
@@ -557,8 +582,19 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-1.5">
 
-                          {/* Agendar reunión (solo si no hay una ya) */}
-                          {pendiente && !reunionAgendada && (
+                          {/* Tomar caso (SIN_ATENDER → EN_REVISION) */}
+                          {sinAtender && (
+                            <button
+                              onClick={() => handleTomarCaso(p)}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
+                            >
+                              <Clock size={13} />
+                              Tomar caso
+                            </button>
+                          )}
+
+                          {/* Agendar reunión (EN_REVISION o NOTIFICADO sin fecha) */}
+                          {(enRevision || (pendiente && !reunionAgendada)) && (
                             <button
                               onClick={() => openModal(p, 'agendar')}
                               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
@@ -579,7 +615,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                             </button>
                           )}
 
-                          {/* Registrar atención (solo si ya hay reunión o sin restricción) */}
+                          {/* Registrar atención (NOTIFICADO_PARA_CITA) */}
                           {pendiente && (
                             <button
                               onClick={() => openModal(p, 'atender')}
