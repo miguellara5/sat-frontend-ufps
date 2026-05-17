@@ -102,6 +102,7 @@ export const BitacoraPage = () => {
 
   const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
+  if (!estudiante) return null;
 
   const isDirector = location.pathname.startsWith('/director/');
   const isDashboard = location.pathname.startsWith('/dashboard/');
