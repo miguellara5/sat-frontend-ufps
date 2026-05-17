@@ -103,6 +103,7 @@ export const PostularEstudiantePage = () => {
         applicantCode: user?.username ?? 'docente',
         applicantRole: user?.rol ?? 'DOCENTE',
         reason:        motivo,
+        studentEmail:  estudiante.email,
       });
     } catch (err) {
       console.error('PostularEstudiantePage: error al guardar postulación', err);
