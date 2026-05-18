@@ -22,7 +22,7 @@ export const API_ENDPOINTS = {
     todos: '/alertas/riesgo/todos',
   },
   followup: {
-    postulaciones: '/postulaciones',
+    postulaciones: '/postulaciones/all',
     postulacionEstado: (id: string) => `/postulaciones/${id}/estado`,
     postulacionesEstudiante: (codigo: string) => `/postulaciones/estudiante/${codigo}`,
     binnacle: '/v1/binnacle',
@@ -36,7 +36,8 @@ export const API_ENDPOINTS = {
     actividadReprogramar:  (id: string) => `/activities/${id}/reschedule`,
     actividadAsistentes:   (id: string) => `/activities/${id}/attendees`,
     // aliases en inglés apuntando a rutas en español (compatibilidad)
-    applications: '/postulaciones',
+    applications: '/postulaciones',             // POST crear
+    applicationsGet: '/postulaciones/all',       // GET listar (sub-ruta explícita)
     applicationStatus: (id: string) => `/postulaciones/${id}/estado`,
     applicationsByStudent: (codigo: string) => `/postulaciones/estudiante/${codigo}`,
     // Historia psicológica

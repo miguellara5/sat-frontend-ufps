@@ -85,7 +85,7 @@ export const postulacionService = {
   /** Lista postulaciones con filtros opcionales. Retorna [] si falla. */
   async listar(params?: { program?: string; status?: string }): Promise<Postulacion[]> {
     try {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applications, { params });
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applicationsGet, { params });
       return r.data.map(toPostulacion);
     } catch (err) {
       console.warn('postulacionService.listar: API no disponible', err);
