@@ -37,9 +37,13 @@ export const sugerenciaService = {
     authorCode?: string;
     status?: string;
   }): Promise<Sugerencia[]> => {
+    // The backend GET /suggestions endpoint has no query-param filtering.
+    // When authorCode is provided, use the dedicated /author/{code} route.
+    if (params?.authorCode) {
+      return sugerenciaService.listarPorAutor(params.authorCode);
+    }
     const { data } = await followupApi.get<Sugerencia[]>(
-      API_ENDPOINTS.followup.sugerencias,
-      { params }
+      API_ENDPOINTS.followup.sugerencias
     );
     return data;
   },

@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download, BarChart3, ListChecks, Calendar } from 'lucide-react';
 import type { EstudianteMateria, Materia } from '../../materias/types';
 import materiasData    from '../../materias/mocks/materias.json';
 import estudiantesData from '../../materias/mocks/estudiantes.json';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
-import { NOMBRE_PROGRAMA_DIRECTOR, PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../config/programaDirector';
+import { NOMBRE_PROGRAMA_DIRECTOR, COD_PROGRAMA_DIRECTOR, PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../config/programaDirector';
 import { estudiantesDelProgramaEnPeriodo } from '../utils/listadoPrograma';
 import { abrirVistaImprimibleListado } from '../utils/imprimirListadoHTML';
 import { Badge } from '../../../components/ui/Badge';
@@ -26,7 +26,14 @@ function conteosRiesgo(list: EstudianteMateria[]) {
 
 export const DirectorReportesPage = () => {
   const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_SISTEMA);
-  const postulaciones = usePostulacionesStore((s) => s.postulaciones);
+  const postulaciones       = usePostulacionesStore((s) => s.postulaciones);
+  const cargarPostulaciones = usePostulacionesStore((s) => s.cargar);
+
+  // Hydrate from API on mount
+  useEffect(() => {
+    cargarPostulaciones(COD_PROGRAMA_DIRECTOR);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const enPrograma = useMemo(
     () => estudiantesDelProgramaEnPeriodo(todosEst, materias, periodo),
@@ -36,7 +43,8 @@ export const DirectorReportesPage = () => {
 
   const postulacionesPrograma = useMemo(
     () => postulaciones.filter((p) => {
-      const enPlan = p.carrera === NOMBRE_PROGRAMA_DIRECTOR;
+      // Accept both the friendly program name (local) and the program code (from API)
+      const enPlan = p.carrera === NOMBRE_PROGRAMA_DIRECTOR || p.carrera === COD_PROGRAMA_DIRECTOR;
       const esPeriodo = periodoAcademicoDeEstudiante({ id: p.estudianteId } as EstudianteMateria) === periodo;
       return enPlan && esPeriodo;
     }),

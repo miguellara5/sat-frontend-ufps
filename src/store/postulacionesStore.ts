@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { EstadoPostulacion, Postulacion } from '../features/materias/types';
+import { postulacionService } from '../features/materias/services/postulacionService';
 
 export type { Postulacion };
 
@@ -24,6 +25,12 @@ interface PostulacionesState {
   postulaciones: Postulacion[];
   notificaciones: Notificacion[];
 
+  /**
+   * Hydrates postulaciones from the real API, merging with any local entries.
+   * Call this on any director page that needs up-to-date status.
+   */
+  cargar: (programCode?: string) => Promise<void>;
+
   /** Crea una postulación y genera notificación para el director. Retorna el id generado. */
   postular: (data: PostulacionInput) => string;
   /** Director aprueba; genera notificación para el docente. */
@@ -46,6 +53,23 @@ export const usePostulacionesStore = create<PostulacionesState>()(
     (set, get) => ({
       postulaciones: [],
       notificaciones: [],
+
+      cargar: async (programCode?: string) => {
+        try {
+          const lista = await postulacionService.listar(
+            programCode ? { program: programCode } : undefined
+          );
+          set((s) => {
+            // API records are authoritative — replace any local entry with same id;
+            // keep local entries that haven't reached the backend yet (no matching id).
+            const apiIds = new Set(lista.map((p) => p.id));
+            const soloLocales = s.postulaciones.filter((p) => !apiIds.has(p.id));
+            return { postulaciones: [...soloLocales, ...lista] };
+          });
+        } catch {
+          // silently fall back to whatever is in the local store
+        }
+      },
 
       postular: (data: PostulacionInput) => {
         const id = genId();

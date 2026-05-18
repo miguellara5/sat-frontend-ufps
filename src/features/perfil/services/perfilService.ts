@@ -13,7 +13,7 @@ export const perfilService = {
    * Si no existe en el backend actual, lanza error controlado para mostrarlo en la UI.
    */
   changePassword: async (payload: ChangePasswordPayload): Promise<void> => {
-    await authApi.put('/auth/me/password', payload);
+    await authApi.patch('/auth/me/password', payload);
   },
 
   /**

@@ -230,7 +230,10 @@ export const DirectorEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
               paginated.map((e) => {
                 const riskKey    = e.nivelRiesgo ?? 'SinRiesgo';
                 const risk       = riskBadge[riskKey];
-                const postulacion = postulaciones.find((p) => p.estudianteId === e.id && p.materiaId === materiaId);
+                // Match by student code (real backend key); the API does not store materiaId.
+                const postulacion = postulaciones.find(
+                  (p) => p.estudianteId === e.codigo || p.estudianteCodigo === e.codigo
+                );
                 const estadoBadge = postulacion ? (ESTADO_BADGE[postulacion.estado] ?? ESTADO_BADGE.PENDIENTE) : null;
 
                 return (
@@ -259,7 +262,7 @@ export const DirectorEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
                       <div className="flex items-center justify-end gap-2">
                         <ActionIconButton
                           tooltip="Ver estudiante"
-                          onClick={() => navigate(`/director/materias/${materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
+                          onClick={() => navigate(`/director/materias/${materiaId}/estudiante/${e.codigo}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
                           hoverClass="hover:text-blue-600 hover:bg-blue-50"
                         >
                           <Eye size={16} />
@@ -267,7 +270,7 @@ export const DirectorEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
                         <ActionIconButton
                           tooltip={postulacion ? 'Ya postulado' : 'Postular estudiante'}
                           onClick={() => {
-                            if (!postulacion) navigate(`/director/materias/${materiaId}/estudiante/${e.id}/postular`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } });
+                            if (!postulacion) navigate(`/director/materias/${materiaId}/estudiante/${e.codigo}/postular`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } });
                           }}
                           hoverClass={postulacion ? 'opacity-40 cursor-not-allowed' : 'hover:text-red-600 hover:bg-red-50'}
                         >

@@ -66,10 +66,11 @@ function extractUserFromToken(token: string): User | null {
   };
 }
 
-function buildCodigoDocumentoBody(codigo: string, documento: string, password: string) {
+function buildCodigoDocumentoBody(codigo: string, _documento: string, password: string) {
+  // El backend LoginRequest solo acepta {username, password}.
+  // El código del estudiante se envía como username; el documento no es validado aquí.
   return {
-    codigo: codigo.trim(),
-    documento: documento.trim(),
+    username: codigo.trim(),
     password,
   };
 }

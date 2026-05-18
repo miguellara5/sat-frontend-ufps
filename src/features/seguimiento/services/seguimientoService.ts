@@ -5,10 +5,26 @@ import mockBitacora from '../mocks/bitacora.json';
 
 const bitacoraMock = mockBitacora as Seguimiento[];
 
+/**
+ * Mapea la respuesta del backend (campos en inglés: {id, student, text, role, date})
+ * al tipo Seguimiento del frontend (campos en español: {id, codigoEstudiante, texto, rol, fechaRegistro}).
+ * También acepta el formato español por si la respuesta ya viene mapeada.
+ */
+function mapBinnacle(raw: Record<string, unknown>): Seguimiento {
+  return {
+    id:               (raw.id               as string) ?? undefined,
+    codigoEstudiante: (raw.student           as string) ?? (raw.codigoEstudiante as string) ?? '',
+    texto:            (raw.text              as string) ?? (raw.texto            as string) ?? '',
+    rol:              ((raw.role ?? raw.rol) as Seguimiento['rol']) ?? 'tutor',
+    fechaRegistro:    (raw.date              as string) ?? (raw.fechaRegistro    as string) ?? undefined,
+  };
+}
+
 export const seguimientoService = {
   getTodos: async () => {
     try {
-      return await followupApi.get<Seguimiento[]>(API_ENDPOINTS.followup.binnacle);
+      const resp = await followupApi.get<Record<string, unknown>[]>(API_ENDPOINTS.followup.binnacle);
+      return { data: resp.data.map(mapBinnacle) };
     } catch {
       return { data: bitacoraMock };
     }
@@ -16,7 +32,10 @@ export const seguimientoService = {
 
   getByEstudiante: async (codigoEstudiante: string) => {
     try {
-      return await followupApi.get<Seguimiento[]>(API_ENDPOINTS.followup.binnacleByStudent(codigoEstudiante));
+      const resp = await followupApi.get<Record<string, unknown>[]>(
+        API_ENDPOINTS.followup.binnacleByStudent(codigoEstudiante)
+      );
+      return { data: resp.data.map(mapBinnacle) };
     } catch {
       const filtered = bitacoraMock.filter((b) => b.codigoEstudiante === codigoEstudiante);
       return { data: filtered };

@@ -2,6 +2,12 @@
 export const NOMBRE_PROGRAMA_DIRECTOR = 'Ingeniería de Sistemas';
 
 /**
+ * Código SIA del programa (prefijo de materiaId, e.g. "2118-…").
+ * Usado para consultar postulaciones filtradas por programa en el backend.
+ */
+export const COD_PROGRAMA_DIRECTOR = '2118';
+
+/**
  * Período académico en el que el sistema está en funcionamiento.
  * Se usa como vista inicial al entrar a la home del director.
  */

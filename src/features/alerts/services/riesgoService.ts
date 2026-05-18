@@ -139,9 +139,18 @@ export const riesgoService = {
     }
   },
 
-  async getMateriasRiesgo(programa: string): Promise<MateriaRiesgoSia[]> {
+  async getMateriasRiesgo(
+    programa: string,
+    ano: string = new Date().getFullYear().toString(),
+    semestre: string = '1',
+  ): Promise<EstudianteRiesgoSnapshot[]> {
+    // El backend devuelve List<EstudianteRiesgoSia> (estudiantes con riesgo), no materias agregadas.
+    // Pasamos los parámetros requeridos ano y semestre (sin ellos Spring devuelve 400).
     try {
-      const r = await siaApi.get<MateriaRiesgoSia[]>(API_ENDPOINTS.sia.materiasRiesgo(programa));
+      const r = await siaApi.get<EstudianteRiesgoSnapshot[]>(
+        API_ENDPOINTS.sia.materiasRiesgo(programa),
+        { params: { ano, semestre } },
+      );
       return r.data;
     } catch (err) {
       console.warn('riesgoService.getMateriasRiesgo: no disponible', err);
@@ -155,8 +164,9 @@ export const riesgoService = {
     grupo: string,
   ): Promise<EstudianteEnMateria[]> {
     try {
+      // Endpoint correcto: /sia/docentes/{codCar}/cursos/{codMat}/grupo/{grupo}/estudiantes
       const r = await siaApi.get<EstudianteEnMateria[]>(
-        API_ENDPOINTS.sia.cursoEstudiantes(programa, curso, grupo),
+        API_ENDPOINTS.sia.estudiantesGrupo(programa, curso, grupo),
       );
       return r.data;
     } catch (err) {

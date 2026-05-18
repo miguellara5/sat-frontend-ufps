@@ -6,6 +6,7 @@ import type { Materia, EstudianteMateria } from '../../materias/types';
 import { siaDocenteService }     from '../../materias/services/siaDocenteService';
 import { DirectorEstudiantesTable } from '../components/DirectorEstudiantesTable';
 import { LoadingState }          from '../../../components/feedback/LoadingState';
+import { usePostulacionesStore } from '../../../store/postulacionesStore';
 
 /** Parsea "codCarMat-codMatMat-grupo" */
 function parseId(id: string): [string, string, string] | null {
@@ -25,6 +26,8 @@ export const DirectorMateriaDetallePage = () => {
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
   const [loading,     setLoading]     = useState(true);
 
+  const cargarPostulaciones = usePostulacionesStore((s) => s.cargar);
+
   const parsed = id ? parseId(id) : null;
 
   useEffect(() => {
@@ -36,6 +39,15 @@ export const DirectorMateriaDetallePage = () => {
       .then(setEstudiantes)
       .catch(console.error)
       .finally(() => setLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // Hydrate postulaciones from the API whenever this page mounts
+  useEffect(() => {
+    if (parsed) {
+      const programCode = parsed[0]; // codCarMat is the program code
+      cargarPostulaciones(programCode);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 

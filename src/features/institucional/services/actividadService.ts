@@ -95,25 +95,32 @@ export const actividadService = {
   },
 
   activar: async (id: string): Promise<void> => {
-    await followupApi.post(API_ENDPOINTS.followup.actividadActivar(id));
+    await followupApi.put(API_ENDPOINTS.followup.actividadActivar(id));
   },
 
   desactivar: async (id: string): Promise<void> => {
-    await followupApi.post(API_ENDPOINTS.followup.actividadDesactivar(id));
+    await followupApi.put(API_ENDPOINTS.followup.actividadDesactivar(id));
   },
 
   reprogramar: async (id: string, payload: ReprogramarActividadPayload): Promise<void> => {
-    await followupApi.patch(API_ENDPOINTS.followup.actividadReprogramar(id), payload);
+    // Backend espera PUT con {newDate}; time y location no soportados aún
+    await followupApi.put(API_ENDPOINTS.followup.actividadReprogramar(id), {
+      newDate: payload.date,
+    });
   },
 
   getAsistentes: async (id: string): Promise<AsistenteActividad[]> => {
-    const { data } = await followupApi.get<AsistenteActividad[]>(
+    // Backend devuelve List<String> (códigos de estudiante); mapeamos a AsistenteActividad
+    const { data } = await followupApi.get<string[]>(
       API_ENDPOINTS.followup.actividadAsistentes(id)
     );
-    return data;
+    return (data ?? []).map((codigo) => ({ codigoEstudiante: codigo }));
   },
 
   registrarAsistencia: async (id: string, codigoEstudiante: string): Promise<void> => {
-    await followupApi.post(API_ENDPOINTS.followup.actividadAsistentes(id), { codigoEstudiante });
+    // Backend espera { attendees: string[] }
+    await followupApi.post(API_ENDPOINTS.followup.actividadAsistentes(id), {
+      attendees: [codigoEstudiante],
+    });
   },
 };
