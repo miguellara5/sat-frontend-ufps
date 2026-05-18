@@ -54,7 +54,7 @@ export default function VicerrectorPostuladosPage() {
     setLoading(true);
     setError('');
     try {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applications);
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applicationsGet);
       setPostulaciones(r.data);
     } catch {
       setError('No se pudieron cargar las postulaciones. Verifica la conexión con el servidor.');
