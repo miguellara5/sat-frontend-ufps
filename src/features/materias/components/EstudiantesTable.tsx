@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Search, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
 import type { EstudianteMateria, NivelRiesgo } from '../types';
 import type { PostulacionBackend } from '../services/postulacionService';
-import { postulacionService } from '../services/postulacionService';
+import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 
 type SortField = 'codigo' | 'nombre';
 type SortDir   = 'asc' | 'desc';
@@ -97,17 +98,9 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
   const [sortDir,   setSortDir]   = useState<SortDir>('asc');
 
   useEffect(() => {
-    // Cargar postulaciones activas desde MongoDB para mostrar en columna Seguimiento
-    postulacionService.listar()
-      .then((data) => {
-        // Convertir al formato backend para tener el estado real
-        const raw = data.map((p) => ({
-          id:          p.id,
-          studentCode: p.estudianteCodigo,
-          status:      p.estado, // PENDIENTE | APROBADA | RECHAZADA (mapeado)
-        } as PostulacionBackend));
-        setPostulacionesApi(raw);
-      })
+    // Cargar postulaciones desde el backend con el estado real (SIN_ATENDER, EN_REVISION, etc.)
+    followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones)
+      .then(r => setPostulacionesApi(r.data))
       .catch(() => setPostulacionesApi([]));
   }, []);
 
