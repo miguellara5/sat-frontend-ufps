@@ -28,7 +28,8 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
   const navState    = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
 
   // Detecta si estamos dentro del flujo del director para construir las URLs correctas
-  const isDirector  = location.pathname.startsWith('/director/');
+  const isDirector      = location.pathname.startsWith('/director/');
+  const isDashboardContext = location.pathname.startsWith('/dashboard/');
   const url = baseUrlProp
     ?? (isDirector
       ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
@@ -94,8 +95,8 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
           </div>
         )}
 
-        {/* Botón Postular (en todas las vistas excepto la de postular) */}
-        {!enPostular && (
+        {/* Botón Postular (solo en flujos de materias/director, no desde el dashboard) */}
+        {!enPostular && !isDashboardContext && (
           <button
             onClick={() => !yaPostulado && navigate(`${url}/postular`, { state: navState })}
             disabled={yaPostulado}
