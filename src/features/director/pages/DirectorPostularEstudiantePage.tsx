@@ -96,6 +96,7 @@ export const DirectorPostularEstudiantePage = () => {
         applicantCode: user?.username ?? 'director',
         applicantRole: 'DIRECTOR',
         reason:        motivo,
+        studentEmail:  estudiante.email,
       });
       // Mover a IN_REVIEW para que el Vicerrector pueda revisarla y aprobarla
       await postulacionService.actualizarEstado(creada.id, 'IN_REVIEW');
