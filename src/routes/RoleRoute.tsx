@@ -21,7 +21,7 @@ const HOME_POR_ROL: Record<string, string> = {
   DIRECTOR:    '/director/inicio',
   VICERRECTOR: '/dashboard',
   PSICOLOGO:   '/dashboard',
-  MEDICO:      '/dashboard',
+  MEDICO:      '/medico',
   COORDINADOR: '/dashboard',
 };
 
