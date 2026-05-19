@@ -222,19 +222,16 @@ export default function MedicoPostuladosPage() {
                   </p>
                   <p className="text-xs text-gray-500">
                     Código: <span className="font-medium text-gray-700">{p.studentCode}</span>
-                    {p.program && (
-                      <> &middot; Programa: <span className="font-medium text-gray-700">{p.program}</span></>
+                    {p.programCode && (
+                      <> &middot; Programa: <span className="font-medium text-gray-700">{p.programCode}</span></>
                     )}
                   </p>
                   <p className="text-xs text-gray-400">
                     Postulado: {formatDate(p.createdAt)}
-                    {p.appointmentDate && (
-                      <> &middot; Cita: {formatDate(p.appointmentDate)}</>
-                    )}
                   </p>
-                  {p.motivoPostulacion && (
+                  {p.reason && (
                     <p className="text-xs text-gray-600 mt-1 italic">
-                      &ldquo;{p.motivoPostulacion}&rdquo;
+                      &ldquo;{p.reason}&rdquo;
                     </p>
                   )}
                 </div>
