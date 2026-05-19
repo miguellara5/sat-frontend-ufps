@@ -65,7 +65,7 @@ export const AppRoutes = () => (
             <Route path="/login" element={<LoginRoute />} />
           </Route>
 
-          {/* Callback de Google OAuth2 — fuera del layout autenticado */}
+          {/* Callback de Google OAuth2 - fuera del layout autenticado */}
           <Route path="/login/estudiante/google-callback" element={<GoogleCallbackPage />} />
 
           {/* Rutas privadas */}

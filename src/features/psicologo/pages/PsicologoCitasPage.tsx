@@ -19,7 +19,7 @@ const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.Ele
 };
 
 function formatDate(iso?: string) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 

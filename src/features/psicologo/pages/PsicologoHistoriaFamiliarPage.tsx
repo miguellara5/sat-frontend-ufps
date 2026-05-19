@@ -177,7 +177,7 @@ function HistoriaFamiliarView({ historia, onEditar }: HistoriaViewProps) {
       {campos.map(([label, value]) => (
         <div key={label}>
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">{label}</p>
-          <p className="text-sm text-gray-700 whitespace-pre-wrap">{value || <span className="italic text-gray-400">—</span>}</p>
+          <p className="text-sm text-gray-700 whitespace-pre-wrap">{value || <span className="italic text-gray-400">-</span>}</p>
         </div>
       ))}
 

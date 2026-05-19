@@ -170,7 +170,7 @@ export const DirectorProgramaEstudiantesTable = ({
     const riesgoLabel = (e: EstudianteMateria) =>
       e.nivelRiesgo == null ? 'Sin riesgo' : e.nivelRiesgo;
     abrirVistaImprimibleListado({
-      titulo: 'Listado de estudiantes — SAT (Director)',
+      titulo: 'Listado de estudiantes - SAT (Director)',
       subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${periodoLabel} · Filtros de búsqueda aplicados (${sorted.length} registros)`,
       columnas: ['Código', 'Apellidos y nombres', 'Materia', 'Nivel de riesgo'],
       filas: sorted.map((e) => [

@@ -60,7 +60,7 @@ export const usePostulacionesStore = create<PostulacionesState>()(
             programCode ? { program: programCode } : undefined
           );
           set((s) => {
-            // API records are authoritative — replace any local entry with same id;
+            // API records are authoritative - replace any local entry with same id;
             // keep local entries that haven't reached the backend yet (no matching id).
             const apiIds = new Set(lista.map((p) => p.id));
             const soloLocales = s.postulaciones.filter((p) => !apiIds.has(p.id));

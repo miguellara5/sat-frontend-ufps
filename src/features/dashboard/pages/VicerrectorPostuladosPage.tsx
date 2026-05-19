@@ -29,7 +29,7 @@ const ROL_LABEL: Record<string, string> = {
 type ModalType = 'agendar' | 'rechazar' | 'atendido';
 
 function formatDate(iso?: string): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 

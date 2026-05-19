@@ -123,7 +123,7 @@ function TablaEstudiantesPrograma({ estudiantes }: { estudiantes: EstudianteRies
                       {e.apellido}, {e.nombre}
                     </td>
                     <td className="px-6 py-3.5 text-sm font-semibold text-gray-700">
-                      {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '—'}
+                      {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '-'}
                     </td>
                     <td className="px-6 py-3.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -158,7 +158,7 @@ export const DirectorHomePage = () => {
   const [loading,   setLoading]   = useState(true);
   const [usandoMock, setUsandoMock] = useState(false);
 
-  // Usado por el botón "Sincronizar" (event handler — setState síncrono permitido)
+  // Usado por el botón "Sincronizar" (event handler - setState síncrono permitido)
   const cargarRiesgo = async (p: string) => {
     setLoading(true);
     await riesgoService.sync(COD_PROGRAMA, p);
@@ -172,7 +172,7 @@ export const DirectorHomePage = () => {
     setLoading(false);
   };
 
-  // Solo promise chains en el efecto — sin setState síncrono
+  // Solo promise chains en el efecto - sin setState síncrono
   useEffect(() => {
     let cancelled = false;
     riesgoService
@@ -205,7 +205,7 @@ export const DirectorHomePage = () => {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>
-            Inicio — Plan de estudios
+            Inicio - Plan de estudios
           </h1>
           <p className="text-sm text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
             <GraduationCap size={16} className="text-gray-400 shrink-0" />

@@ -191,7 +191,7 @@ function VicerrectorDashboard() {
           <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard Institucional</h1>
           <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
             <GraduationCap size={16} className="text-gray-400" />
-            Sistema de Alertas Tempranas — UFPS
+            Sistema de Alertas Tempranas - UFPS
           </p>
         </div>
         <button onClick={sincronizar} disabled={syncing || loading}
@@ -263,7 +263,7 @@ function VicerrectorDashboard() {
             return (
               <section>
                 <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <GraduationCap size={14} className="text-red-500" /> Carreras — {nav.facultadNombre}
+                  <GraduationCap size={14} className="text-red-500" /> Carreras - {nav.facultadNombre}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {(fac?.programas ?? []).map((prog) => {
@@ -295,7 +295,7 @@ function VicerrectorDashboard() {
           {nav.tipo === 'periodos' && (
             <section>
               <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
-                <Clock size={14} className="text-red-500" /> Período académico — {nav.programaNombre}
+                <Clock size={14} className="text-red-500" /> Período académico - {nav.programaNombre}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {PERIODOS_LISTA.map((p) => (
@@ -512,7 +512,7 @@ function PsicologoDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">Panel de seguimiento psicológico — SAT UFPS</p>
+          <p className="text-sm text-gray-500 mt-1">Panel de seguimiento psicológico - SAT UFPS</p>
         </div>
         <button onClick={sincronizar} disabled={syncing || loading}
           className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors shadow-sm"
@@ -557,7 +557,7 @@ function PsicologoDashboard() {
                 <span className={`w-2.5 h-2.5 rounded-full ${cfg.dot}`} />
                 <p className={`text-xs font-semibold uppercase tracking-wide ${cfg.color}`}>{cfg.label}</p>
               </div>
-              <p className={`text-3xl font-extrabold ${cfg.color}`}>{loading ? '—' : count}</p>
+              <p className={`text-3xl font-extrabold ${cfg.color}`}>{loading ? '-' : count}</p>
             </button>
           );
         })}
@@ -659,7 +659,7 @@ function GenericDashboard() {
     <div className="space-y-8 max-w-4xl mx-auto">
       <div>
         <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-1">Sistema de Alertas Tempranas — UFPS</p>
+        <p className="text-sm text-gray-500 mt-1">Sistema de Alertas Tempranas - UFPS</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
@@ -672,7 +672,7 @@ function GenericDashboard() {
               <Icon size={20} />
             </div>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
-            <p className={`text-4xl font-extrabold ${color} mt-1`}>—</p>
+            <p className={`text-4xl font-extrabold ${color} mt-1`}>-</p>
           </div>
         ))}
       </div>

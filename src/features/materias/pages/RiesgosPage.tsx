@@ -292,7 +292,7 @@ export const RiesgosPage = () => {
             </div>
           </div>
 
-          {/* Historial de Beneficios — Timeline */}
+          {/* Historial de Beneficios - Timeline */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h3 className="flex items-center gap-2 text-base font-semibold text-gray-800 mb-5">
               <Gift size={18} className="text-red-500" />

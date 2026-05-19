@@ -94,7 +94,7 @@ export const VicerrectorDashboardPage = () => {
     <div className="space-y-8 max-w-6xl mx-auto">
       <RolePageHeader
         title="Dashboard institucional"
-        subtitle="Sistema de Alertas Tempranas — UFPS · Vista institucional"
+        subtitle="Sistema de Alertas Tempranas - UFPS · Vista institucional"
         actions={syncButton}
       />
 

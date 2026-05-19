@@ -38,7 +38,7 @@ const seguimientoBadge: Record<string, { bg: string; text: string; label: string
 };
 
 function formatEstadoMatricula(estado?: string): string {
-  if (!estado) return '—';
+  if (!estado) return '-';
   const upper = estado.toUpperCase();
   if (upper === 'MATRICULADO' || upper === 'ACTIVO') return 'Matriculado';
   if (upper === 'CANCELADO')                         return 'Cancelado';

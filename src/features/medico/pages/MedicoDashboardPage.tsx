@@ -30,20 +30,20 @@ export const MedicoDashboardPage = () => {
     <div className="space-y-8 max-w-6xl mx-auto">
       <RolePageHeader
         title="Dashboard"
-        subtitle="Panel de seguimiento médico — SAT UFPS"
+        subtitle="Panel de seguimiento médico - SAT UFPS"
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Casos pendientes</p>
           <p className="text-4xl font-extrabold mt-1" style={{ color: '#C0392B' }}>
-            {loading ? '—' : pendientes}
+            {loading ? '-' : pendientes}
           </p>
         </div>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Atendidos</p>
           <p className="text-4xl font-extrabold text-green-600 mt-1">
-            {loading ? '—' : atendidos}
+            {loading ? '-' : atendidos}
           </p>
         </div>
       </div>

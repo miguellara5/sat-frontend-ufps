@@ -98,7 +98,7 @@ export const VicerrectorEstudiantesTable = ({
                 <td className="px-6 py-3.5 text-gray-500 font-mono text-xs">{e.codigoEstudiante}</td>
                 <td className="px-6 py-3.5 text-gray-600 text-xs">{e.nombrePrograma || e.programa}</td>
                 <td className="px-6 py-3.5 font-semibold text-gray-700">
-                  {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '—'}
+                  {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '-'}
                 </td>
                 <td className="px-6 py-3.5">
                   <div className="flex items-center gap-1.5 flex-wrap">

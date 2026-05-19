@@ -94,7 +94,7 @@ export const MateriaDetallePage = () => {
     leve:     estudiantes.filter((e) => e.nivelRiesgo === 'Leve').length,
     moderado: estudiantes.filter((e) => e.nivelRiesgo === 'Moderado').length,
     critico:  estudiantes.filter((e) => e.nivelRiesgo === 'Crítico').length,
-    // AC012 es nivel propio — contarlo por nivelRiesgo, no por esAc012
+    // AC012 es nivel propio - contarlo por nivelRiesgo, no por esAc012
     ac012:    estudiantes.filter((e) => e.nivelRiesgo === 'AC012').length,
   }), [estudiantes]);
 

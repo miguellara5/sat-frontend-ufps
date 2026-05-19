@@ -55,7 +55,7 @@ export const PsicologoDashboardPage = () => {
     <div className="space-y-8 max-w-6xl mx-auto">
       <RolePageHeader
         title="Dashboard"
-        subtitle="Panel de seguimiento psicológico — SAT UFPS"
+        subtitle="Panel de seguimiento psicológico - SAT UFPS"
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

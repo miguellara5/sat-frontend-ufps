@@ -281,7 +281,7 @@ export default function UsuariosPage() {
 
       <RolePageHeader
         title="Gestión de usuarios"
-        subtitle={`Administra los usuarios del sistema SAT — ${usuarios.length} registrados`}
+        subtitle={`Administra los usuarios del sistema SAT - ${usuarios.length} registrados`}
         actions={
           <button
             type="button"

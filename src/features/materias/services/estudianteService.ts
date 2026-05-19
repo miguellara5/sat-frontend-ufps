@@ -338,7 +338,7 @@ export function getAsignaturas(
     const rex = det(asigSeed + 3, 1);
     const rCond = det(asigSeed + 4, 1);
 
-    // Parciales ya realizados (la mayoría) — con nota acorde al riesgo
+    // Parciales ya realizados (la mayoría) - con nota acorde al riesgo
     const notas: NotaCorte = {
       parcial1:   gradeForRisk(rp1, riesgo),
       parcial2:   rCond > 0.15 ? gradeForRisk(rp2, riesgo) : null,

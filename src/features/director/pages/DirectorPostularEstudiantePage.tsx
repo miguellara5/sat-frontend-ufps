@@ -183,7 +183,7 @@ export const DirectorPostularEstudiantePage = () => {
         {/* Justificación */}
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-2">
-            Justificación — {categoria}
+            Justificación - {categoria}
           </label>
           <textarea rows={5} value={justificacion} onChange={(e) => setJustificacion(e.target.value)}
             placeholder="Describa brevemente la situación del estudiante..."

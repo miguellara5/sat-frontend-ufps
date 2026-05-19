@@ -94,7 +94,7 @@ export const PostularEstudiantePage = () => {
 
     const motivo = `[${categoria}] ${justificacion.trim()}`;
 
-    // 1. Persistir en backend — si falla, mostrar error y no continuar
+    // 1. Persistir en backend - si falla, mostrar error y no continuar
     try {
       await postulacionService.crear({
         studentCode:   estudiante.codigo,

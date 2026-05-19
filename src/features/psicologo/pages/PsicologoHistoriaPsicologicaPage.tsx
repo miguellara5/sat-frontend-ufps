@@ -235,7 +235,7 @@ function HistoriaCard({ historia, onObservacionesGuardadas }: HistoriaCardProps)
             </div>
           ))}
 
-          {/* Observaciones — editables */}
+          {/* Observaciones - editables */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Observaciones</p>

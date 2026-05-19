@@ -63,7 +63,7 @@ export interface CrearPostulacionPayload {
   applicantCode: string;
   applicantRole: string;
   reason: string;
-  studentEmail?: string;  // optional — used for student email notifications
+  studentEmail?: string;  // optional - used for student email notifications
 }
 
 // ── Interfaz de actualización de estado ──────────────────────────────────────

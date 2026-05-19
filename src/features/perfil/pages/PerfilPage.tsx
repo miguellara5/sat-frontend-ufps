@@ -206,7 +206,7 @@ export const PerfilPage = () => {
                   className="text-sm text-gray-800 font-medium hover:text-red-600 text-left group flex items-center gap-1.5"
                   title="Haga clic para editar"
                 >
-                  {user.nombre ?? '—'}
+                  {user.nombre ?? '-'}
                   <span className="text-[10px] text-gray-400 group-hover:text-red-400">(editar)</span>
                 </button>
               )}

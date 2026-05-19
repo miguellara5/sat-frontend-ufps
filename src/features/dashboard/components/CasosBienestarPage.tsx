@@ -35,7 +35,7 @@ const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.Ele
 const TAG_REUNION = '[Reunión agendada]';
 
 function formatDate(iso?: string) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 
@@ -344,7 +344,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
         student: selected.studentCode,
         text: `${config.agendarBitacoraLabel} ${
           new Date(`${fecha}T${hora}`).toLocaleDateString('es-CO', { dateStyle: 'long' })
-        } a las ${hora} · ${modalidad}${lugar ? ` · ${lugar}` : ''}${notas ? ` — ${notas}` : ''}`,
+        } a las ${hora} · ${modalidad}${lugar ? ` · ${lugar}` : ''}${notas ? ` - ${notas}` : ''}`,
         role: config.binnacleRole,
       });
 
@@ -565,7 +565,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                               {p.notes}
                             </p>
                           ) : (
-                            <span className="text-xs text-gray-300">—</span>
+                            <span className="text-xs text-gray-300">-</span>
                           )
                         )}
                       </td>

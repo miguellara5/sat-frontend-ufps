@@ -28,7 +28,7 @@ const ROL_LABEL: Record<string, string> = {
 type ModalType = 'aprobar' | 'rechazar';
 
 function formatDate(iso?: string): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 
@@ -115,7 +115,7 @@ export const PostulacionesListPage = () => {
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
         { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
-      // Backend retorna 204 sin cuerpo — actualizamos la fila localmente
+      // Backend retorna 204 sin cuerpo - actualizamos la fila localmente
       setPostulaciones((prev) => prev.map((p) =>
         p.id === selected.id
           ? { ...p, status: estadoDestino[modalType], notes: observacion.trim() || p.notes }

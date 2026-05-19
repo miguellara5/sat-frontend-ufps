@@ -88,7 +88,7 @@ export const DirectorReportesPage = () => {
 
   const imprimirSeguimientos = () => {
     abrirVistaImprimibleListado({
-      titulo: 'Reporte de seguimiento — postulaciones SAT',
+      titulo: 'Reporte de seguimiento - postulaciones SAT',
       subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${periodo} · Últimas ${recientes.length} entradas`,
       columnas: ['Fecha', 'Estudiante', 'Materia', 'Estado', 'Categoría'],
       filas: recientes.map((p) => {
@@ -159,7 +159,7 @@ export const DirectorReportesPage = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
             <ListChecks size={18} className="text-red-500" />
-            Seguimiento — postulaciones SAT ({periodo})
+            Seguimiento - postulaciones SAT ({periodo})
           </h2>
           <button
             type="button"
