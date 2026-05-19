@@ -45,10 +45,14 @@ export const API_ENDPOINTS = {
     psicologoHistoriaPsicologicaByStudent:     (code: string) => `/psychological-history/student/${code}`,
     psicologoHistoriaPsicologicaById:          (id: string)   => `/psychological-history/${id}`,
     psicologoHistoriaPsicologicaObservaciones: (id: string)   => `/psychological-history/${id}/observations`,
-    // Historia familiar
+    // Historia familiar (psicólogo)
     psicologoHistoriaFamiliar:                 '/family-history',
     psicologoHistoriaFamiliarByStudent:        (code: string) => `/family-history/student/${code}`,
     psicologoHistoriaFamiliarById:             (id: string)   => `/family-history/${id}`,
+    // Historia clínica (médico)
+    medicoHistoriaClinica:                     '/medical-history',
+    medicoHistoriaClinicaByStudent:            (code: string) => `/medical-history/student/${code}`,
+    medicoHistoriaClinicaById:                 (id: string)   => `/medical-history/${id}`,
   },
   sia: {
     programas: '/sia/programas',

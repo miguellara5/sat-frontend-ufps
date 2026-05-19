@@ -29,8 +29,10 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/psicologo/casos', label: 'Mis casos' },
   ],
   MEDICO: [
-    { to: '/medico',       label: 'Dashboard' },
-    { to: '/medico/casos', label: 'Mis casos' },
+    { to: '/medico',                  label: 'Dashboard'       },
+    { to: '/medico/postulados',       label: 'Postulados'      },
+    { to: '/medico/casos',            label: 'Mis casos'       },
+    { to: '/medico/historia-clinica', label: 'Historia clínica'},
   ],
 };
 
