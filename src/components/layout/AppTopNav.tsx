@@ -29,7 +29,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/psicologo/casos', label: 'Mis casos' },
   ],
   MEDICO: [
-    { to: '/dashboard',    label: 'Dashboard' },
+    { to: '/medico',       label: 'Dashboard' },
     { to: '/medico/casos', label: 'Mis casos' },
   ],
 };
@@ -38,7 +38,7 @@ const HOME_POR_ROL: Record<string, string> = {
   DOCENTE:     '/materias',
   DIRECTOR:    '/director/inicio',
   PSICOLOGO:   '/dashboard',
-  MEDICO:      '/dashboard',
+  MEDICO:      '/medico',
   COORDINADOR: '/materias',
   VICERRECTOR: '/dashboard',
 };

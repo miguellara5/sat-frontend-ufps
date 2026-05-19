@@ -32,6 +32,7 @@ const PsicologoBitacoraPage                 = lazy(() => import('../features/das
 const PsicologoCitasPage                    = lazy(() => import('../features/psicologo/pages/PsicologoCitasPage'));
 const PsicologoHistoriaPsicologicaPage      = lazy(() => import('../features/psicologo/pages/PsicologoHistoriaPsicologicaPage'));
 const PsicologoHistoriaFamiliarPage         = lazy(() => import('../features/psicologo/pages/PsicologoHistoriaFamiliarPage'));
+const MedicoDashboardPage                   = lazy(() => import('../features/medico/pages/MedicoDashboardPage'));
 const MedicoCasosPage                       = lazy(() => import('../features/medico/pages/MedicoCasosPage'));
 const MedicoBitacoraPage                    = lazy(() => import('../features/medico/pages/MedicoBitacoraPage'));
 const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
@@ -49,8 +50,8 @@ const HomeRedirect = () => {
   const rol = useAuthStore((state) => state.user?.rol);
   if (rol === 'DOCENTE' || rol === 'COORDINADOR') return <Navigate to="/materias"         replace />;
   if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
-  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO' || rol === 'MEDICO')
-    return <Navigate to="/dashboard" replace />;
+  if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO') return <Navigate to="/dashboard" replace />;
+  if (rol === 'MEDICO') return <Navigate to="/medico" replace />;
   return <Navigate to="/perfil" replace />;
 };
 
@@ -146,6 +147,7 @@ export const AppRoutes = () => (
 
             {/* ── MEDICO (exclusivo) ──────────────────────────────────── */}
             <Route element={<RoleRoute roles={['MEDICO']} />}>
+              <Route path="medico" element={<MedicoDashboardPage />} />
               <Route path="medico/casos" element={<MedicoCasosPage />} />
               <Route path="medico/bitacora/:codigoEstudiante" element={<MedicoBitacoraPage />} />
             </Route>
