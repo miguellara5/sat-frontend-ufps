@@ -611,9 +611,6 @@ function PsicologoDashboard() {
                       <td className="px-5 py-3.5 font-mono text-xs text-gray-500">{e.codigoEstudiante}</td>
                       <td className="px-5 py-3.5 font-medium text-gray-800">
                         {e.nombre} {e.apellido}
-                        {e.esAc012 && (
-                          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">AC012</span>
-                        )}
                       </td>
                       <td className="px-5 py-3.5 text-gray-500 text-xs hidden md:table-cell">{e.nombrePrograma || e.programa}</td>
                       <td className="px-5 py-3.5">
