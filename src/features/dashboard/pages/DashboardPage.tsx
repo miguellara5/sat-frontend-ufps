@@ -400,19 +400,9 @@ function VicerrectorDashboard() {
                                 </td>
                                 <td className="px-5 py-3.5">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    {e.nivelRiesgo !== 'VERDE' && (
-                                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cfg.badge}`}>
-                                        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />{cfg.label}
-                                      </span>
-                                    )}
-                                    {e.esAc012 && (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">AC012</span>
-                                    )}
-                                    {e.nivelRiesgo === 'VERDE' && !e.esAc012 && (
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-green-500" />Sin riesgo
-                                      </span>
-                                    )}
+                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cfg.badge}`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />{cfg.label}
+                                    </span>
                                   </div>
                                 </td>
                                 <td className="px-5 py-3.5 text-right">
