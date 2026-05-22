@@ -28,6 +28,7 @@ const NIVEL_CFG = {
   AMARILLO: { label: 'Riesgo Leve',     badge: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-400' },
   NARANJA:  { label: 'Riesgo Moderado', badge: 'bg-orange-100 text-orange-700', dot: 'bg-orange-400' },
   ROJO:     { label: 'Riesgo Crítico',  badge: 'bg-red-100 text-red-700',       dot: 'bg-red-500'    },
+  AC012:    { label: 'AC012',           badge: 'bg-gray-900 text-white',        dot: 'bg-gray-400'   },
 } as const;
 
 /** Convierte el nivelRiesgo del backend al formato que usa EstudianteCard. */
@@ -42,7 +43,9 @@ interface RiesgoCount { VERDE: number; AMARILLO: number; NARANJA: number; ROJO: 
 
 function calcRiesgo(lista: EstudianteRiesgoSnapshot[]): RiesgoCount {
   const r = { VERDE: 0, AMARILLO: 0, NARANJA: 0, ROJO: 0 };
-  lista.forEach((e) => { r[e.nivelRiesgo]++; });
+  lista.forEach((e) => {
+    if (e.nivelRiesgo in r) r[e.nivelRiesgo as keyof RiesgoCount]++;
+  });
   return r;
 }
 
