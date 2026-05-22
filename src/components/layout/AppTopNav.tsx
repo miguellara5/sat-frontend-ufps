@@ -34,6 +34,9 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/medico/casos',            label: 'Mis casos'       },
     { to: '/medico/historia-clinica', label: 'Historia clínica'},
   ],
+  ESTUDIANTE: [
+    { to: '/estudiante', label: 'Mi estado' },
+  ],
 };
 
 const HOME_POR_ROL: Record<string, string> = {
@@ -43,6 +46,7 @@ const HOME_POR_ROL: Record<string, string> = {
   MEDICO:      '/medico',
   COORDINADOR: '/materias',
   VICERRECTOR: '/dashboard',
+  ESTUDIANTE:  '/estudiante',
 };
 
 interface AppTopNavProps {

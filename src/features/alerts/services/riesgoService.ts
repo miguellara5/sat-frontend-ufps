@@ -16,7 +16,7 @@ export interface EstudianteRiesgoSnapshot {
   apellido: string;
   programa: string;
   nombrePrograma: string;
-  nivelRiesgo: 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO';
+  nivelRiesgo: 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012';
   nivelRiesgoLabel: string;   // "Sin riesgo" | "Leve" | "Moderado" | "Crítico"
   promedio: number;
   esAc012: boolean;
@@ -70,7 +70,7 @@ export interface EstudianteEnMateria {
   correo:      string;
   promedio:    number;
   esAc012:     boolean;
-  nivelRiesgo: 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO';
+  nivelRiesgo: 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012';
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

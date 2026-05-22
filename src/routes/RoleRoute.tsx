@@ -23,6 +23,7 @@ const HOME_POR_ROL: Record<string, string> = {
   PSICOLOGO:   '/dashboard',
   MEDICO:      '/medico',
   COORDINADOR: '/dashboard',
+  ESTUDIANTE:  '/estudiante',
 };
 
 export const RoleRoute = ({ roles }: RoleRouteProps) => {

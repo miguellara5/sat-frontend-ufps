@@ -29,8 +29,12 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/perfil',                         label: 'Mi perfil',         icon: UserCircle      },
   ],
   MEDICO: [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/medico', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
+  ],
+  ESTUDIANTE: [
+    { to: '/estudiante', label: 'Mi estado', icon: ShieldAlert },
+    { to: '/perfil',     label: 'Mi perfil', icon: UserCircle  },
   ],
   COORDINADOR: [
     { to: '/materias', label: 'Mis materias', icon: BookOpen    },
@@ -48,6 +52,7 @@ const ROL_LABEL: Record<string, string> = {
   PSICOLOGO:   'Psicólogo/a',
   MEDICO:      'Médico/a',
   COORDINADOR: 'Coordinador/a',
+  ESTUDIANTE:  'Estudiante',
 };
 
 export const AppSidebar = () => {

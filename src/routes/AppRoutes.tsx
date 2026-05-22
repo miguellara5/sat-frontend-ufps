@@ -42,6 +42,7 @@ const UsuariosPage                          = lazy(() => import('../features/adm
 const SugerenciasPage                       = lazy(() => import('../features/institucional/pages/SugerenciasPage'));
 const ActividadesPage                       = lazy(() => import('../features/institucional/pages/ActividadesPage'));
 const CitasPage                             = lazy(() => import('../features/vicerrector/pages/CitasPage'));
+const EstudianteDashboardPage               = lazy(() => import('../features/estudiante/pages/EstudianteDashboardPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -54,6 +55,7 @@ const HomeRedirect = () => {
   if (rol === 'DIRECTOR')  return <Navigate to="/director/inicio" replace />;
   if (rol === 'VICERRECTOR' || rol === 'PSICOLOGO') return <Navigate to="/dashboard" replace />;
   if (rol === 'MEDICO') return <Navigate to="/medico" replace />;
+  if (rol === 'ESTUDIANTE') return <Navigate to="/estudiante" replace />;
   return <Navigate to="/perfil" replace />;
 };
 
@@ -148,6 +150,10 @@ export const AppRoutes = () => (
             </Route>
 
             {/* ── MEDICO (exclusivo) ──────────────────────────────────── */}
+            <Route element={<RoleRoute roles={['ESTUDIANTE']} />}>
+              <Route path="estudiante" element={<EstudianteDashboardPage />} />
+            </Route>
+
             <Route element={<RoleRoute roles={['MEDICO']} />}>
               <Route path="medico" element={<MedicoDashboardPage />} />
               <Route path="medico/postulados" element={<MedicoPostuladosPage />} />
