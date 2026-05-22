@@ -114,8 +114,8 @@ export const AppRoutes = () => (
               </Route>
             </Route>
 
-            {/* ── VICERRECTOR / PSICOLOGO / MEDICO ─────────────────────── */}
-            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO', 'MEDICO']} />}>
+            {/* ── VICERRECTOR / PSICOLOGO ────────────────────────────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO']} />}>
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="dashboard/estudiante/:estudianteId"                      element={<EstudianteDetallePage />} />
               <Route path="dashboard/estudiante/:estudianteId/perfil-academico"     element={<PerfilAcademicoPage />} />
