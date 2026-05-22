@@ -16,7 +16,7 @@ interface BitacoraEntry {
 }
 
 const ROL_LABEL: Record<string, string> = {
-  tutor: 'Docente',
+  docente: 'Docente',
   psicologo: 'Psicólogo',
   coordinador: 'Coordinador / Admin',
 };

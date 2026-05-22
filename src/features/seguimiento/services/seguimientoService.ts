@@ -15,7 +15,7 @@ function mapBinnacle(raw: Record<string, unknown>): Seguimiento {
     id:               (raw.id               as string) ?? undefined,
     codigoEstudiante: (raw.student           as string) ?? (raw.codigoEstudiante as string) ?? '',
     texto:            (raw.text              as string) ?? (raw.texto            as string) ?? '',
-    rol:              ((raw.role ?? raw.rol) as Seguimiento['rol']) ?? 'tutor',
+    rol:              ((raw.role ?? raw.rol) as Seguimiento['rol']) ?? 'docente',
     fechaRegistro:    (raw.date              as string) ?? (raw.fechaRegistro    as string) ?? undefined,
   };
 }

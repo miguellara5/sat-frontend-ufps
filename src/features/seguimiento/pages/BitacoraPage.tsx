@@ -19,11 +19,11 @@ interface BinnacleEntry {
   fechaRegistro?: string;
 }
 
-type EntryRole = 'tutor' | 'psicologo' | 'coordinador';
+type EntryRole = 'docente' | 'psicologo' | 'coordinador';
 
 // Mapea nombres de rol uppercase del seed a los valores lowercase del frontend
 const SEED_ROLE_TO_ENTRY: Record<string, EntryRole> = {
-  DOCENTE: 'tutor', TUTOR: 'tutor',
+  DOCENTE: 'docente',
   PSICOLOGO: 'psicologo',
   DIRECTOR: 'coordinador', VICERRECTOR: 'coordinador',
   MEDICO: 'coordinador', COORDINADOR: 'coordinador',
@@ -47,7 +47,7 @@ function normalizeEntry(raw: any): BinnacleEntry {
 
 /** Rol del usuario autenticado → rol a enviar en la bitácora */
 const ROLE_MAP: Record<string, EntryRole> = {
-  DOCENTE:     'tutor',
+  DOCENTE:     'docente',
   DIRECTOR:    'coordinador',
   VICERRECTOR: 'coordinador',
   PSICOLOGO:   'psicologo',
@@ -55,14 +55,14 @@ const ROLE_MAP: Record<string, EntryRole> = {
 };
 
 const ROLE_LABEL: Record<string, string> = {
-  tutor:       'Tutor / Docente',
+  docente:     'Docente',
   psicologo:   'Psicólogo',
   coordinador: 'Coordinador',
   sistema:     'Sistema',
 };
 
 const ROLE_BADGE: Record<string, string> = {
-  tutor:       'bg-amber-100 text-amber-700',
+  docente:     'bg-amber-100 text-amber-700',
   psicologo:   'bg-purple-100 text-purple-700',
   coordinador: 'bg-blue-100 text-blue-700',
   sistema:     'bg-gray-100 text-gray-500',
