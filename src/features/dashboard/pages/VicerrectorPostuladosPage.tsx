@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
-  CalendarCheck, Ban, RefreshCw, AlertCircle,
+  CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -257,6 +258,15 @@ export default function VicerrectorPostuladosPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
+                          {/* Ver Perfil — siempre visible */}
+                          <Link
+                            to={`/dashboard/estudiante/${p.studentCode}`}
+                            state={{ codigo: p.studentCode, nombres: p.studentName }}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors"
+                          >
+                            <UserCircle size={13} />
+                            Ver perfil
+                          </Link>
                           {/* Acciones según estado */}
                           {p.status === 'EN_REVISION' && (
                             <>
