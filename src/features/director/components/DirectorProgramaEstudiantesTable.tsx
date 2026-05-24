@@ -296,7 +296,7 @@ export const DirectorProgramaEstudiantesTable = ({
                       <div className="flex items-center justify-end gap-2">
                         <ActionIconButton
                           tooltip="Ver perfil de estudiante"
-                          onClick={() => navigate(`/director/materias/${e.materiaId}/estudiante/${e.id}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
+                          onClick={() => navigate(`/director/materias/${e.materiaId}/estudiante/${e.codigo}`, { state: { nombres: e.nombres, apellidos: e.apellidos, codigo: e.codigo, nivelRiesgo: e.nivelRiesgo } })}
                           hoverClass="hover:text-blue-600 hover:bg-blue-50"
                         >
                           <Eye size={16} />
