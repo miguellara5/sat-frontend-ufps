@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
+import { authService } from '../../features/auth/services/authService';
 import {
   LogOut, LayoutDashboard, ClipboardList,
   Users, UserCircle, ShieldAlert, Stethoscope, BookOpen,
@@ -56,12 +57,11 @@ const ROL_LABEL: Record<string, string> = {
 };
 
 export const AppSidebar = () => {
-  const logout   = useAuthStore((state) => state.logout);
   const user     = useAuthStore((state) => state.user);
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await authService.logout();   // revoca en MongoDB + borra cookie httpOnly
     navigate('/login');
   };
 

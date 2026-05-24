@@ -4,14 +4,15 @@
  */
 export const API_ENDPOINTS = {
   auth: {
-    login: '/v1/auth/login',
-    refresh: '/v1/auth/refresh',
-    validate: '/v1/auth/validate',
-    google: '/auth/google',
-    adminUsuarios: '/auth/admin/usuarios',
-    adminRoles: '/auth/admin/roles',
-    mePassword: '/auth/me/password',
-    me: '/auth/me',
+    login:        '/v1/auth/login',
+    refresh:      '/v1/auth/refresh',
+    logout:       '/v1/auth/logout',
+    validate:     '/v1/auth/validate',
+    google:       '/auth/google',
+    adminUsuarios:'/auth/admin/usuarios',
+    adminRoles:   '/auth/admin/roles',
+    mePassword:   '/auth/me/password',
+    me:           '/auth/me',
   },
   alerts: {
     ac012Legacy: '/alertas/riesgo/estudiantes/ac012',
