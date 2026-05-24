@@ -101,9 +101,10 @@ export const authService = {
       );
       const raw = response.data as Record<string, unknown>;
       const accessToken = extractAccessToken(raw);
+      const refreshToken = (raw.refreshToken ?? raw.refresh_token) as string | undefined;
       const user = (raw.user as User | undefined) ?? extractUserFromToken(accessToken ?? '');
       if (!accessToken) throw new Error('Login sin accessToken');
-      useAuthStore.getState().login(accessToken, user || defaultUser);
+      useAuthStore.getState().login(accessToken, user || defaultUser, refreshToken);
       return response.data;
     } catch (error) {
       console.warn('loginEstudiante: API failed, checking dev fallback', error);
@@ -142,9 +143,10 @@ export const authService = {
       const response = await authApi.post(API_ENDPOINTS.auth.login, { username: c, password: pw });
       const raw = response.data as Record<string, unknown>;
       const accessToken = extractAccessToken(raw);
+      const refreshToken = (raw.refreshToken ?? raw.refresh_token) as string | undefined;
       const user = (raw.user as User | undefined) ?? extractUserFromToken(accessToken ?? '');
       if (!accessToken) throw new Error('Login sin accessToken');
-      useAuthStore.getState().login(accessToken, user || defaultUser);
+      useAuthStore.getState().login(accessToken, user || defaultUser, refreshToken);
       return response.data;
     } catch (error) {
       console.warn('loginPersonal: API failed, checking dev fallback', error);
@@ -191,6 +193,7 @@ export const authService = {
     const accessToken =
       (raw.accessToken as string | undefined) ?? (raw.access_token as string | undefined);
     if (!accessToken) throw new Error('Login Google sin accessToken');
+    const refreshToken = (raw.refreshToken ?? raw.refresh_token) as string | undefined;
     const payload = parseJwt(accessToken);
     const user: User = payload
       ? {
@@ -199,7 +202,7 @@ export const authService = {
           nombre: payload.nombre,
         }
       : { username: '', rol: 'ESTUDIANTE' };
-    useAuthStore.getState().login(accessToken, user);
+    useAuthStore.getState().login(accessToken, user, refreshToken);
     return response.data;
   },
 };

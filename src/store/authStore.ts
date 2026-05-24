@@ -11,10 +11,12 @@ export interface User {
 
 interface AuthState {
   token: string | null;
+  refreshToken: string | null;
   user: User | null;
   tokenExpiresAt: number | null;
   lastActivityAt: number | null;
-  login: (token: string, user: User) => void;
+  login: (token: string, user: User, refreshToken?: string) => void;
+  setToken: (token: string) => void;
   logout: () => void;
   refreshActivity: () => void;
   updateUser: (patch: Partial<User>) => void;
@@ -24,19 +26,29 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       token: null,
+      refreshToken: null,
       user: null,
       tokenExpiresAt: null,
       lastActivityAt: null,
-      login: (token, user) =>
+      login: (token, user, refreshToken) =>
         set({
           token,
+          refreshToken: refreshToken ?? null,
           user,
           tokenExpiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24h
           lastActivityAt: Date.now(),
         }),
+      setToken: (token) =>
+        set((state) => ({
+          ...state,
+          token,
+          tokenExpiresAt: Date.now() + 24 * 60 * 60 * 1000,
+          lastActivityAt: Date.now(),
+        })),
       logout: () =>
         set({
           token: null,
+          refreshToken: null,
           user: null,
           tokenExpiresAt: null,
           lastActivityAt: null,
