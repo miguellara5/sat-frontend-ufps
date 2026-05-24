@@ -47,11 +47,12 @@ function normalizeEntry(raw: any): BinnacleEntry {
 
 /** Rol del usuario autenticado → rol a enviar en la bitácora */
 const ROLE_MAP: Record<string, EntryRole> = {
-  DOCENTE:     'docente',
-  DIRECTOR:    'coordinador',
-  VICERRECTOR: 'coordinador',
-  PSICOLOGO:   'psicologo',
-  MEDICO:      'coordinador',
+  DOCENTE:      'docente',
+  DIRECTOR:     'coordinador',
+  VICERRECTOR:  'coordinador',
+  PSICOLOGO:    'psicologo',
+  MEDICO:       'coordinador',
+  COORDINADOR:  'coordinador',
 };
 
 const ROLE_LABEL: Record<string, string> = {
@@ -112,21 +113,27 @@ export const BitacoraPage = () => {
       ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
       : `/materias/${materiaId}/estudiante/${estudianteId}`;
 
-  const roleBackend: EntryRole = ROLE_MAP[user?.rol ?? ''] ?? 'tutor';
+  const roleBackend: EntryRole = ROLE_MAP[user?.rol ?? ''] ?? 'coordinador';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!texto.trim()) return;
     setSending(true);
     setSendError('');
+    const newEntry: BinnacleEntry = {
+      student: estudianteId,
+      text: texto.trim(),
+      role: roleBackend,
+      fechaRegistro: new Date().toISOString(),
+    };
     followupApi
-      .post<BinnacleEntry>(API_ENDPOINTS.followup.binnacle, {
+      .post(API_ENDPOINTS.followup.binnacle, {
         student: estudianteId,
         text: texto.trim(),
         role: roleBackend,
       })
-      .then((r) => {
-        setEntries((prev) => [normalizeEntry(r.data), ...prev]);
+      .then(() => {
+        setEntries((prev) => [newEntry, ...prev]);
         setTexto('');
         setShowForm(false);
       })
