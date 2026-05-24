@@ -35,11 +35,24 @@ export const MateriaDetallePage = () => {
   const materiaState                = (location.state as { materia?: Materia } | null)?.materia;
   const email                      = useAuthStore((s) => s.user?.username ?? '');
 
+  const [materia, setMateria]         = useState<Materia | undefined>(materiaState);
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
   const [loading, setLoading]         = useState(true);
   const [error, setError]             = useState<string | null>(null);
 
   const parsed = id ? parseId(id) : null;
+
+  // Cuando se vuelve atrás desde el perfil de un estudiante, location.state ya no
+  // trae la materia. En ese caso se recupera desde la API del SIA.
+  useEffect(() => {
+    if (materia || !email || !id) return;
+    siaDocenteService.getCursosDocente(email)
+      .then((cursos) => {
+        const found = cursos.find((c) => c.id === id);
+        if (found) setMateria(found);
+      })
+      .catch(() => { /* silencioso */ });
+  }, [materia, email, id]);
 
   useEffect(() => {
     if (!parsed || !email) return;
@@ -99,8 +112,6 @@ export const MateriaDetallePage = () => {
   }), [estudiantes]);
 
   if (!id || !parsed) return <Navigate to="/materias" replace />;
-
-  const materia = materiaState;
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
