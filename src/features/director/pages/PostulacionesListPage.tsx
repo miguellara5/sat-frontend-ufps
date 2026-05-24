@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
-  CalendarCheck, Ban, RefreshCw, AlertCircle,
+  CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -74,9 +75,9 @@ export const PostulacionesListPage = () => {
   }
 
   // Conteos
-  const pendientes = postulaciones.filter((p) => p.status === 'PENDING').length;
-  const enRevision = postulaciones.filter((p) => p.status === 'IN_REVIEW').length;
-  const rechazados = postulaciones.filter((p) => p.status === 'REJECTED').length;
+  const pendientes = postulaciones.filter((p) => p.status === 'SIN_ATENDER').length;
+  const enRevision = postulaciones.filter((p) => p.status === 'EN_REVISION').length;
+  const rechazados = postulaciones.filter((p) => p.status === 'RECHAZADO').length;
 
   const lista = filtroEstado
     ? postulaciones.filter((p) => p.status === filtroEstado)
@@ -167,11 +168,11 @@ export const PostulacionesListPage = () => {
       <div className="flex gap-2 flex-wrap">
         {[
           { key: '',                     label: 'Todos' },
-          { key: 'PENDING',          label: 'Pendiente revisión' },
-          { key: 'IN_REVIEW',          label: 'En Vicerrectoría' },
-          { key: 'APPOINTMENT_SCHEDULED', label: 'Cita agendada' },
-          { key: 'ATTENDED',             label: 'Atendido' },
-          { key: 'REJECTED',            label: 'Rechazado' },
+          { key: 'SIN_ATENDER',          label: 'Pendiente revisión' },
+          { key: 'EN_REVISION',          label: 'En Vicerrectoría' },
+          { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
+          { key: 'ATENDIDO',             label: 'Atendido' },
+          { key: 'RECHAZADO',            label: 'Rechazado' },
         ].map(({ key, label }) => (
           <button
             key={key}
@@ -232,7 +233,7 @@ export const PostulacionesListPage = () => {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {lista.map((p) => {
-                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.PENDING;
+                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.SIN_ATENDER;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
@@ -262,7 +263,16 @@ export const PostulacionesListPage = () => {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
-                          {p.status === 'PENDING' && (
+                          {/* Ver Perfil — siempre visible */}
+                          <Link
+                            to={`/director/materias/0/estudiante/${p.studentCode}`}
+                            state={{ codigo: p.studentCode, nombres: p.studentName }}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors"
+                          >
+                            <UserCircle size={13} />
+                            Ver perfil
+                          </Link>
+                          {p.status === 'SIN_ATENDER' && (
                             <>
                               <button
                                 onClick={() => openModal(p, 'aprobar')}
