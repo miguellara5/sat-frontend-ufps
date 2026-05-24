@@ -5,6 +5,8 @@ import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle } from '../services/estudianteService';
 import { postulacionService } from '../services/postulacionService';
+import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import type { CategoriaRiesgo, NivelRiesgo } from '../types';
 import { toast } from 'react-hot-toast';
@@ -105,6 +107,12 @@ export const PostularEstudiantePage = () => {
         reason:        motivo,
         studentEmail:  estudiante.email,
       });
+      // Registrar automáticamente en bitácora
+      await followupApi.post(API_ENDPOINTS.followup.binnacle, {
+        student: estudiante.codigo,
+        text: `Postulación registrada por docente ${user?.username ?? ''}. Categoría: ${categoria}. Motivo: ${justificacion.trim()}`,
+        role: 'DOCENTE',
+      }).catch(() => { /* silencioso */ });
     } catch (err) {
       console.error('PostularEstudiantePage: error al guardar postulación', err);
       setSubmitting(false);

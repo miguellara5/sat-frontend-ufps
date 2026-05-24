@@ -122,6 +122,16 @@ export const PostulacionesListPage = () => {
           ? { ...p, status: estadoDestino[modalType], notes: observacion.trim() || p.notes }
           : p
       ));
+      // Registrar automáticamente en bitácora
+      const textoBitacora: Record<ModalType, string> = {
+        aprobar:  `Postulación aprobada y enviada a revisión por el Director de Plan${observacion.trim() ? '. Observación: ' + observacion.trim() : ''}.`,
+        rechazar: `Postulación rechazada. Motivo: ${observacion.trim()}`,
+      };
+      await followupApi.post(API_ENDPOINTS.followup.binnacle, {
+        student: selected.studentCode,
+        text: textoBitacora[modalType],
+        role: 'COORDINADOR',
+      }).catch(() => { /* silencioso */ });
       const mensajes: Record<ModalType, string> = {
         aprobar:  'Postulación aprobada. Se ha notificado a Vicerrectoría.',
         rechazar: 'Postulación rechazada. Se notificó al docente y al estudiante.',

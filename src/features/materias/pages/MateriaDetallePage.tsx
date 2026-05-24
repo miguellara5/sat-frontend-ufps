@@ -65,11 +65,6 @@ export const MateriaDetallePage = () => {
     siaPromise
       .then(async (siaEsts) => {
 
-        // Los estudiantes ya vienen con nivelRiesgo calculado desde el SIA
-        // (ver siaDocenteService.ts → estudianteEnCursoToEstudianteMateria).
-        // El snapshot de MongoDB se usa como fuente secundaria (override) cuando está disponible,
-        // para mantener consistencia con el cálculo oficial del alerts-service.
-
         // Intentar enriquecer con snapshot (falla silenciosamente si el backend no está disponible).
         await riesgoService.sync(codCarMat, PERIODO).catch(() => null);
         const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO).catch(() => null);

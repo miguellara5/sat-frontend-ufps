@@ -4,6 +4,8 @@ import { ChevronLeft, GraduationCap, DollarSign, User, Building2, UserPlus, Chec
 import { EstudianteCard } from '../../materias/components/EstudianteCard';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
 import { postulacionService } from '../../materias/services/postulacionService';
+import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import type { CategoriaRiesgo, NivelRiesgo } from '../../materias/types';
 import { toast } from 'react-hot-toast';
@@ -100,6 +102,12 @@ export const DirectorPostularEstudiantePage = () => {
       });
       // Mover a IN_REVIEW para que el Vicerrector pueda revisarla y aprobarla
       await postulacionService.actualizarEstado(creada.id, 'IN_REVIEW');
+      // Registrar automáticamente en bitácora
+      await followupApi.post(API_ENDPOINTS.followup.binnacle, {
+        student: estudiante.codigo,
+        text: `Postulación registrada por director ${user?.username ?? ''}. Categoría: ${categoria}. Motivo: ${justificacion.trim()}. Enviada a revisión del Vicerrector.`,
+        role: 'COORDINADOR',
+      }).catch(() => { /* silencioso */ });
     } catch (err) {
       console.error('DirectorPostularEstudiantePage: error al guardar postulación', err);
       setSubmitting(false);
