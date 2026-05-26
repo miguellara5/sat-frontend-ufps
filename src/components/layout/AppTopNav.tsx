@@ -35,6 +35,12 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/medico/casos',            label: 'Mis casos'       },
     { to: '/medico/historia-clinica', label: 'Historia clínica'},
   ],
+  VICERRECTOR: [
+    { to: '/vicerrector/dashboard', label: 'Dashboard'  },
+    { to: '/postulados',            label: 'Postulados' },
+    { to: '/citas',                 label: 'Citas'      },
+    { to: '/admin/usuarios',        label: 'Usuarios'   },
+  ],
   ESTUDIANTE: [
     { to: '/estudiante', label: 'Mi estado' },
   ],
@@ -45,6 +51,7 @@ const HOME_POR_ROL: Record<string, string> = {
   JEFE_DE_PLAN: '/director/inicio',
   PSICOLOGO:    '/dashboard',
   MEDICO:       '/medico',
+  VICERRECTOR:  '/vicerrector/dashboard',
   ESTUDIANTE:   '/estudiante',
 };
 

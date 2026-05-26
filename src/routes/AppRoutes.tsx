@@ -43,6 +43,7 @@ const UsuariosPage                          = lazy(() => import('../features/adm
 const SugerenciasPage                       = lazy(() => import('../features/institucional/pages/SugerenciasPage'));
 const ActividadesPage                       = lazy(() => import('../features/institucional/pages/ActividadesPage'));
 const CitasPage                             = lazy(() => import('../features/vicerrector/pages/CitasPage'));
+const VicerrectorDashboardPage              = lazy(() => import('../features/dashboard/pages/VicerrectorDashboardPage'));
 const EstudianteDashboardPage               = lazy(() => import('../features/estudiante/pages/EstudianteDashboardPage'));
 
 const LoginRoute = () => {
@@ -57,7 +58,7 @@ const HomeRedirect = () => {
   if (rol === 'PSICOLOGO') return <Navigate to="/dashboard" replace />;
   if (rol === 'MEDICO') return <Navigate to="/medico" replace />;
   if (rol === 'ESTUDIANTE') return <Navigate to="/estudiante" replace />;
-  if (rol === 'VICERRECTOR') return <Navigate to="/postulados" replace />;
+  if (rol === 'VICERRECTOR') return <Navigate to="/vicerrector/dashboard" replace />;
   return <Navigate to="/perfil" replace />;
 };
 
@@ -157,8 +158,15 @@ export const AppRoutes = () => (
             </Route>
 
             <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
-              <Route path="postulados" element={<VicerrectorPostuladosPage />} />
-              <Route path="citas"      element={<CitasPage />} />
+              <Route path="vicerrector/dashboard" element={<VicerrectorDashboardPage />} />
+              <Route path="postulados"            element={<VicerrectorPostuladosPage />} />
+              <Route path="citas"                 element={<CitasPage />} />
+              <Route path="admin/usuarios"        element={<UsuariosPage />} />
+              {/* Perfil de estudiante accesible desde el dashboard institucional */}
+              <Route path="vicerrector/estudiante/:estudianteId"                   element={<EstudianteDetallePage />} />
+              <Route path="vicerrector/estudiante/:estudianteId/perfil-academico"  element={<PerfilAcademicoPage />} />
+              <Route path="vicerrector/estudiante/:estudianteId/riesgos"           element={<RiesgosPage />} />
+              <Route path="vicerrector/estudiante/:estudianteId/bitacora"          element={<BitacoraPage />} />
             </Route>
 
             <Route path="perfil" element={<PerfilPage />} />

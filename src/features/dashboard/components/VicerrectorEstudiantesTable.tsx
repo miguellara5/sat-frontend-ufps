@@ -122,8 +122,8 @@ export const VicerrectorEstudiantesTable = ({
                 <td className="px-6 py-3.5 text-right">
                   <button
                     type="button"
-                    onClick={() => navigate(`/dashboard/estudiante/${e.codigoEstudiante}`, {
-                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: backendToFrontendNivel(e.nivelRiesgo), codPrograma: e.programa, from: '/dashboard' },
+                    onClick={() => navigate(`/vicerrector/estudiante/${e.codigoEstudiante}`, {
+                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: backendToFrontendNivel(e.nivelRiesgo), codPrograma: e.programa, from: '/vicerrector/dashboard' },
                     })}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors"
                   >
