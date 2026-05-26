@@ -8,7 +8,6 @@ export const ROLES = {
   MEDICO:       'MEDICO',
   ESTUDIANTE:   'ESTUDIANTE',
   VICERRECTOR:  'VICERRECTOR',
-  ADMIN:        'ADMIN',
 } as const;
 
 /** Roles legacy → rol canónico (migración; VICERRECTOR ya es rol propio). */
