@@ -4,6 +4,7 @@ import { ChevronLeft, BookOpen, Plus, Clock } from 'lucide-react';
 import { EstudianteCard } from '../../materias/components/EstudianteCard';
 import { AccionesGestion } from '../../materias/components/AccionesGestion';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
+import { getStudentRouteContext, studentDetailPath } from '../../materias/utils/studentRoutes';
 import type { NivelRiesgo } from '../../materias/types';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
@@ -77,7 +78,7 @@ function formatDate(iso?: string): string {
 // ── Página ───────────────────────────────────────────────────────────────────
 
 export const BitacoraPage = () => {
-  const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
+  const { materiaId, estudianteId } = useParams<{ materiaId?: string; estudianteId: string }>();
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
 
@@ -105,13 +106,9 @@ export const BitacoraPage = () => {
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) return null;
 
-  const isDirector = location.pathname.startsWith('/director/');
-  const isDashboard = location.pathname.startsWith('/dashboard/');
-  const backUrl = isDashboard
-    ? `/dashboard/estudiante/${estudianteId}`
-    : isDirector
-      ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
-      : `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const routeCtx = getStudentRouteContext(location.pathname);
+  const baseUrl = studentDetailPath(estudianteId, { ...routeCtx, materiaId });
+  const backUrl = baseUrl;
 
   const roleBackend: EntryRole = ROLE_MAP[user?.rol ?? ''] ?? 'coordinador';
 
@@ -267,7 +264,7 @@ export const BitacoraPage = () => {
         </div>
 
         {/* Sidebar */}
-        <AccionesGestion mode="bitacora" materiaId={materiaId} estudianteId={estudianteId} />
+        <AccionesGestion mode="bitacora" materiaId={materiaId} estudianteId={estudianteId} baseUrl={baseUrl} />
       </div>
     </div>
   );

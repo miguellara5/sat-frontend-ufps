@@ -25,10 +25,11 @@ const ESTADO_CONFIG: Record<EstadoPostulacion, { label: string; color: string; I
 export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUrlProp, yaPostulado: yaPostuladoProp }: Props) => {
   const navigate    = useNavigate();
   const location    = useLocation();
-  const navState    = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
+  const navState    = location.state as {
+    nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; from?: string;
+  } | null;
 
-  // Detecta si estamos dentro del flujo del director para construir las URLs correctas
-  const isDirector      = location.pathname.startsWith('/director/');
+  const isDirector = location.pathname.startsWith('/director/');
   const isDashboardContext = location.pathname.startsWith('/dashboard/');
   const url = baseUrlProp
     ?? (isDashboardContext
@@ -36,6 +37,10 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
       : isDirector
         ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
         : `/materias/${materiaId}/estudiante/${estudianteId}`);
+
+  const navigationState = isDashboardContext
+    ? { ...navState, from: navState?.from ?? '/dashboard' }
+    : navState;
 
   // Fuente de verdad: API MongoDB (no el store local que puede tener datos de prueba)
   const [apiPostulacion, setApiPostulacion] = useState<Postulacion | null>(null);
@@ -100,7 +105,7 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
         {/* Botón Postular (solo en flujos de materias/director, no desde el dashboard) */}
         {!enPostular && !isDashboardContext && (
           <button
-            onClick={() => !yaPostulado && navigate(`${url}/postular`, { state: navState })}
+            onClick={() => !yaPostulado && navigate(`${url}/postular`, { state: navigationState })}
             disabled={yaPostulado}
             className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ backgroundColor: '#C0392B' }}
@@ -114,7 +119,7 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
 
         {/* Links de navegación */}
         {LINKS[mode].map(({ label, path }) => (
-          <ActionLink key={path} label={label} onClick={() => navigate(path, { state: navState })} />
+          <ActionLink key={path} label={label} onClick={() => navigate(path, { state: navigationState })} />
         ))}
       </div>
     </aside>

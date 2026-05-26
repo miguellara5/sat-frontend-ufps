@@ -5,6 +5,7 @@ import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService';
 import { riesgoService, type EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
+import { getStudentRouteContext, studentDetailPath, studentListPath } from '../utils/studentRoutes';
 import { siaDocenteService } from '../services/siaDocenteService';
 import { useAuthStore } from '../../../store/authStore';
 import type { TipoRiesgo, NivelIndicador, Beneficio, BeneficioCatalogo, NivelRiesgo } from '../types';
@@ -43,8 +44,8 @@ export const RiesgosPage = () => {
   const [activeTab, setActiveTab] = useState<TipoRiesgo>('Académico');
   const [snapshot, setSnapshot] = useState<EstudianteRiesgoSnapshot | null>(null);
 
-  const isDirector = location.pathname.startsWith('/director/');
-  const isDashboard = location.pathname.startsWith('/dashboard/');
+  const routeCtx = getStudentRouteContext(location.pathname);
+  const { isDirector, isDashboard } = routeCtx;
 
   useEffect(() => {
     if (!estudianteId) return;
@@ -76,15 +77,13 @@ export const RiesgosPage = () => {
   const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; from?: string } | null;
 
   if (!estudianteId) {
-    return <Navigate to={isDashboard ? '/dashboard' : isDirector ? '/director/inicio' : '/materias'} replace />;
+    return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
   }
   if (!isDashboard && !materiaId) return <Navigate to="/materias" replace />;
 
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) {
-    const fallback = navState?.from
-      ?? (isDashboard ? '/dashboard' : materiaId ? `/materias/${materiaId}` : '/materias');
-    return <Navigate to={fallback} replace />;
+    return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
   }
 
   // Indicadores base (deterministas para tipos sin backend)
@@ -128,11 +127,7 @@ export const RiesgosPage = () => {
   const activo = indicadores.find((i) => i.tipo === activeTab)!;
   const catalogoActivo: BeneficioCatalogo[] = catalogoPorRiesgo[activeTab] ?? [];
   const beneficiosActivosTab = beneficios.filter((b) => b.activo && b.tipoRiesgo === activeTab);
-  const baseUrl = isDashboard
-    ? `/dashboard/estudiante/${estudianteId}`
-    : isDirector
-      ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
-      : `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const baseUrl = studentDetailPath(estudianteId, { ...routeCtx, materiaId });
   const backUrl = baseUrl;
 
   return (

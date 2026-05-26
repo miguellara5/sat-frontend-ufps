@@ -261,7 +261,7 @@ export default function VicerrectorPostuladosPage() {
                           {/* Ver Perfil — siempre visible */}
                           <Link
                             to={`/dashboard/estudiante/${p.studentCode}`}
-                            state={{ codigo: p.studentCode, nombres: p.studentName }}
+                            state={{ codigo: p.studentCode, nombres: p.studentName, from: '/postulados' }}
                             className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors"
                           >
                             <UserCircle size={13} />

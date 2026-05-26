@@ -3,6 +3,7 @@ import { ChevronLeft, Mail, Phone, MapPin, IdCard, CheckCircle2, XCircle } from 
 import { EstudianteCard } from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle } from '../services/estudianteService';
+import { getStudentRouteContext, studentListPath } from '../utils/studentRoutes';
 import type { PeriodoCursado, NivelRiesgo } from '../types';
 
 // ---------- Helpers de color para períodos ----------
@@ -27,18 +28,23 @@ export const EstudianteDetallePage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId?: string; estudianteId: string }>();
   const location = useLocation();
   const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string; from?: string } | null;
+  const routeCtx = getStudentRouteContext(location.pathname);
 
-  if (!estudianteId) return <Navigate to={navState?.from ?? '/materias'} replace />;
+  if (!estudianteId) {
+    return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
+  }
 
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
-  if (!estudiante) return <Navigate to={navState?.from ?? (materiaId ? `/materias/${materiaId}` : '/dashboard')} replace />;
+  if (!estudiante) {
+    return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
+  }
 
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Back */}
       <Link
-        to={navState?.from ?? (materiaId ? `/materias/${materiaId}` : '/dashboard')}
+        to={studentListPath(routeCtx, navState?.from)}
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
       >
         <ChevronLeft size={16} />
