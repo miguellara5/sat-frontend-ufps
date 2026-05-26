@@ -16,6 +16,7 @@ export interface PostulacionBackend {
   programCode: string;
   applicantCode: string;
   applicantRole: string;
+  servicio?: string;  // PSICOLOGIA | MEDICINA | ...
   reason: string;
   status: string;   // PENDING | IN_REVIEW | APPOINTMENT_SCHEDULED | ATTENDED | REJECTED
   notes?: string;
@@ -63,7 +64,8 @@ export interface CrearPostulacionPayload {
   applicantCode: string;
   applicantRole: string;
   reason: string;
-  studentEmail?: string;  // optional - used for student email notifications
+  studentEmail?: string;
+  servicio?: string;  // PSICOLOGIA (default) | MEDICINA | ...
 }
 
 // ── Interfaz de actualización de estado ──────────────────────────────────────
@@ -83,7 +85,7 @@ export const postulacionService = {
   },
 
   /** Lista postulaciones con filtros opcionales. Retorna [] si falla. */
-  async listar(params?: { program?: string; status?: string }): Promise<Postulacion[]> {
+  async listar(params?: { program?: string; status?: string; servicio?: string }): Promise<Postulacion[]> {
     try {
       const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applicationsGet, { params });
       return r.data.map(toPostulacion);

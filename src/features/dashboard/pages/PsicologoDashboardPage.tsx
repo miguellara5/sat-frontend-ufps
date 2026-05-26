@@ -31,7 +31,9 @@ export const PsicologoDashboardPage = () => {
   useEffect(() => {
     Promise.allSettled([
       alertsApi.get<EstudianteAC012[]>(API_ENDPOINTS.alerts.ac012Legacy),
-      followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones),
+      followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones, {
+        params: { servicio: 'PSICOLOGIA' },
+      }),
     ]).then(([acRes, postRes]) => {
       if (acRes.status === 'fulfilled') setAc012(acRes.value.data);
       if (postRes.status === 'fulfilled') {

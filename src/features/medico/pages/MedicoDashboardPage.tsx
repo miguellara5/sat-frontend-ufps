@@ -40,7 +40,9 @@ export const MedicoDashboardPage = () => {
 
   useEffect(() => {
     followupApi
-      .get<PostulacionBackend[]>(API_ENDPOINTS.followup.applicationsGet)
+      .get<PostulacionBackend[]>(API_ENDPOINTS.followup.applicationsGet, {
+        params: { servicio: 'MEDICINA' },
+      })
       .then((r) => {
         setConCita(r.data.filter((p) => p.status === 'NOTIFICADO_PARA_CITA').length);
         setAtendidos(r.data.filter((p) => p.status === 'ATENDIDO').length);

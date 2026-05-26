@@ -106,6 +106,7 @@ export const PostularEstudiantePage = () => {
         applicantRole: user?.rol ?? 'DOCENTE',
         reason:        motivo,
         studentEmail:  estudiante.email,
+        servicio:      'PSICOLOGIA',
       });
       // Registrar automáticamente en bitácora
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {

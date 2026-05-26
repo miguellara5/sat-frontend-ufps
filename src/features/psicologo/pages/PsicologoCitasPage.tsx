@@ -61,6 +61,7 @@ function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: Nue
           applicantRole: 'PSICOLOGO',
           reason: reason.trim(),
           studentEmail: studentEmail.trim() || undefined,
+          servicio: 'PSICOLOGIA',
         },
       );
       // 2. Marcar directamente como NOTIFICADO_PARA_CITA
@@ -267,7 +268,9 @@ export default function PsicologoCitasPage() {
     setLoading(true);
     setError('');
     try {
-      const { data } = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
+      const { data } = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones, {
+        params: { servicio: 'PSICOLOGIA' },
+      });
       setCitas(data.filter((p) => p.status === 'NOTIFICADO_PARA_CITA' || p.status === 'ATENDIDO'));
     } catch {
       setError('No se pudieron cargar las citas.');

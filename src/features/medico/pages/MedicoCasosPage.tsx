@@ -29,9 +29,9 @@ export default function MedicoCasosPage() {
     try {
       const r = await followupApi.get<PostulacionBackend[]>(
         API_ENDPOINTS.followup.applicationsGet,
+        { params: { servicio: 'MEDICINA', estado: 'ATENDIDO' } },
       );
-      // Solo casos ya atendidos por el médico
-      setCasos(r.data.filter((p) => p.status === 'ATENDIDO'));
+      setCasos(r.data);
     } catch {
       setError('No se pudieron cargar los casos. Verifica la conexión.');
     } finally {

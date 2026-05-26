@@ -86,8 +86,8 @@ export default function MedicoPostuladosPage() {
     try {
       const r = await followupApi.get<PostulacionBackend[]>(
         API_ENDPOINTS.followup.applicationsGet,
+        { params: { servicio: 'MEDICINA' } },
       );
-      // Solo muestra casos derivados al médico
       const medicas = r.data.filter(
         (p) =>
           p.status === 'NOTIFICADO_PARA_CITA' || p.status === 'ATENDIDO',
