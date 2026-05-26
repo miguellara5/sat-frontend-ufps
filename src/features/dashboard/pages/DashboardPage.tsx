@@ -678,7 +678,9 @@ function GenericDashboard() {
 
 export default function DashboardPage() {
   const rol = useAuthStore((s) => s.user?.rol ?? '');
-  if (esJefeDePlan(rol)) return <InstitucionalDashboard />;
-  if (rol === 'PSICOLOGO') return <PsicologoDashboard />;
+  // VICERRECTOR usa esta página para su módulo de "Facultades" (vista jerárquica)
+  if (rol === 'VICERRECTOR') return <InstitucionalDashboard />;
+  if (esJefeDePlan(rol))     return <InstitucionalDashboard />;
+  if (rol === 'PSICOLOGO')   return <PsicologoDashboard />;
   return <GenericDashboard />;
 }

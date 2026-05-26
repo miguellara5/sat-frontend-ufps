@@ -15,19 +15,17 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
   DOCENTE: [
     { to: '/materias', label: 'Materias' },
   ],
+  // Jefe de Plan — doc: Inicio · Materias · Postulados · Reportes
   JEFE_DE_PLAN: [
-    { to: '/director/inicio',        label: 'Inicio'       },
-    { to: '/director/materias',      label: 'Materias'     },
-    { to: '/director/postulaciones', label: 'Postulados'   },
-    { to: '/postulados',             label: 'Institucional' },
-    { to: '/director/reportes',      label: 'Reportes'     },
-    { to: '/actividades',            label: 'Actividades'  },
-    { to: '/admin/usuarios',         label: 'Usuarios'     },
+    { to: '/director/inicio',        label: 'Inicio'     },
+    { to: '/director/materias',      label: 'Materias'   },
+    { to: '/director/postulaciones', label: 'Postulados' },
+    { to: '/director/reportes',      label: 'Reportes'   },
   ],
   PSICOLOGO: [
-    { to: '/dashboard',             label: 'Dashboard'  },
-    { to: '/psicologo/citas',       label: 'Citas'      },
-    { to: '/psicologo/casos',       label: 'Mis casos'  },
+    { to: '/dashboard',       label: 'Dashboard' },
+    { to: '/psicologo/citas', label: 'Citas'     },
+    { to: '/psicologo/casos', label: 'Mis casos' },
   ],
   MEDICO: [
     { to: '/medico',                  label: 'Dashboard'       },
@@ -36,10 +34,14 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/medico/casos',            label: 'Mis casos'       },
     { to: '/medico/historia-clinica', label: 'Historia clínica'},
   ],
+  // Vicerrector — doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades
   VICERRECTOR: [
-    { to: '/vicerrector/dashboard', label: 'Dashboard'  },
-    { to: '/postulados',            label: 'Postulados' },
-    { to: '/admin/usuarios',        label: 'Usuarios'   },
+    { to: '/vicerrector/dashboard', label: 'Inicio'      },
+    { to: '/postulados',            label: 'Postulados'  },
+    { to: '/facultades',            label: 'Facultades'  },
+    { to: '/admin/usuarios',        label: 'Usuarios'    },
+    { to: '/citas',                 label: 'Citas'       },
+    { to: '/actividades',           label: 'Actividades' },
   ],
   ESTUDIANTE: [
     { to: '/estudiante', label: 'Mi estado' },
