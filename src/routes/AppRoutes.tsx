@@ -95,6 +95,7 @@ export const AppRoutes = () => (
               </Route>
             </Route>
 
+            {/* ── Rutas exclusivas de JEFE_DE_PLAN ──────────────────────── */}
             <Route element={<RoleRoute roles={['JEFE_DE_PLAN']} />}>
               <Route path="director/inicio" element={<JefePlanHomePage />} />
               <Route path="director/reportes" element={<JefePlanReportesPage />} />
@@ -112,28 +113,27 @@ export const AppRoutes = () => (
                 <Route index element={<PostulacionesListPage />} />
                 <Route path=":id" element={<PostulacionDetallePage />} />
               </Route>
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="dashboard/estudiante/:estudianteId"                      element={<EstudianteDetallePage />} />
-              <Route path="dashboard/estudiante/:estudianteId/perfil-academico"     element={<PerfilAcademicoPage />} />
-              <Route path="dashboard/estudiante/:estudianteId/riesgos"              element={<RiesgosPage />} />
-              <Route path="dashboard/estudiante/:estudianteId/bitacora"             element={<BitacoraPage />} />
-              <Route path="postulados" element={<VicerrectorPostuladosPage />} />
-              <Route path="reportes"    element={<JefePlanReportesPage />} />
-              <Route path="actividades" element={<ActividadesPage />} />
-              <Route path="citas"       element={<CitasPage />} />
+              <Route path="postulados"     element={<VicerrectorPostuladosPage />} />
+              <Route path="reportes"       element={<JefePlanReportesPage />} />
+              <Route path="actividades"    element={<ActividadesPage />} />
+              <Route path="citas"          element={<CitasPage />} />
               <Route path="admin/usuarios" element={<UsuariosPage />} />
             </Route>
 
-            <Route element={<RoleRoute roles={['PSICOLOGO']} />}>
+            {/* ── Dashboard compartido: JEFE_DE_PLAN + PSICOLOGO ────────────
+                IMPORTANTE: debe estar en un único bloque para que React Router
+                no resuelva siempre el primero y bloquee a la psicóloga.      */}
+            <Route element={<RoleRoute roles={['JEFE_DE_PLAN', 'PSICOLOGO']} />}>
               <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="dashboard/estudiante/:estudianteId"                      element={<EstudianteDetallePage />} />
-              <Route path="dashboard/estudiante/:estudianteId/perfil-academico"     element={<PerfilAcademicoPage />} />
-              <Route path="dashboard/estudiante/:estudianteId/riesgos"              element={<RiesgosPage />} />
-              <Route path="dashboard/estudiante/:estudianteId/bitacora"             element={<BitacoraPage />} />
+              <Route path="dashboard/estudiante/:estudianteId"                   element={<EstudianteDetallePage />} />
+              <Route path="dashboard/estudiante/:estudianteId/perfil-academico"  element={<PerfilAcademicoPage />} />
+              <Route path="dashboard/estudiante/:estudianteId/riesgos"           element={<RiesgosPage />} />
+              <Route path="dashboard/estudiante/:estudianteId/bitacora"          element={<BitacoraPage />} />
             </Route>
 
             <Route path="sugerencias" element={<SugerenciasPage />} />
 
+            {/* ── Rutas exclusivas de PSICOLOGO ─────────────────────────── */}
             <Route element={<RoleRoute roles={['PSICOLOGO']} />}>
               <Route path="psicologo/citas"                                     element={<PsicologoCitasPage />} />
               <Route path="psicologo/casos"                                     element={<PsicologoCasosPage />} />
