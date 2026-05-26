@@ -37,20 +37,20 @@ function nivelFromSnapshot(s: EstudianteRiesgoSnapshot): NivelIndicador {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export const RiesgosPage = () => {
-  const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
+  const { materiaId, estudianteId } = useParams<{ materiaId?: string; estudianteId: string }>();
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const [activeTab, setActiveTab] = useState<TipoRiesgo>('Académico');
   const [snapshot, setSnapshot] = useState<EstudianteRiesgoSnapshot | null>(null);
 
   const isDirector = location.pathname.startsWith('/director/');
+  const isDashboard = location.pathname.startsWith('/dashboard/');
 
   useEffect(() => {
     if (!estudianteId) return;
 
     const resolveAndFetch = async (): Promise<ReturnType<typeof riesgoService.porPrograma> extends Promise<infer T> ? T : never> => {
-      if (isDirector) {
-        // Usar todos los programas para no depender del código hardcodeado del director
+      if (isDirector || isDashboard) {
         return riesgoService.todos(PERIODO);
       }
       if (!user?.username) return Promise.resolve(null);
@@ -71,14 +71,21 @@ export const RiesgosPage = () => {
       );
       if (found) setSnapshot(found);
     }).catch(() => {});
-  }, [estudianteId, user?.username, isDirector]);
+  }, [estudianteId, user?.username, isDirector, isDashboard]);
 
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; from?: string } | null;
 
-  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
+  if (!estudianteId) {
+    return <Navigate to={isDashboard ? '/dashboard' : isDirector ? '/director/inicio' : '/materias'} replace />;
+  }
+  if (!isDashboard && !materiaId) return <Navigate to="/materias" replace />;
 
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
-  if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
+  if (!estudiante) {
+    const fallback = navState?.from
+      ?? (isDashboard ? '/dashboard' : materiaId ? `/materias/${materiaId}` : '/materias');
+    return <Navigate to={fallback} replace />;
+  }
 
   // Indicadores base (deterministas para tipos sin backend)
   const { indicadores: indicadoresMock, beneficios, catalogoPorRiesgo } = getRiesgos(estudianteId);
@@ -121,9 +128,12 @@ export const RiesgosPage = () => {
   const activo = indicadores.find((i) => i.tipo === activeTab)!;
   const catalogoActivo: BeneficioCatalogo[] = catalogoPorRiesgo[activeTab] ?? [];
   const beneficiosActivosTab = beneficios.filter((b) => b.activo && b.tipoRiesgo === activeTab);
-  const backUrl = isDirector
-    ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
-    : `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const baseUrl = isDashboard
+    ? `/dashboard/estudiante/${estudianteId}`
+    : isDirector
+      ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
+      : `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const backUrl = baseUrl;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -312,7 +322,7 @@ export const RiesgosPage = () => {
           </div>
         </div>
 
-        <AccionesGestion mode="riesgos" materiaId={materiaId} estudianteId={estudianteId} />
+        <AccionesGestion mode="riesgos" materiaId={materiaId} estudianteId={estudianteId} baseUrl={isDashboard ? baseUrl : undefined} />
       </div>
     </div>
   );

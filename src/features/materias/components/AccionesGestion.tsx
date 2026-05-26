@@ -31,9 +31,11 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
   const isDirector      = location.pathname.startsWith('/director/');
   const isDashboardContext = location.pathname.startsWith('/dashboard/');
   const url = baseUrlProp
-    ?? (isDirector
-      ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
-      : `/materias/${materiaId}/estudiante/${estudianteId}`);
+    ?? (isDashboardContext
+      ? `/dashboard/estudiante/${estudianteId}`
+      : isDirector
+        ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
+        : `/materias/${materiaId}/estudiante/${estudianteId}`);
 
   // Fuente de verdad: API MongoDB (no el store local que puede tener datos de prueba)
   const [apiPostulacion, setApiPostulacion] = useState<Postulacion | null>(null);
