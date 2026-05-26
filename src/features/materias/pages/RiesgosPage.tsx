@@ -80,7 +80,7 @@ export const RiesgosPage = () => {
       );
       if (found) setSnapshot(found);
     }).catch(() => {});
-  }, [estudianteId, user?.username, isDirector, isDashboard, navState?.codPrograma]);
+  }, [estudianteId, user?.username, isJefePlan, isDashboard, navState?.codPrograma]);
 
   if (!estudianteId) {
     return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;

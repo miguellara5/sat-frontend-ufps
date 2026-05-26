@@ -41,12 +41,14 @@ function extractUserFromToken(token: string): User | null {
 export const authService = {
 
   /**
-   * Login estudiante: código + contraseña.
+   * Login estudiante: código + documento + contraseña.
    * El backend espera { username, password } en el body.
+   * El `documento` se recibe para validación local futura; el `codigo`
+   * es el identificador enviado al auth-service como username.
    * Responde con { accessToken, expiresIn } en el body
    * y establece la cookie httpOnly `sat_refresh`.
    */
-  loginEstudiante: async (codigo: string, password: string): Promise<void> => {
+  loginEstudiante: async (codigo: string, _documento: string, password: string): Promise<void> => {
     const response = await authApi.post<{ accessToken: string; expiresIn: number }>(
       API_ENDPOINTS.auth.login,
       { username: codigo.trim(), password },
