@@ -37,11 +37,12 @@ export const PersonalLoginForm = ({ onBack }: PersonalLoginFormProps) => {
       await authService.loginPersonal(data.correo, data.password);
       toast.success('¡Bienvenido al sistema SAT!');
       const rol = useAuthStore.getState().user?.rol ?? '';
-      if (rol === 'DOCENTE') navigate('/materias');
+      if (rol === 'DOCENTE')           navigate('/materias');
       else if (rol === 'JEFE_DE_PLAN') navigate('/director/inicio');
-      else if (rol === 'PSICOLOGO' || rol === 'MEDICO')
-        navigate('/dashboard');
-      else                         navigate('/perfil');
+      else if (rol === 'PSICOLOGO')    navigate('/dashboard');
+      else if (rol === 'MEDICO')       navigate('/medico');
+      else if (rol === 'VICERRECTOR')  navigate('/postulados');
+      else                             navigate('/perfil');
     } catch {
       setHasError(true);
     } finally {
