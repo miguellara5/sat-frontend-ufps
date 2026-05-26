@@ -486,16 +486,18 @@ function PsicologoDashboard() {
     setSyncing(false);
   };
 
+  // AC012 tiene prioridad: si es AC012 NO se cuenta en su nivel de riesgo
   const countFor = (key: 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012') =>
     key === 'AC012'
       ? estudiantes.filter((e) => e.esAc012).length
-      : estudiantes.filter((e) => e.nivelRiesgo === key).length;
+      : estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === key).length;
 
   const filtrados = (() => {
     let lista = filtroNivel === 'AC012'
       ? estudiantes.filter((e) => e.esAc012)
       : filtroNivel
-        ? estudiantes.filter((e) => e.nivelRiesgo === filtroNivel)
+        // Al filtrar por nivel de riesgo, excluir AC012
+        ? estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === filtroNivel)
         : estudiantes.filter((e) => e.nivelRiesgo !== 'VERDE');
     if (busqueda.trim()) {
       const q = busqueda.toLowerCase();
@@ -615,10 +617,17 @@ function PsicologoDashboard() {
                       </td>
                       <td className="px-5 py-3.5 text-gray-500 text-xs hidden md:table-cell">{e.nombrePrograma || e.programa}</td>
                       <td className="px-5 py-3.5">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.badge}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                          {cfg.label}
-                        </span>
+                        {/* AC012 tiene prioridad exclusiva */}
+                        {e.esAc012 ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-900 text-white">
+                            <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />AC012
+                          </span>
+                        ) : (
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.badge}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                            {cfg.label}
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-2">
