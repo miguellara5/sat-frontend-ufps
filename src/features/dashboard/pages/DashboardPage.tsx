@@ -168,15 +168,17 @@ function InstitucionalDashboard() {
     return items;
   };
 
+  // AC012 tiene prioridad: si es AC012 NO se cuenta en su nivel de riesgo
   const countFor = (key: 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012') =>
     key === 'AC012'
       ? estudiantesPeriodo.filter((e) => e.esAc012).length
-      : estudiantesPeriodo.filter((e) => e.nivelRiesgo === key).length;
+      : estudiantesPeriodo.filter((e) => !e.esAc012 && e.nivelRiesgo === key).length;
 
   const filtrados = (() => {
     let lista = estudiantesPeriodo;
     if (filtroNivel === 'AC012') lista = lista.filter((e) => e.esAc012);
-    else if (filtroNivel)        lista = lista.filter((e) => e.nivelRiesgo === filtroNivel);
+    // Al filtrar por nivel de riesgo, excluir AC012 (tienen su propia categoría)
+    else if (filtroNivel)        lista = lista.filter((e) => !e.esAc012 && e.nivelRiesgo === filtroNivel);
     if (busqueda.trim()) {
       const q = busqueda.toLowerCase();
       lista = lista.filter((e) =>
@@ -400,11 +402,16 @@ function InstitucionalDashboard() {
                                   </span>
                                 </td>
                                 <td className="px-5 py-3.5">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                  {/* AC012 tiene prioridad exclusiva */}
+                                  {e.esAc012 ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />AC012
+                                    </span>
+                                  ) : (
                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cfg.badge}`}>
                                       <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />{cfg.label}
                                     </span>
-                                  </div>
+                                  )}
                                 </td>
                                 <td className="px-5 py-3.5 text-right">
                                   <button

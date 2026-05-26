@@ -101,23 +101,16 @@ export const VicerrectorEstudiantesTable = ({
                   {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '-'}
                 </td>
                 <td className="px-6 py-3.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {e.nivelRiesgo && e.nivelRiesgo !== 'VERDE' && (
-                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
-                        {nivelLabel[e.nivelRiesgo] ?? e.nivelRiesgo}
-                      </span>
-                    )}
-                    {e.nivelRiesgo === 'VERDE' && (
-                      <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-                        Sin riesgo
-                      </span>
-                    )}
-                    {e.esAc012 && (
-                      <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
-                        AC012
-                      </span>
-                    )}
-                  </div>
+                  {/* AC012 tiene prioridad exclusiva: no se muestra nivel de riesgo si es AC012 */}
+                  {e.esAc012 ? (
+                    <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
+                      AC012
+                    </span>
+                  ) : (
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
+                      {nivelLabel[e.nivelRiesgo] ?? 'Sin riesgo'}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-3.5 text-right">
                   <button

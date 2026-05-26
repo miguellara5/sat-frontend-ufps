@@ -68,12 +68,13 @@ export const VicerrectorDashboardPage = () => {
   }, []);
 
 
+  // AC012 tiene prioridad: si un estudiante es AC012 NO se cuenta en su nivel de riesgo
   const counts = riesgoData
     ? {
         total:    riesgoData.total,
-        leve:     riesgoData.semaforo.leve,
-        moderado: riesgoData.semaforo.moderado,
-        critico:  riesgoData.semaforo.critico,
+        leve:     riesgoData.estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === 'AMARILLO').length,
+        moderado: riesgoData.estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === 'NARANJA').length,
+        critico:  riesgoData.estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === 'ROJO').length,
         ac012:    riesgoData.estudiantes.filter((e) => e.esAc012).length,
       }
     : { total: 0, leve: 0, moderado: 0, critico: 0, ac012: 0 };
