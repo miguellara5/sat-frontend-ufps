@@ -20,14 +20,15 @@ interface BinnacleEntry {
   fechaRegistro?: string;
 }
 
-type EntryRole = 'docente' | 'psicologo' | 'coordinador';
+type EntryRole = 'docente' | 'psicologo' | 'coordinador' | 'vicerrector' | 'medico' | 'estudiante';
 
-// Mapea nombres de rol uppercase del seed a los valores lowercase del frontend
 const SEED_ROLE_TO_ENTRY: Record<string, EntryRole> = {
   DOCENTE: 'docente',
   PSICOLOGO: 'psicologo',
-  DIRECTOR: 'coordinador', VICERRECTOR: 'coordinador',
-  MEDICO: 'coordinador', COORDINADOR: 'coordinador',
+  COORDINADOR: 'coordinador',
+  VICERRECTOR: 'vicerrector',
+  MEDICO: 'medico',
+  ESTUDIANTE: 'estudiante',
 };
 
 /** Normaliza la respuesta del backend (que puede tener 'texto', 'rol', 'fecha')
@@ -50,24 +51,29 @@ function normalizeEntry(raw: any): BinnacleEntry {
 const ROLE_MAP: Record<string, EntryRole> = {
   DOCENTE:      'docente',
   DIRECTOR:     'coordinador',
-  VICERRECTOR:  'coordinador',
+  VICERRECTOR:  'vicerrector',
   PSICOLOGO:    'psicologo',
-  MEDICO:       'coordinador',
+  MEDICO:       'medico',
   COORDINADOR:  'coordinador',
+  ESTUDIANTE:   'estudiante',
 };
 
 const ROLE_LABEL: Record<string, string> = {
-  docente:     'Docente',
-  psicologo:   'Psicólogo',
-  coordinador: 'Coordinador',
-  sistema:     'Sistema',
+  docente:      'Docente',
+  psicologo:    'Psicólogo',
+  coordinador:  'Coordinador',
+  vicerrector:  'Vicerrector',
+  medico:       'Médico',
+  estudiante:   'Estudiante',
 };
 
 const ROLE_BADGE: Record<string, string> = {
-  docente:     'bg-amber-100 text-amber-700',
-  psicologo:   'bg-purple-100 text-purple-700',
-  coordinador: 'bg-blue-100 text-blue-700',
-  sistema:     'bg-gray-100 text-gray-500',
+  docente:      'bg-amber-100 text-amber-700',
+  psicologo:    'bg-purple-100 text-purple-700',
+  coordinador:  'bg-blue-100 text-blue-700',
+  vicerrector:  'bg-indigo-100 text-indigo-700',
+  medico:       'bg-teal-100 text-teal-700',
+  estudiante:   'bg-slate-100 text-slate-700',
 };
 
 function formatDate(iso?: string): string {
