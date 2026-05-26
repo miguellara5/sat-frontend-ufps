@@ -239,7 +239,8 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
               </tr>
             ) : (
               paginated.map((e) => {
-                const riskKey   = e.nivelRiesgo ?? 'SinRiesgo';
+                // AC012 tiene prioridad exclusiva sobre el nivel de riesgo
+                const riskKey   = e.esAc012 ? 'AC012' : (e.nivelRiesgo ?? 'SinRiesgo');
                 const risk      = riskBadge[riskKey];
                 // Buscar postulación por código de estudiante (datos de MongoDB)
                 const postulacion = postulacionesApi.find(

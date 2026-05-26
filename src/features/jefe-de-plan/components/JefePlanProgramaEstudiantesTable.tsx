@@ -281,16 +281,16 @@ export const JefePlanProgramaEstudiantesTable = ({
                       {materiaNombre(materias, e.materiaId)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      {/* AC012 tiene prioridad exclusiva: no se muestra nivel de riesgo si es AC012 */}
+                      {e.esAc012 ? (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-800 text-white">
+                          AC012
+                        </span>
+                      ) : (
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${risk.bg} ${risk.text}`}>
                           {risk.label}
                         </span>
-                        {e.esAc012 && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-gray-200 text-gray-700">
-                            AC012
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
