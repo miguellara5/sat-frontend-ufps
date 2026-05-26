@@ -133,14 +133,14 @@ export const AppRoutes = () => (
               <Route path="postulados" element={<VicerrectorPostuladosPage />} />
             </Route>
 
-            {/* ── Citas compartidas: JEFE_DE_PLAN + VICERRECTOR ────────── */}
-            <Route element={<RoleRoute roles={['JEFE_DE_PLAN', 'VICERRECTOR']} />}>
-              <Route path="citas" element={<CitasPage />} />
-            </Route>
-
             {/* ── Admin usuarios: JEFE_DE_PLAN + VICERRECTOR ───────────── */}
             <Route element={<RoleRoute roles={['JEFE_DE_PLAN', 'VICERRECTOR']} />}>
               <Route path="admin/usuarios" element={<UsuariosPage />} />
+            </Route>
+
+            {/* ── Citas: PSICOLOGO + MEDICO ─────────────────────────────── */}
+            <Route element={<RoleRoute roles={['MEDICO']} />}>
+              <Route path="citas" element={<CitasPage />} />
             </Route>
 
             <Route path="sugerencias" element={<SugerenciasPage />} />

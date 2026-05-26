@@ -13,19 +13,19 @@ type NavItem = { to: string; label: string; icon: React.ElementType };
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
   JEFE_DE_PLAN: [
-    { to: '/director/inicio',  label: 'Inicio',        icon: LayoutDashboard },
-    { to: '/dashboard',         label: 'Institucional', icon: Building2 },
-    { to: '/postulados',        label: 'Postulados',    icon: ClipboardList   },
-    { to: '/reportes',          label: 'Reportes',      icon: FileText        },
-    { to: '/actividades',       label: 'Actividades',   icon: Calendar        },
-    { to: '/citas',             label: 'Citas',         icon: Clock           },
-    { to: '/admin/usuarios',    label: 'Usuarios',      icon: Users           },
-    { to: '/perfil',            label: 'Mi perfil',     icon: UserCircle      },
+    { to: '/director/inicio',        label: 'Inicio',        icon: LayoutDashboard },
+    { to: '/dashboard',              label: 'Institucional', icon: Building2       },
+    { to: '/postulados',             label: 'Postulados',    icon: ClipboardList   },
+    { to: '/director/reportes',      label: 'Reportes',      icon: FileText        },
+    { to: '/actividades',            label: 'Actividades',   icon: Calendar        },
+    { to: '/admin/usuarios',         label: 'Usuarios',      icon: Users           },
+    { to: '/perfil',                 label: 'Mi perfil',     icon: UserCircle      },
   ],
   VICERRECTOR: [
-    { to: '/postulados', label: 'Postulados', icon: ClipboardList },
-    { to: '/citas',      label: 'Citas',      icon: Clock         },
-    { to: '/perfil',     label: 'Mi perfil',  icon: UserCircle    },
+    { to: '/vicerrector/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
+    { to: '/postulados',            label: 'Postulados', icon: ClipboardList   },
+    { to: '/admin/usuarios',        label: 'Usuarios',   icon: Users           },
+    { to: '/perfil',                label: 'Mi perfil',  icon: UserCircle      },
   ],
   PSICOLOGO: [
     { to: '/dashboard',                      label: 'Dashboard',         icon: LayoutDashboard },
@@ -36,8 +36,10 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/perfil',                         label: 'Mi perfil',         icon: UserCircle      },
   ],
   MEDICO: [
-    { to: '/medico', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/perfil',    label: 'Mi perfil',  icon: UserCircle      },
+    { to: '/medico',          label: 'Dashboard',  icon: LayoutDashboard },
+    { to: '/medico/casos',    label: 'Mis casos',  icon: Stethoscope     },
+    { to: '/citas',           label: 'Citas',      icon: Clock           },
+    { to: '/perfil',          label: 'Mi perfil',  icon: UserCircle      },
   ],
   ESTUDIANTE: [
     { to: '/estudiante', label: 'Mi estado', icon: ShieldAlert },
