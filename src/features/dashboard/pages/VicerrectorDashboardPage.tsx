@@ -4,7 +4,7 @@ import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
 import { VicerrectorEstudiantesTable } from '../components/VicerrectorEstudiantesTable';
 import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
-import { PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../../director/config/programaDirector';
+import { PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../../director/config/programaJefeDePlan';
 import { actividadService, type Actividad } from '../../institucional/services/actividadService';
 
 const PERIODO_DEFAULT = PERIODO_SISTEMA;

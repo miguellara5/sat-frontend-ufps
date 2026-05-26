@@ -1,5 +1,5 @@
 import type { EstudianteMateria, Materia } from '../../materias/types';
-import { NOMBRE_PROGRAMA_DIRECTOR } from '../config/programaDirector';
+import { NOMBRE_PROGRAMA_JEFE } from '../config/programaJefeDePlan';
 import { periodoAcademicoDeEstudiante } from './periodoEstudiante';
 
 /**
@@ -11,7 +11,7 @@ export function estudiantesDelProgramaEnPeriodo(
   periodo: string
 ): EstudianteMateria[] {
   const idMateriaDelPrograma = new Set(
-    materias.filter((m) => m.programa === NOMBRE_PROGRAMA_DIRECTOR).map((m) => m.id)
+    materias.filter((m) => m.programa === NOMBRE_PROGRAMA_JEFE).map((m) => m.id)
   );
 
   return todos.filter(

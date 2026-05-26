@@ -96,7 +96,7 @@ export const DirectorPostularEstudiantePage = () => {
         studentName:   `${estudiante.nombres} ${estudiante.apellidos}`,
         programCode:   estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
         applicantCode: user?.username ?? 'director',
-        applicantRole: 'DIRECTOR',
+        applicantRole: 'JEFE_DE_PLAN',
         reason:        motivo,
         studentEmail:  estudiante.email,
         servicio:      'PSICOLOGIA',

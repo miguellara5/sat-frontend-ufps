@@ -5,7 +5,7 @@ import materiasData    from '../../materias/mocks/materias.json';
 import estudiantesData from '../../materias/mocks/estudiantes.json';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
-import { NOMBRE_PROGRAMA_DIRECTOR, COD_PROGRAMA_DIRECTOR, PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../config/programaDirector';
+import { NOMBRE_PROGRAMA_JEFE, COD_PROGRAMA_JEFE, PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../config/programaJefeDePlan';
 import { estudiantesDelProgramaEnPeriodo } from '../utils/listadoPrograma';
 import { abrirVistaImprimibleListado } from '../utils/imprimirListadoHTML';
 import { Badge } from '../../../components/ui/Badge';
@@ -31,7 +31,7 @@ export const DirectorReportesPage = () => {
 
   // Hydrate from API on mount
   useEffect(() => {
-    cargarPostulaciones(COD_PROGRAMA_DIRECTOR);
+    cargarPostulaciones(COD_PROGRAMA_JEFE);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -44,7 +44,7 @@ export const DirectorReportesPage = () => {
   const postulacionesPrograma = useMemo(
     () => postulaciones.filter((p) => {
       // Accept both the friendly program name (local) and the program code (from API)
-      const enPlan = p.carrera === NOMBRE_PROGRAMA_DIRECTOR || p.carrera === COD_PROGRAMA_DIRECTOR;
+      const enPlan = p.carrera === NOMBRE_PROGRAMA_JEFE || p.carrera === COD_PROGRAMA_JEFE;
       const esPeriodo = periodoAcademicoDeEstudiante({ id: p.estudianteId } as EstudianteMateria) === periodo;
       return enPlan && esPeriodo;
     }),
@@ -69,7 +69,7 @@ export const DirectorReportesPage = () => {
   const imprimirReporteRiesgo = () => {
     abrirVistaImprimibleListado({
       titulo: 'Reporte de riesgo académico (SAT)',
-      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${periodo} · Resumen y detalle de estudiantes`,
+      subtitulo: `${NOMBRE_PROGRAMA_JEFE} · Período ${periodo} · Resumen y detalle de estudiantes`,
       columnas: ['Indicador', 'Cantidad'],
       filas: [
         ['Total estudiantes (en este período)', String(countsRiesgo.total)],
@@ -89,7 +89,7 @@ export const DirectorReportesPage = () => {
   const imprimirSeguimientos = () => {
     abrirVistaImprimibleListado({
       titulo: 'Reporte de seguimiento - postulaciones SAT',
-      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${periodo} · Últimas ${recientes.length} entradas`,
+      subtitulo: `${NOMBRE_PROGRAMA_JEFE} · Período ${periodo} · Últimas ${recientes.length} entradas`,
       columnas: ['Fecha', 'Estudiante', 'Materia', 'Estado', 'Categoría'],
       filas: recientes.map((p) => {
         const fecha = new Date(p.fechaPostulacion).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
@@ -113,7 +113,7 @@ export const DirectorReportesPage = () => {
             Reportes
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Resumen de riesgo y seguimiento para {NOMBRE_PROGRAMA_DIRECTOR}
+            Resumen de riesgo y seguimiento para {NOMBRE_PROGRAMA_JEFE}
           </p>
         </div>
 

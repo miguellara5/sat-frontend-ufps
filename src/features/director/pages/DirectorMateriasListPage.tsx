@@ -5,7 +5,7 @@ import type { Materia } from '../../materias/types';
 import { siaApi } from '../../../lib/axios';
 import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
 import { Badge } from '../../../components/ui/Badge';
-import { PERIODO_SISTEMA } from '../config/programaDirector';
+import { PERIODO_SISTEMA } from '../config/programaJefeDePlan';
 import materiasData from '../../materias/mocks/materias.json';
 
 const COD_PROGRAMA = '2118';

@@ -7,23 +7,24 @@ import {
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { useAuthStore } from '../../../store/authStore';
+import { estudiantePerfilPath, postulacionesListPath } from '../../shared/utils/rolePaths';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
 
 // ── Config estados ────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
   SIN_ATENDER:          { label: 'Pendiente revisión',     color: 'bg-amber-100 text-amber-700', Icon: Clock         },
-  EN_REVISION:          { label: 'En Vicerrectoría',       color: 'bg-blue-100 text-blue-700',   Icon: CalendarCheck },
+  EN_REVISION:          { label: 'En revisión institucional', color: 'bg-blue-100 text-blue-700',   Icon: CalendarCheck },
   NOTIFICADO_PARA_CITA: { label: 'Cita agendada',          color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
   ATENDIDO:             { label: 'Atendido',               color: 'bg-teal-100 text-teal-700',   Icon: CheckCircle2  },
   RECHAZADO:            { label: 'Rechazado',              color: 'bg-red-100 text-red-700',     Icon: XCircle       },
 };
 
 const ROL_LABEL: Record<string, string> = {
-  DOCENTE:     'Docente',
-  COORDINADOR: 'Coordinador/a',
-  DIRECTOR:    'Jefe de Plan',
-  SISTEMA:     'Sistema',
+  DOCENTE:      'Docente',
+  JEFE_DE_PLAN: 'Jefe de Plan',
+  SISTEMA:      'Sistema',
 };
 
 type ModalType = 'aprobar' | 'rechazar';
@@ -47,6 +48,7 @@ function StatCard({ label, value, color, bg, border }: {
 }
 
 export const PostulacionesListPage = () => {
+  const rol = useAuthStore((s) => s.user?.rol ?? 'JEFE_DE_PLAN');
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState('');
@@ -275,8 +277,8 @@ export const PostulacionesListPage = () => {
                         <div className="flex items-center justify-end gap-2">
                           {/* Ver Perfil — siempre visible */}
                           <Link
-                            to={`/director/materias/0/estudiante/${p.studentCode}`}
-                            state={{ codigo: p.studentCode, nombres: p.studentName }}
+                            to={estudiantePerfilPath(rol, p.studentCode)}
+                            state={{ codigo: p.studentCode, nombres: p.studentName, from: postulacionesListPath(rol), codPrograma: p.programCode }}
                             className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors"
                           >
                             <UserCircle size={13} />

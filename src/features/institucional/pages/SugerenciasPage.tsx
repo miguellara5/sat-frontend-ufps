@@ -5,7 +5,7 @@ import { useAuthStore } from '../../../store/authStore';
 
 export default function SugerenciasPage() {
   const user = useAuthStore((s) => s.user);
-  const esVicerrector = user?.rol === 'VICERRECTOR';
+  const esJefePlan = user?.rol === 'JEFE_DE_PLAN';
 
   const [sugerencias, setSugerencias] = useState<Sugerencia[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +20,7 @@ export default function SugerenciasPage() {
     setError(null);
     try {
       let data: Sugerencia[];
-      if (!esVicerrector && user?.username) {
+      if (!esJefePlan && user?.username) {
         data = await sugerenciaService.listarPorAutor(user.username);
       } else {
         data = await sugerenciaService.listar(
@@ -87,13 +87,13 @@ export default function SugerenciasPage() {
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Sugerencias</h1>
             <p className="text-sm text-gray-500">
-              {esVicerrector
+              {esJefePlan
                 ? 'Gestiona las sugerencias enviadas por el equipo'
                 : 'Envía sugerencias o retroalimentación al vicerrector'}
             </p>
           </div>
         </div>
-        {!esVicerrector && (
+        {!esJefePlan && (
           <button
             onClick={() => setMostrarFormulario((v) => !v)}
             className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
@@ -141,7 +141,7 @@ export default function SugerenciasPage() {
       )}
 
       {/* Filtro de estado (solo vicerrector) */}
-      {esVicerrector && (
+      {esJefePlan && (
         <div className="mb-4 flex gap-2">
           {(['', 'PENDING', 'REVIEWED'] as const).map((e) => (
             <button
@@ -193,7 +193,7 @@ export default function SugerenciasPage() {
                 </span>
                 <span>{new Date(s.createdAt).toLocaleDateString('es-CO')}</span>
               </div>
-              {esVicerrector && s.status === 'PENDING' && (
+              {esJefePlan && s.status === 'PENDING' && (
                 <div className="mt-3 flex justify-end">
                   <button
                     onClick={() => handleMarcarRevisada(s.id)}

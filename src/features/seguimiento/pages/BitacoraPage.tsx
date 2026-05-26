@@ -23,12 +23,14 @@ interface BinnacleEntry {
 type EntryRole = 'docente' | 'psicologo' | 'coordinador' | 'vicerrector' | 'medico' | 'estudiante';
 
 const SEED_ROLE_TO_ENTRY: Record<string, EntryRole> = {
-  DOCENTE: 'docente',
-  PSICOLOGO: 'psicologo',
-  COORDINADOR: 'coordinador',
-  VICERRECTOR: 'vicerrector',
-  MEDICO: 'medico',
-  ESTUDIANTE: 'estudiante',
+  DOCENTE:      'docente',
+  PSICOLOGO:    'psicologo',
+  JEFE_DE_PLAN: 'coordinador',
+  MEDICO:       'medico',
+  ESTUDIANTE:   'estudiante',
+  // legacy en datos antiguos
+  COORDINADOR:  'coordinador',
+  VICERRECTOR:  'vicerrector',
 };
 
 /** Normaliza la respuesta del backend (que puede tener 'texto', 'rol', 'fecha')
@@ -50,11 +52,9 @@ function normalizeEntry(raw: any): BinnacleEntry {
 /** Rol del usuario autenticado → rol a enviar en la bitácora */
 const ROLE_MAP: Record<string, EntryRole> = {
   DOCENTE:      'docente',
-  DIRECTOR:     'coordinador',
-  VICERRECTOR:  'vicerrector',
+  JEFE_DE_PLAN: 'coordinador',
   PSICOLOGO:    'psicologo',
   MEDICO:       'medico',
-  COORDINADOR:  'coordinador',
   ESTUDIANTE:   'estudiante',
 };
 
@@ -62,7 +62,7 @@ const ROLE_LABEL: Record<string, string> = {
   docente:      'Docente',
   psicologo:    'Psicólogo',
   coordinador:  'Coordinador',
-  vicerrector:  'Vicerrector',
+  vicerrector:  'Jefe de plan (hist.)',
   medico:       'Médico',
   estudiante:   'Estudiante',
 };

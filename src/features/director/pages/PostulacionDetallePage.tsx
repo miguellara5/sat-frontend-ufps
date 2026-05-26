@@ -6,6 +6,8 @@ import {
   ThumbsUp, ThumbsDown,
 } from 'lucide-react';
 import { postulacionService } from '../../materias/services/postulacionService';
+import { useAuthStore } from '../../../store/authStore';
+import { postulacionesListPath } from '../../shared/utils/rolePaths';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Alert } from '../../../components/ui/Alert';
@@ -27,6 +29,8 @@ function dateStr(ts: number) {
 export const PostulacionDetallePage = () => {
   const { id }       = useParams<{ id: string }>();
   const navigate     = useNavigate();
+  const rol          = useAuthStore((s) => s.user?.rol ?? 'JEFE_DE_PLAN');
+  const listPath     = postulacionesListPath(rol);
 
   const [postulacion, setPostulacion] = useState<Postulacion | undefined>(undefined);
   const [loading,      setLoading]      = useState(true);
@@ -45,13 +49,13 @@ export const PostulacionDetallePage = () => {
     }).catch(() => setLoading(false));
   }, [id]);
 
-  if (!id) return <Navigate to="/director/postulaciones" replace />;
+  if (!id) return <Navigate to={listPath} replace />;
   if (loading) return (
     <div className="flex items-center justify-center py-24 text-gray-400 text-sm">
       Cargando postulación...
     </div>
   );
-  if (!postulacion) return <Navigate to="/director/postulaciones" replace />;
+  if (!postulacion) return <Navigate to={listPath} replace />;
 
   const cfg = ESTADO_CFG[postulacion.estado];
 
@@ -73,7 +77,7 @@ export const PostulacionDetallePage = () => {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <Link to="/director/postulaciones" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors">
+      <Link to={listPath} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors">
         <ChevronLeft size={16} /> Volver a postulaciones
       </Link>
 
@@ -187,7 +191,7 @@ export const PostulacionDetallePage = () => {
 
       {/* Botón volver cuando ya hubo acción */}
       {resultado && (
-        <Button variant="outline" onClick={() => navigate('/director/postulaciones')}>
+        <Button variant="outline" onClick={() => navigate(listPath)}>
           Volver a postulaciones
         </Button>
       )}

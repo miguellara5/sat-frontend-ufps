@@ -6,6 +6,8 @@ import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService';
 import { riesgoService, type EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
 import { getStudentRouteContext, studentDetailPath, studentListPath } from '../utils/studentRoutes';
+import { COD_PROGRAMA_JEFE } from '../../director/config/programaJefeDePlan';
+import { esJefeDePlan } from '../../../config/roles';
 import { siaDocenteService } from '../services/siaDocenteService';
 import { useAuthStore } from '../../../store/authStore';
 import type { TipoRiesgo, NivelIndicador, Beneficio, BeneficioCatalogo, NivelRiesgo } from '../types';
@@ -45,14 +47,20 @@ export const RiesgosPage = () => {
   const [snapshot, setSnapshot] = useState<EstudianteRiesgoSnapshot | null>(null);
 
   const routeCtx = getStudentRouteContext(location.pathname);
-  const { isDirector, isDashboard } = routeCtx;
+  const isJefePlan = location.pathname.startsWith('/director/') || esJefeDePlan(user?.rol);
+  const { isDashboard } = routeCtx;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string; from?: string } | null;
 
   useEffect(() => {
     if (!estudianteId) return;
 
     const resolveAndFetch = async (): Promise<ReturnType<typeof riesgoService.porPrograma> extends Promise<infer T> ? T : never> => {
-      if (isDirector || isDashboard) {
+      if (isDashboard) {
         return riesgoService.todos(PERIODO);
+      }
+      if (isJefePlan) {
+        const codProg = navState?.codPrograma?.split('-')[0] ?? COD_PROGRAMA_JEFE;
+        return riesgoService.porPrograma(codProg, PERIODO);
       }
       if (!user?.username) return Promise.resolve(null);
       // Resolver el código numérico del docente desde SIA (el backend guarda código, no correo)
@@ -72,9 +80,7 @@ export const RiesgosPage = () => {
       );
       if (found) setSnapshot(found);
     }).catch(() => {});
-  }, [estudianteId, user?.username, isDirector, isDashboard]);
-
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; from?: string } | null;
+  }, [estudianteId, user?.username, isDirector, isDashboard, navState?.codPrograma]);
 
   if (!estudianteId) {
     return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;

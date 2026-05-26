@@ -20,6 +20,7 @@ import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Alert } from '../../../components/ui/Alert';
 import { InputField } from '../../../components/ui/InputField';
+import { normalizeRol } from '../../../config/roles';
 
 /* ────────────────── tipos ────────────────── */
 interface PasswordFormData {
@@ -30,32 +31,28 @@ interface PasswordFormData {
 
 /* ────────────────── helpers ────────────────── */
 const ROL_LABEL: Record<string, string> = {
-  DOCENTE:     'Docente',
-  DIRECTOR:    'Director de Programa',
-  ADMIN:       'Administrador',
-  PSICOLOGO:   'Psicólogo/a',
-  MEDICO:      'Médico/a de Bienestar',
-  COORDINADOR: 'Coordinador/a',
-  VICERRECTOR: 'Vicerrector/a Académico/a',
-  ESTUDIANTE:  'Estudiante',
+  DOCENTE:      'Docente',
+  JEFE_DE_PLAN: 'Jefe de Plan',
+  ADMIN:        'Administrador',
+  PSICOLOGO:    'Psicólogo/a',
+  MEDICO:       'Médico/a de Bienestar',
+  ESTUDIANTE:   'Estudiante',
 };
 
 function rolLabel(rol: string) {
-  return ROL_LABEL[rol] ?? rol;
+  return ROL_LABEL[normalizeRol(rol)] ?? rol;
 }
 
 function rolColor(rol: string): string {
   const map: Record<string, string> = {
-    DOCENTE:     'bg-blue-100  text-blue-700',
-    DIRECTOR:    'bg-sky-100   text-sky-700',
-    ADMIN:       'bg-red-100   text-red-700',
-    PSICOLOGO:   'bg-purple-100 text-purple-700',
-    MEDICO:      'bg-green-100 text-green-700',
-    COORDINADOR: 'bg-amber-100 text-amber-700',
-    VICERRECTOR: 'bg-indigo-100 text-indigo-700',
-    ESTUDIANTE:  'bg-gray-100  text-gray-600',
+    DOCENTE:      'bg-blue-100  text-blue-700',
+    JEFE_DE_PLAN: 'bg-sky-100   text-sky-700',
+    ADMIN:        'bg-red-100   text-red-700',
+    PSICOLOGO:    'bg-purple-100 text-purple-700',
+    MEDICO:       'bg-green-100 text-green-700',
+    ESTUDIANTE:   'bg-gray-100  text-gray-600',
   };
-  return map[rol] ?? 'bg-gray-100 text-gray-600';
+  return map[normalizeRol(rol)] ?? 'bg-gray-100 text-gray-600';
 }
 
 /* ────────────────── componente ────────────────── */

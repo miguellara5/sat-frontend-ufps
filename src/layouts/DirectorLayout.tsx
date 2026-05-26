@@ -6,7 +6,7 @@ import { useUnreadCount } from '../store/postulacionesStore';
 
 export const DirectorLayout = () => {
   const [notifOpen, setNotifOpen] = useState(false);
-  const unreadCount = useUnreadCount('DIRECTOR');
+  const unreadCount = useUnreadCount('JEFE_DE_PLAN');
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">

@@ -11,12 +11,11 @@ import { useAuthStore } from '../../../store/authStore';
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ROL_LABEL: Record<string, string> = {
-  VICERRECTOR: 'Vicerrector',
-  PSICOLOGO:   'Psicólogo/a',
-  MEDICO:      'Médico/a',
-  DIRECTOR:    'Director/a',
-  DOCENTE:     'Docente',
-  COORDINADOR: 'Coordinador/a',
+  JEFE_DE_PLAN: 'Jefe de Plan',
+  PSICOLOGO:    'Psicólogo/a',
+  MEDICO:       'Médico/a',
+  DOCENTE:      'Docente',
+  VICERRECTOR:  'Vicerrector/a',
 };
 
 function esProxima(a: Actividad): boolean {

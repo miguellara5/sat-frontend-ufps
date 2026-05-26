@@ -12,12 +12,13 @@ import {
   type FacultadSia,
 } from '../../alerts/services/riesgoService';
 import { useAuthStore } from '../../../store/authStore';
+import { esJefeDePlan } from '../../../config/roles';
 
 // ── Semáforo Card (usado en PsicologoDashboard si se necesita) ─────────────────
 
-// ── Helpers jerárquicos (Vicerrector) ─────────────────────────────────────────
+// ── Helpers jerárquicos (Jefe de plan — vista institucional) ─────────────────
 
-type NavVicerrector =
+type NavInstitucional =
   | { tipo: 'facultades' }
   | { tipo: 'carreras';   facultadId: string; facultadNombre: string }
   | { tipo: 'periodos';   facultadId: string; facultadNombre: string; programaId: string; programaNombre: string }
@@ -91,11 +92,11 @@ const SEMAFORO_CFG = [
   { key: 'AC012'    as const, label: 'AC012',            bg: 'bg-gray-900',  border: 'border-gray-800',   color: 'text-white',      dot: 'bg-gray-400'   },
 ];
 
-function VicerrectorDashboard() {
+function InstitucionalDashboard() {
   const navigate = useNavigate();
   const PERIODO_ACTUAL = '2026-I';
 
-  const [nav, setNav]                               = useState<NavVicerrector>({ tipo: 'facultades' });
+  const [nav, setNav]                               = useState<NavInstitucional>({ tipo: 'facultades' });
   const [snapshotsTodos, setSnapshotsTodos]         = useState<EstudianteRiesgoSnapshot[]>([]);
   const [facultades, setFacultades]                 = useState<FacultadSia[]>([]);
   const [estudiantesPeriodo, setEstudiantesPeriodo] = useState<EstudianteRiesgoSnapshot[]>([]);
@@ -149,7 +150,7 @@ function VicerrectorDashboard() {
     setLoadingEstudiantes(false);
   };
 
-  const back = (destino: NavVicerrector) => { setBusqueda(''); setFiltroNivel(''); setNav(destino); };
+  const back = (destino: NavInstitucional) => { setBusqueda(''); setFiltroNivel(''); setNav(destino); };
 
   const breadcrumbs = (): { label: string; onClick?: () => void }[] => {
     const items: { label: string; onClick?: () => void }[] = [
@@ -642,7 +643,7 @@ function PsicologoDashboard() {
   );
 }
 
-// ── Vista genérica (Médico / Coordinador) ─────────────────────────────────────
+// ── Vista genérica (otros roles) ──────────────────────────────────────────────
 
 function GenericDashboard() {
   return (
@@ -677,8 +678,7 @@ function GenericDashboard() {
 
 export default function DashboardPage() {
   const rol = useAuthStore((s) => s.user?.rol ?? '');
-
-  if (rol === 'VICERRECTOR') return <VicerrectorDashboard />;
+  if (esJefeDePlan(rol)) return <InstitucionalDashboard />;
   if (rol === 'PSICOLOGO') return <PsicologoDashboard />;
   return <GenericDashboard />;
 }

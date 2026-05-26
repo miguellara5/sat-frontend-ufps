@@ -1,25 +1,31 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { authService } from '../../features/auth/services/authService';
+import { normalizeRol } from '../../config/roles';
 import {
   LogOut, LayoutDashboard, ClipboardList,
-  Users, UserCircle, ShieldAlert, Stethoscope, BookOpen,
-  FileText, MessageSquare, Calendar, Clock, Brain, Home,
+  Users, UserCircle, ShieldAlert, Stethoscope,
+  FileText, Calendar, Clock, Brain, Home, Building2,
 } from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
 
 type NavItem = { to: string; label: string; icon: React.ElementType };
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
+  JEFE_DE_PLAN: [
+    { to: '/director/inicio',  label: 'Inicio',        icon: LayoutDashboard },
+    { to: '/dashboard',         label: 'Institucional', icon: Building2 },
+    { to: '/postulados',        label: 'Postulados',    icon: ClipboardList   },
+    { to: '/reportes',          label: 'Reportes',      icon: FileText        },
+    { to: '/actividades',       label: 'Actividades',   icon: Calendar        },
+    { to: '/citas',             label: 'Citas',         icon: Clock           },
+    { to: '/admin/usuarios',    label: 'Usuarios',      icon: Users           },
+    { to: '/perfil',            label: 'Mi perfil',     icon: UserCircle      },
+  ],
   VICERRECTOR: [
-    { to: '/dashboard',      label: 'Dashboard',   icon: LayoutDashboard },
-    { to: '/reportes',       label: 'Reportes',    icon: FileText        },
-    { to: '/postulados',     label: 'Postulados',  icon: ClipboardList   },
-    { to: '/actividades',    label: 'Actividades', icon: Calendar        },
-    { to: '/citas',          label: 'Citas',       icon: Clock           },
-    { to: '/sugerencias',    label: 'Sugerencias', icon: MessageSquare   },
-    { to: '/admin/usuarios', label: 'Usuarios',    icon: Users           },
-    { to: '/perfil',         label: 'Mi perfil',   icon: UserCircle      },
+    { to: '/postulados', label: 'Postulados', icon: ClipboardList },
+    { to: '/citas',      label: 'Citas',      icon: Clock         },
+    { to: '/perfil',     label: 'Mi perfil',  icon: UserCircle    },
   ],
   PSICOLOGO: [
     { to: '/dashboard',                      label: 'Dashboard',         icon: LayoutDashboard },
@@ -37,10 +43,6 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/estudiante', label: 'Mi estado', icon: ShieldAlert },
     { to: '/perfil',     label: 'Mi perfil', icon: UserCircle  },
   ],
-  COORDINADOR: [
-    { to: '/materias', label: 'Mis materias', icon: BookOpen    },
-    { to: '/perfil',   label: 'Mi perfil',  icon: UserCircle  },
-  ],
 };
 
 const DEFAULT_NAV: NavItem[] = [
@@ -49,23 +51,24 @@ const DEFAULT_NAV: NavItem[] = [
 ];
 
 const ROL_LABEL: Record<string, string> = {
-  VICERRECTOR: 'Vicerrector Académico',
-  PSICOLOGO:   'Psicólogo/a',
-  MEDICO:      'Médico/a',
-  COORDINADOR: 'Coordinador/a',
-  ESTUDIANTE:  'Estudiante',
+  JEFE_DE_PLAN: 'Jefe de Plan',
+  PSICOLOGO:    'Psicólogo/a',
+  MEDICO:       'Médico/a',
+  ESTUDIANTE:   'Estudiante',
+  VICERRECTOR:  'Vicerrector/a',
 };
 
 export const AppSidebar = () => {
   const user     = useAuthStore((state) => state.user);
   const navigate = useNavigate();
+  const rolNorm  = normalizeRol(user?.rol);
 
   const handleLogout = async () => {
-    await authService.logout();   // revoca en MongoDB + borra cookie httpOnly
+    await authService.logout();
     navigate('/login');
   };
 
-  const navItems = NAV_POR_ROL[user?.rol ?? ''] ?? DEFAULT_NAV;
+  const navItems = NAV_POR_ROL[rolNorm] ?? DEFAULT_NAV;
 
   const initials = (user?.nombre ?? user?.username ?? '')
     .split(' ')
@@ -75,7 +78,6 @@ export const AppSidebar = () => {
 
   return (
     <aside className="w-64 bg-white border-r border-gray-100 text-gray-800 flex flex-col shrink-0 shadow-sm">
-      {/* Logo + título */}
       <div className="px-5 py-4 flex items-center gap-3 border-b border-gray-100">
         <img src={logoUFPS} alt="UFPS" className="h-10 object-contain" />
         <div>
@@ -85,7 +87,6 @@ export const AppSidebar = () => {
         </div>
       </div>
 
-      {/* Info del usuario */}
       {user && (
         <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-3">
           <div
@@ -99,19 +100,18 @@ export const AppSidebar = () => {
               {user.nombre ?? user.username}
             </p>
             <p className="text-[10px] text-gray-400 truncate mt-0.5">
-              {ROL_LABEL[user.rol] ?? user.rol}
+              {ROL_LABEL[rolNorm] ?? rolNorm}
             </p>
           </div>
         </div>
       )}
 
-      {/* Navegación */}
       <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
         {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
-            end={to === '/dashboard'}
+            end={to === '/dashboard' || to === '/director/inicio'}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                 isActive
@@ -129,7 +129,6 @@ export const AppSidebar = () => {
         ))}
       </nav>
 
-      {/* Cerrar sesión */}
       <div className="p-3 border-t border-gray-100">
         <button
           onClick={handleLogout}

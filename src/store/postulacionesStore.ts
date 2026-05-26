@@ -13,8 +13,8 @@ export interface Notificacion {
   timestamp: number;
   leida: boolean;
   postulacionId: string;
-  /** DIRECTOR = notificación para el director del plan. DOCENTE = de vuelta al docente. */
-  paraRol: 'DIRECTOR' | 'DOCENTE';
+  /** JEFE_DE_PLAN = notificación para el jefe de plan. DOCENTE = de vuelta al docente. */
+  paraRol: 'JEFE_DE_PLAN' | 'DOCENTE';
   /** username del docente destinatario cuando paraRol === 'DOCENTE' */
   paraUsuario?: string;
 }
@@ -41,7 +41,7 @@ interface PostulacionesState {
   postularDirector: (data: PostulacionInput) => string;
 
   marcarNotifLeida: (id: string) => void;
-  marcarTodasLeidas: (rol: 'DIRECTOR' | 'DOCENTE', paraUsuario?: string) => void;
+  marcarTodasLeidas: (rol: 'JEFE_DE_PLAN' | 'DOCENTE', paraUsuario?: string) => void;
 }
 
 function genId(): string {
@@ -83,7 +83,7 @@ export const usePostulacionesStore = create<PostulacionesState>()(
           timestamp: Date.now(),
           leida: false,
           postulacionId: id,
-          paraRol: 'DIRECTOR',
+          paraRol: 'JEFE_DE_PLAN',
         };
 
         set((s) => ({ postulaciones: [...s.postulaciones, postulacion], notificaciones: [...s.notificaciones, notif] }));
@@ -186,7 +186,7 @@ export const usePostulacionesStore = create<PostulacionesState>()(
 );
 
 /** Hook: conteo de no leídas para el usuario actual */
-export function useUnreadCount(rol: 'DIRECTOR' | 'DOCENTE', paraUsuario?: string) {
+export function useUnreadCount(rol: 'JEFE_DE_PLAN' | 'DOCENTE', paraUsuario?: string) {
   return usePostulacionesStore((s) =>
     s.notificaciones.filter((n) => {
       if (n.leida) return false;

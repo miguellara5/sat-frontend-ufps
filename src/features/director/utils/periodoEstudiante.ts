@@ -1,5 +1,5 @@
 import type { EstudianteMateria } from '../../materias/types';
-import { PERIODOS_PROGRAMA, type PeriodoPrograma } from '../config/programaDirector';
+import { PERIODOS_PROGRAMA, type PeriodoPrograma } from '../config/programaJefeDePlan';
 
 /**
  * Asigna un período académico de forma determinista (mock) para simular

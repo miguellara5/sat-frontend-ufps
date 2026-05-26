@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Eye, Download, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
 import type { EstudianteMateria, Materia, NivelRiesgo } from '../../materias/types';
 import { abrirVistaImprimibleListado } from '../utils/imprimirListadoHTML';
-import { NOMBRE_PROGRAMA_DIRECTOR } from '../config/programaDirector';
+import { NOMBRE_PROGRAMA_JEFE } from '../config/programaJefeDePlan';
 import { materiaNombre } from '../utils/listadoPrograma';
 
 type SortField = 'codigo' | 'nombre' | 'materia';
@@ -171,7 +171,7 @@ export const DirectorProgramaEstudiantesTable = ({
       e.nivelRiesgo == null ? 'Sin riesgo' : e.nivelRiesgo;
     abrirVistaImprimibleListado({
       titulo: 'Listado de estudiantes - SAT (Director)',
-      subtitulo: `${NOMBRE_PROGRAMA_DIRECTOR} · Período ${periodoLabel} · Filtros de búsqueda aplicados (${sorted.length} registros)`,
+      subtitulo: `${NOMBRE_PROGRAMA_JEFE} · Período ${periodoLabel} · Filtros de búsqueda aplicados (${sorted.length} registros)`,
       columnas: ['Código', 'Apellidos y nombres', 'Materia', 'Nivel de riesgo'],
       filas: sorted.map((e) => [
         e.codigo,

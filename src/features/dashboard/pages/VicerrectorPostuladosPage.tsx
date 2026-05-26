@@ -23,7 +23,7 @@ const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.Ele
 
 const ROL_LABEL: Record<string, string> = {
   DOCENTE:  'Docente',
-  DIRECTOR: 'Jefe de Plan',
+  JEFE_DE_PLAN: 'Jefe de Plan',
   SISTEMA:  'Sistema',
 };
 

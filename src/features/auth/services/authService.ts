@@ -3,6 +3,7 @@ import { authApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import type { User } from '../../../store/authStore';
+import { normalizeRol } from '../../../config/roles';
 
 // ── Helpers JWT ───────────────────────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ function extractUserFromToken(token: string): User | null {
   return {
     id:       String(payload.sub ?? ''),
     username: String(payload.username ?? ''),
-    rol,
+    rol:      normalizeRol(rol),
     nombre:   String(payload.nombre ?? ''),
   };
 }
