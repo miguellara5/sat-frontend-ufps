@@ -20,7 +20,7 @@ function periodoStyle(p: PeriodoCursado) {
   return { bg: 'bg-red-50', border: 'border-l-red-400 border-red-100', text: 'text-red-700', chip: 'text-red-500' };
 }
 
-export const DirectorEstudianteDetallePage = () => {
+export const JefePlanEstudianteDetallePage = () => {
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
 
   const postulacionLocal = usePostulacionesStore((s) =>
@@ -179,4 +179,4 @@ const InfoField = ({ label, value, icon }: { label: string; value: string; icon?
   </div>
 );
 
-export default DirectorEstudianteDetallePage;
+export default JefePlanEstudianteDetallePage;

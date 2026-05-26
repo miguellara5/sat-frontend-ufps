@@ -6,7 +6,7 @@ import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService';
 import { riesgoService, type EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
 import { getStudentRouteContext, studentDetailPath, studentListPath } from '../utils/studentRoutes';
-import { COD_PROGRAMA_JEFE } from '../../director/config/programaJefeDePlan';
+import { COD_PROGRAMA_JEFE } from '../../jefe-de-plan/config/programaJefeDePlan';
 import { esJefeDePlan } from '../../../config/roles';
 import { siaDocenteService } from '../services/siaDocenteService';
 import { useAuthStore } from '../../../store/authStore';

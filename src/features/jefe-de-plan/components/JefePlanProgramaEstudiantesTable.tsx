@@ -79,17 +79,17 @@ const ActionIconButton = ({ tooltip, onClick, hoverClass, children }: ActionIcon
   </div>
 );
 
-export interface DirectorProgramaEstudiantesTableProps {
+export interface JefePlanProgramaEstudiantesTableProps {
   estudiantes: EstudianteMateria[];
   materias: Materia[];
   periodoLabel: string;
 }
 
-export const DirectorProgramaEstudiantesTable = ({
+export const JefePlanProgramaEstudiantesTable = ({
   estudiantes,
   materias,
   periodoLabel,
-}: DirectorProgramaEstudiantesTableProps) => {
+}: JefePlanProgramaEstudiantesTableProps) => {
   const navigate = useNavigate();
   const [search,    setSearch]    = useState('');
   const [filtros,   setFiltros]   = useState<Set<NonNullable<NivelRiesgo>>>(new Set());
@@ -170,7 +170,7 @@ export const DirectorProgramaEstudiantesTable = ({
     const riesgoLabel = (e: EstudianteMateria) =>
       e.nivelRiesgo == null ? 'Sin riesgo' : e.nivelRiesgo;
     abrirVistaImprimibleListado({
-      titulo: 'Listado de estudiantes - SAT (Director)',
+      titulo: 'Listado de estudiantes - SAT (Jefe de Plan)',
       subtitulo: `${NOMBRE_PROGRAMA_JEFE} · Período ${periodoLabel} · Filtros de búsqueda aplicados (${sorted.length} registros)`,
       columnas: ['Código', 'Apellidos y nombres', 'Materia', 'Nivel de riesgo'],
       filas: sorted.map((e) => [
@@ -371,4 +371,4 @@ export const DirectorProgramaEstudiantesTable = ({
   );
 };
 
-export default DirectorProgramaEstudiantesTable;
+export default JefePlanProgramaEstudiantesTable;

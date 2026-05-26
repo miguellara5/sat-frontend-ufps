@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { GraduationCap, RefreshCw } from 'lucide-react';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
 import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
-import { DirectorRiesgoEstudiantesTable } from '../components/DirectorRiesgoEstudiantesTable';
+import { JefePlanRiesgoEstudiantesTable } from '../components/JefePlanRiesgoEstudiantesTable';
 import {
   NOMBRE_PROGRAMA_JEFE,
   PERIODO_SISTEMA,
@@ -11,7 +11,7 @@ import {
   type PeriodoPrograma,
 } from '../config/programaJefeDePlan';
 
-export const DirectorHomePage = () => {
+export const JefePlanHomePage = () => {
   const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_SISTEMA);
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -129,11 +129,11 @@ export const DirectorHomePage = () => {
         {loading ? (
           <div className="flex justify-center py-16 text-gray-400 text-sm">Cargando datos del programa...</div>
         ) : (
-          <DirectorRiesgoEstudiantesTable estudiantes={snapshots} periodoLabel={periodo} />
+          <JefePlanRiesgoEstudiantesTable estudiantes={snapshots} periodoLabel={periodo} />
         )}
       </div>
     </div>
   );
 };
 
-export default DirectorHomePage;
+export default JefePlanHomePage;

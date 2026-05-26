@@ -40,7 +40,7 @@ function cursoToMateria(c: CursoSia): Materia {
   };
 }
 
-export const DirectorMateriasListPage = () => {
+export const JefePlanMateriasListPage = () => {
   const [materias,    setMaterias]    = useState<Materia[]>(materiasData as Materia[]);
   const [riesgoData,  setRiesgoData]  = useState<RiesgoListResponse | null>(null);
   const [loading,     setLoading]     = useState(true);
@@ -174,4 +174,4 @@ export const DirectorMateriasListPage = () => {
   );
 };
 
-export default DirectorMateriasListPage;
+export default JefePlanMateriasListPage;

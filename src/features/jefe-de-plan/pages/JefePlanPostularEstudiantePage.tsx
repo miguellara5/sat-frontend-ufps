@@ -23,7 +23,7 @@ const CATEGORIAS: Categoria[] = [
   { id: 'Institucional', icon: <Building2     size={22} />, descripcion: 'Relación con servicios y procesos académicos.' },
 ];
 
-export const DirectorPostularEstudiantePage = () => {
+export const JefePlanPostularEstudiantePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
@@ -110,7 +110,7 @@ export const DirectorPostularEstudiantePage = () => {
         role: 'COORDINADOR',
       }).catch(() => { /* silencioso */ });
     } catch (err) {
-      console.error('DirectorPostularEstudiantePage: error al guardar postulación', err);
+      console.error('JefePlanPostularEstudiantePage: error al guardar postulación', err);
       setSubmitting(false);
       toast.error('No se pudo registrar la postulación. Verifica que el servidor esté disponible e intenta de nuevo.');
       return;
@@ -221,4 +221,4 @@ export const DirectorPostularEstudiantePage = () => {
   );
 };
 
-export default DirectorPostularEstudiantePage;
+export default JefePlanPostularEstudiantePage;

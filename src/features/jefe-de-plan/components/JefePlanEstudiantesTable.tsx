@@ -88,7 +88,7 @@ interface Props {
   materiaId: string;
 }
 
-export const DirectorEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
+export const JefePlanEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
   const navigate = useNavigate();
   const postulaciones = usePostulacionesStore((s) => s.postulaciones);
 
@@ -344,4 +344,4 @@ export const DirectorEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
   );
 };
 
-export default DirectorEstudiantesTable;
+export default JefePlanEstudiantesTable;

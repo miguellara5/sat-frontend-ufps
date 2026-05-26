@@ -126,7 +126,7 @@ export const PostulacionesListPage = () => {
       ));
       // Registrar automáticamente en bitácora
       const textoBitacora: Record<ModalType, string> = {
-        aprobar:  `Postulación aprobada y enviada a revisión por el Director de Plan${observacion.trim() ? '. Observación: ' + observacion.trim() : ''}.`,
+        aprobar:  `Postulación aprobada y enviada a revisión por el Jefe de Plan${observacion.trim() ? '. Observación: ' + observacion.trim() : ''}.`,
         rechazar: `Postulación rechazada. Motivo: ${observacion.trim()}`,
       };
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {

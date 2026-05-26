@@ -4,7 +4,7 @@ import { ChevronLeft, GraduationCap } from 'lucide-react';
 import { RiskSummaryCards }      from '../../materias/components/RiskSummaryCards';
 import type { Materia, EstudianteMateria } from '../../materias/types';
 import { siaDocenteService }     from '../../materias/services/siaDocenteService';
-import { DirectorEstudiantesTable } from '../components/DirectorEstudiantesTable';
+import { JefePlanEstudiantesTable } from '../components/JefePlanEstudiantesTable';
 import { LoadingState }          from '../../../components/feedback/LoadingState';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
 
@@ -18,7 +18,7 @@ function parseId(id: string): [string, string, string] | null {
   return [codCarMat, codMatMat, grupo];
 }
 
-export const DirectorMateriaDetallePage = () => {
+export const JefePlanMateriaDetallePage = () => {
   const { id }       = useParams<{ id: string }>();
   const location     = useLocation();
   const materiaState = (location.state as { materia?: Materia } | null)?.materia;
@@ -94,11 +94,11 @@ export const DirectorMateriaDetallePage = () => {
       ) : (
         <>
           <RiskSummaryCards counts={counts} />
-          <DirectorEstudiantesTable estudiantes={estudiantes} materiaId={id} />
+          <JefePlanEstudiantesTable estudiantes={estudiantes} materiaId={id} />
         </>
       )}
     </div>
   );
 };
 
-export default DirectorMateriaDetallePage;
+export default JefePlanMateriaDetallePage;

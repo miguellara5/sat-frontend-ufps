@@ -30,15 +30,15 @@ function snapshotToNivelRiesgo(e: EstudianteRiesgoSnapshot): NivelRiesgo | undef
   return undefined;
 }
 
-export interface DirectorRiesgoEstudiantesTableProps {
+export interface JefePlanRiesgoEstudiantesTableProps {
   estudiantes: EstudianteRiesgoSnapshot[];
   periodoLabel: string;
 }
 
-export const DirectorRiesgoEstudiantesTable = ({
+export const JefePlanRiesgoEstudiantesTable = ({
   estudiantes,
   periodoLabel,
-}: DirectorRiesgoEstudiantesTableProps) => {
+}: JefePlanRiesgoEstudiantesTableProps) => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filtroNivel, setFiltroNivel] = useState<string>('');
@@ -92,7 +92,7 @@ export const DirectorRiesgoEstudiantesTable = ({
         codigo: e.codigoEstudiante,
         nivelRiesgo: snapshotToNivelRiesgo(e),
         codPrograma: e.programa,
-        from: '/director/inicio',
+        from: '/jefe-de-plan/inicio',
       },
     });
   };
@@ -253,4 +253,4 @@ export const DirectorRiesgoEstudiantesTable = ({
   );
 };
 
-export default DirectorRiesgoEstudiantesTable;
+export default JefePlanRiesgoEstudiantesTable;

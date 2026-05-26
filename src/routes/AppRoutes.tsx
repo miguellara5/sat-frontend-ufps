@@ -18,14 +18,14 @@ const RiesgosPage                 = lazy(() => import('../features/materias/page
 const BitacoraPage                = lazy(() => import('../features/seguimiento/pages/BitacoraPage'));
 const LoginPage                   = lazy(() => import('../features/auth/pages/LoginPage'));
 const PerfilPage                  = lazy(() => import('../features/perfil/pages/PerfilPage'));
-const DirectorMateriasListPage    = lazy(() => import('../features/director/pages/DirectorMateriasListPage'));
-const DirectorMateriaDetallePage  = lazy(() => import('../features/director/pages/DirectorMateriaDetallePage'));
-const DirectorEstudianteDetallePage = lazy(() => import('../features/director/pages/DirectorEstudianteDetallePage'));
-const PostulacionesListPage       = lazy(() => import('../features/director/pages/PostulacionesListPage'));
-const PostulacionDetallePage               = lazy(() => import('../features/director/pages/PostulacionDetallePage'));
-const DirectorPostularEstudiantePage       = lazy(() => import('../features/director/pages/DirectorPostularEstudiantePage'));
-const DirectorHomePage                      = lazy(() => import('../features/director/pages/DirectorHomePage'));
-const DirectorReportesPage                  = lazy(() => import('../features/director/pages/DirectorReportesPage'));
+const JefePlanMateriasListPage    = lazy(() => import('../features/jefe-de-plan/pages/JefePlanMateriasListPage'));
+const JefePlanMateriaDetallePage  = lazy(() => import('../features/jefe-de-plan/pages/JefePlanMateriaDetallePage'));
+const JefePlanEstudianteDetallePage = lazy(() => import('../features/jefe-de-plan/pages/JefePlanEstudianteDetallePage'));
+const PostulacionesListPage       = lazy(() => import('../features/jefe-de-plan/pages/PostulacionesListPage'));
+const PostulacionDetallePage               = lazy(() => import('../features/jefe-de-plan/pages/PostulacionDetallePage'));
+const JefePlanPostularEstudiantePage       = lazy(() => import('../features/jefe-de-plan/pages/JefePlanPostularEstudiantePage'));
+const JefePlanHomePage                      = lazy(() => import('../features/jefe-de-plan/pages/JefePlanHomePage'));
+const JefePlanReportesPage                  = lazy(() => import('../features/jefe-de-plan/pages/JefePlanReportesPage'));
 const DashboardPage                         = lazy(() => import('../features/dashboard/pages/DashboardPage'));
 const VicerrectorPostuladosPage             = lazy(() => import('../features/dashboard/pages/VicerrectorPostuladosPage'));
 const PsicologoCasosPage                    = lazy(() => import('../features/dashboard/pages/PsicologoCasosPage'));
@@ -95,14 +95,14 @@ export const AppRoutes = () => (
             </Route>
 
             <Route element={<RoleRoute roles={['JEFE_DE_PLAN']} />}>
-              <Route path="director/inicio" element={<DirectorHomePage />} />
-              <Route path="director/reportes" element={<DirectorReportesPage />} />
+              <Route path="director/inicio" element={<JefePlanHomePage />} />
+              <Route path="director/reportes" element={<JefePlanReportesPage />} />
               <Route path="director" element={<Navigate to="/director/inicio" replace />} />
               <Route path="director/materias">
-                <Route index element={<DirectorMateriasListPage />} />
-                <Route path=":id" element={<DirectorMateriaDetallePage />} />
-                <Route path=":materiaId/estudiante/:estudianteId"                    element={<DirectorEstudianteDetallePage />} />
-                <Route path=":materiaId/estudiante/:estudianteId/postular"          element={<DirectorPostularEstudiantePage />} />
+                <Route index element={<JefePlanMateriasListPage />} />
+                <Route path=":id" element={<JefePlanMateriaDetallePage />} />
+                <Route path=":materiaId/estudiante/:estudianteId"                    element={<JefePlanEstudianteDetallePage />} />
+                <Route path=":materiaId/estudiante/:estudianteId/postular"          element={<JefePlanPostularEstudiantePage />} />
                 <Route path=":materiaId/estudiante/:estudianteId/perfil-academico"  element={<PerfilAcademicoPage />} />
                 <Route path=":materiaId/estudiante/:estudianteId/riesgos"           element={<RiesgosPage />} />
                 <Route path=":materiaId/estudiante/:estudianteId/bitacora"          element={<BitacoraPage />} />
@@ -117,7 +117,7 @@ export const AppRoutes = () => (
               <Route path="dashboard/estudiante/:estudianteId/riesgos"              element={<RiesgosPage />} />
               <Route path="dashboard/estudiante/:estudianteId/bitacora"             element={<BitacoraPage />} />
               <Route path="postulados" element={<VicerrectorPostuladosPage />} />
-              <Route path="reportes"    element={<DirectorReportesPage />} />
+              <Route path="reportes"    element={<JefePlanReportesPage />} />
               <Route path="actividades" element={<ActividadesPage />} />
               <Route path="citas"       element={<CitasPage />} />
               <Route path="admin/usuarios" element={<UsuariosPage />} />

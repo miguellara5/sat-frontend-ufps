@@ -24,7 +24,7 @@ function conteosRiesgo(list: EstudianteMateria[]) {
   };
 }
 
-export const DirectorReportesPage = () => {
+export const JefePlanReportesPage = () => {
   const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_SISTEMA);
   const postulaciones       = usePostulacionesStore((s) => s.postulaciones);
   const cargarPostulaciones = usePostulacionesStore((s) => s.cargar);
@@ -235,4 +235,4 @@ export const DirectorReportesPage = () => {
   );
 };
 
-export default DirectorReportesPage;
+export default JefePlanReportesPage;
