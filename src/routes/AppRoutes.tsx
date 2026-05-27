@@ -8,6 +8,7 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import { useAuthStore } from '../store/authStore';
 import { LoadingState } from '../components/feedback/LoadingState';
 import { esJefeDePlan } from '../config/roles';
+import { SessionGuard } from '../components/SessionGuard';
 
 const MateriasListPage            = lazy(() => import('../features/materias/pages/MateriasListPage'));
 const MateriaDetallePage          = lazy(() => import('../features/materias/pages/MateriaDetallePage'));
@@ -64,6 +65,7 @@ const HomeRedirect = () => {
 
 export const AppRoutes = () => (
   <BrowserRouter>
+    <SessionGuard />
     <Suspense fallback={<LoadingState message="Cargando..." />}>
       <Routes>
         <Route element={<RootLayout />}>
