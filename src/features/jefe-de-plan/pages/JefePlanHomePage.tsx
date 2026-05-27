@@ -17,9 +17,15 @@ export const JefePlanHomePage = () => {
   const [loading, setLoading] = useState(true);
   const [usandoMock, setUsandoMock] = useState(false);
 
+  // Sync solo aplica al período actual: el SIA no tiene datos históricos y
+  // sincronizar un período pasado borraría los snapshots guardados en MongoDB.
+  const esPeriodoActual = (p: string) => p === PERIODO_SISTEMA;
+
   const cargarRiesgo = async (p: string) => {
     setLoading(true);
-    await riesgoService.sync(COD_PROGRAMA_JEFE, p);
+    if (esPeriodoActual(p)) {
+      await riesgoService.sync(COD_PROGRAMA_JEFE, p);
+    }
     const data = await riesgoService.porPrograma(COD_PROGRAMA_JEFE, p);
     if (data) {
       setRiesgoData(data);
@@ -32,9 +38,13 @@ export const JefePlanHomePage = () => {
 
   useEffect(() => {
     let cancelled = false;
-    riesgoService
-      .sync(COD_PROGRAMA_JEFE, periodo)
-      .then(() => riesgoService.porPrograma(COD_PROGRAMA_JEFE, periodo))
+    const cargar = async () => {
+      if (esPeriodoActual(periodo)) {
+        await riesgoService.sync(COD_PROGRAMA_JEFE, periodo);
+      }
+      return riesgoService.porPrograma(COD_PROGRAMA_JEFE, periodo);
+    };
+    cargar()
       .then((data) => {
         if (cancelled) return;
         setRiesgoData(data ?? null);
@@ -76,15 +86,17 @@ export const JefePlanHomePage = () => {
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => cargarRiesgo(periodo)}
-          disabled={loading}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-500 hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-50 self-start"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          Sincronizar SIA
-        </button>
+        {esPeriodoActual(periodo) && (
+          <button
+            type="button"
+            onClick={() => cargarRiesgo(periodo)}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-500 hover:border-red-300 hover:text-red-600 transition-colors disabled:opacity-50 self-start"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            Sincronizar SIA
+          </button>
+        )}
       </div>
 
       <div>
