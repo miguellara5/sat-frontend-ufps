@@ -258,7 +258,7 @@ export default function VicerrectorPostuladosPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
-                          {/* Ver Perfil — siempre visible */}
+                          {/* Ver Perfil - siempre visible */}
                           <Link
                             to={`/dashboard/estudiante/${p.studentCode}`}
                             state={{ codigo: p.studentCode, nombres: p.studentName, from: '/postulados' }}

@@ -15,7 +15,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
   DOCENTE: [
     { to: '/materias', label: 'Materias' },
   ],
-  // Jefe de Plan — doc: Inicio · Materias · Postulados · Reportes
+  // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes
   JEFE_DE_PLAN: [
     { to: '/director/inicio',        label: 'Inicio'     },
     { to: '/director/materias',      label: 'Materias'   },
@@ -34,7 +34,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/medico/casos',            label: 'Mis casos'       },
     { to: '/medico/historia-clinica', label: 'Historia clínica'},
   ],
-  // Vicerrector — doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades
+  // Vicerrector - doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades
   VICERRECTOR: [
     { to: '/vicerrector/dashboard', label: 'Inicio'      },
     { to: '/postulados',            label: 'Postulados'  },

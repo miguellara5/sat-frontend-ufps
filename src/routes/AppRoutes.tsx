@@ -134,21 +134,21 @@ export const AppRoutes = () => (
             {/* ── VICERRECTOR: Inicio · Postulados · Facultades · Usuarios
                               · Citas · Actividades (según documentación)    */}
             <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
-              {/* Inicio — semáforo institucional plano */}
+              {/* Inicio - semáforo institucional plano */}
               <Route path="vicerrector/dashboard"                                  element={<VicerrectorDashboardPage />} />
-              {/* Facultades — vista jerárquica facultad → carrera → periodo */}
+              {/* Facultades - vista jerárquica facultad → carrera → periodo */}
               <Route path="facultades"                                              element={<DashboardPage />} />
               <Route path="facultades/estudiante/:estudianteId"                    element={<EstudianteDetallePage />} />
               <Route path="facultades/estudiante/:estudianteId/perfil-academico"   element={<PerfilAcademicoPage />} />
               <Route path="facultades/estudiante/:estudianteId/riesgos"            element={<RiesgosPage />} />
               <Route path="facultades/estudiante/:estudianteId/bitacora"           element={<BitacoraPage />} />
-              {/* Postulados — gestión institucional */}
+              {/* Postulados - gestión institucional */}
               <Route path="postulados"                                              element={<VicerrectorPostuladosPage />} />
-              {/* Usuarios — CRUD de usuarios del sistema */}
+              {/* Usuarios - CRUD de usuarios del sistema */}
               <Route path="admin/usuarios"                                          element={<UsuariosPage />} />
-              {/* Citas — visualización de citas con áreas de apoyo */}
+              {/* Citas - visualización de citas con áreas de apoyo */}
               <Route path="citas"                                                   element={<CitasPage />} />
-              {/* Actividades — gestión desde bienestar universitario */}
+              {/* Actividades - gestión desde bienestar universitario */}
               <Route path="actividades"                                             element={<ActividadesPage />} />
               {/* Perfil de estudiante desde vicerrector/dashboard */}
               <Route path="vicerrector/estudiante/:estudianteId"                   element={<EstudianteDetallePage />} />

@@ -72,7 +72,7 @@ export const JefePlanHomePage = () => {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>
-            Inicio — Jefe de plan
+            Inicio - Jefe de plan
           </h1>
           <p className="text-sm text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
             <GraduationCap size={16} className="text-gray-400 shrink-0" />

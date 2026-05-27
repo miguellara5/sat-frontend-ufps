@@ -55,7 +55,7 @@ export const MedicoDashboardPage = () => {
     <div className="space-y-8 max-w-5xl mx-auto">
       <RolePageHeader
         title="Dashboard médico"
-        subtitle="Panel de seguimiento médico — SAT UFPS"
+        subtitle="Panel de seguimiento médico - SAT UFPS"
       />
 
       {/* Estadísticas */}

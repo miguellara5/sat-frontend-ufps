@@ -16,7 +16,7 @@ import { esJefeDePlan } from '../../../config/roles';
 
 // ── Semáforo Card (usado en PsicologoDashboard si se necesita) ─────────────────
 
-// ── Helpers jerárquicos (Jefe de plan — vista institucional) ─────────────────
+// ── Helpers jerárquicos (Jefe de plan - vista institucional) ─────────────────
 
 type NavInstitucional =
   | { tipo: 'facultades' }

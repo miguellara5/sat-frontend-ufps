@@ -12,7 +12,7 @@ import logoUFPS from '../../assets/Logo-vertical.png';
 type NavItem = { to: string; label: string; icon: React.ElementType };
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
-  // Jefe de Plan — doc: Inicio · Materias · Postulados · Reportes
+  // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes
   JEFE_DE_PLAN: [
     { to: '/director/inicio',        label: 'Inicio',      icon: LayoutDashboard },
     { to: '/director/materias',      label: 'Materias',    icon: GraduationCap   },
@@ -20,7 +20,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/director/reportes',      label: 'Reportes',    icon: FileText        },
     { to: '/perfil',                 label: 'Mi perfil',   icon: UserCircle      },
   ],
-  // Vicerrector — doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades
+  // Vicerrector - doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades
   VICERRECTOR: [
     { to: '/vicerrector/dashboard', label: 'Inicio',       icon: LayoutDashboard },
     { to: '/postulados',            label: 'Postulados',   icon: ClipboardList   },

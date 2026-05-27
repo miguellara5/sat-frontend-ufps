@@ -11,9 +11,9 @@ export interface User {
 interface AuthState {
   token: string | null;
   user: User | null;
-  /** Epoch ms — expiración del access token. */
+  /** Epoch ms - expiración del access token. */
   tokenExpiresAt: number | null;
-  /** Epoch ms — fin de sesión (expiración del refresh). */
+  /** Epoch ms - fin de sesión (expiración del refresh). */
   sessionExpiresAt: number | null;
   isInitialized: boolean;
 

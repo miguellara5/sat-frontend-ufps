@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../store/authStore';
 
-// URL base — en dev el proxy de Vite enruta por path, en prod nginx hace lo mismo.
+// URL base - en dev el proxy de Vite enruta por path, en prod nginx hace lo mismo.
 const API_BASE = '/api';
 
 // ── Estado del refresh silencioso ─────────────────────────────────────────────
