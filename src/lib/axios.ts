@@ -24,13 +24,20 @@ function processQueue(token: string | null, error: unknown = null) {
  * establece una nueva cookie.
  */
 async function refreshAccessToken(): Promise<string> {
-  const resp = await axios.post<{ accessToken: string; expiresIn: number }>(
+  const resp = await axios.post<{
+    accessToken: string;
+    expiresIn: number;
+    sessionExpiresAt?: number;
+  }>(
     `${API_BASE}/v1/auth/refresh`,
     {},
     { withCredentials: true },
   );
-  const { accessToken, expiresIn } = resp.data;
-  useAuthStore.getState().setToken(accessToken, expiresIn);
+  const { accessToken, expiresIn, sessionExpiresAt } = resp.data;
+  if (sessionExpiresAt && sessionExpiresAt * 1000 <= Date.now()) {
+    throw new Error('SESSION_EXPIRED');
+  }
+  useAuthStore.getState().setToken(accessToken, expiresIn, sessionExpiresAt);
   return accessToken;
 }
 

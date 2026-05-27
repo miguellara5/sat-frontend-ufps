@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { authService } from '../features/auth/services/authService';
+import { useAuthStore } from '../store/authStore';
 
 /**
  * Ejecuta el silent refresh una sola vez al montar la app.
@@ -14,7 +15,9 @@ export function AuthInitializer() {
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
-    authService.tryRefresh();
+    authService.tryRefresh().finally(() => {
+      useAuthStore.getState().setInitialized();
+    });
   }, []);
 
   return null;

@@ -9,52 +9,55 @@ export interface User {
 }
 
 interface AuthState {
-  /** Access token en memoria (nunca en localStorage). */
   token: string | null;
-  /** Info del usuario extraída del JWT al hacer login o silent refresh. */
   user: User | null;
-  /** Cuándo expira el access token (epoch ms). */
+  /** Epoch ms — expiración del access token. */
   tokenExpiresAt: number | null;
-  /**
-   * true una vez que el AuthInitializer terminó de intentar
-   * el silent refresh al cargar la app. Mientras sea false,
-   * PrivateRoute no redirige — espera el resultado.
-   */
+  /** Epoch ms — fin de sesión (expiración del refresh). */
+  sessionExpiresAt: number | null;
   isInitialized: boolean;
 
-  login: (token: string, user: User, expiresIn?: number) => void;
-  setToken: (token: string, expiresIn?: number) => void;
+  login: (token: string, user: User, expiresIn?: number, sessionExpiresAt?: number) => void;
+  setToken: (token: string, expiresIn?: number, sessionExpiresAt?: number) => void;
   logout: () => void;
   setInitialized: () => void;
   updateUser: (patch: Partial<User>) => void;
+  isSessionExpired: () => boolean;
 }
 
-export const useAuthStore = create<AuthState>()((set) => ({
-  token:          null,
-  user:           null,
-  tokenExpiresAt: null,
-  isInitialized:  false,
+export const useAuthStore = create<AuthState>()((set, get) => ({
+  token:            null,
+  user:             null,
+  tokenExpiresAt:   null,
+  sessionExpiresAt: null,
+  isInitialized:    false,
 
-  login: (token, user, expiresIn) =>
+  login: (token, user, expiresIn, sessionExpiresAt) =>
     set({
       token,
       user,
       tokenExpiresAt: expiresIn ? Date.now() + expiresIn * 1000 : null,
+      sessionExpiresAt: sessionExpiresAt
+        ? sessionExpiresAt * 1000
+        : null,
       isInitialized: true,
     }),
 
-  setToken: (token, expiresIn) =>
+  setToken: (token, expiresIn, sessionExpiresAt) =>
     set((state) => ({
-      ...state,
       token,
       tokenExpiresAt: expiresIn ? Date.now() + expiresIn * 1000 : state.tokenExpiresAt,
+      sessionExpiresAt: sessionExpiresAt
+        ? sessionExpiresAt * 1000
+        : state.sessionExpiresAt,
     })),
 
   logout: () =>
     set({
-      token:          null,
-      user:           null,
-      tokenExpiresAt: null,
+      token:            null,
+      user:             null,
+      tokenExpiresAt:   null,
+      sessionExpiresAt: null,
     }),
 
   setInitialized: () => set({ isInitialized: true }),
@@ -63,4 +66,9 @@ export const useAuthStore = create<AuthState>()((set) => ({
     set((state) =>
       state.user ? { user: { ...state.user, ...patch } } : state
     ),
+
+  isSessionExpired: () => {
+    const { sessionExpiresAt } = get();
+    return sessionExpiresAt != null && Date.now() >= sessionExpiresAt;
+  },
 }));
