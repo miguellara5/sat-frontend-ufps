@@ -43,7 +43,10 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/actividades',           label: 'Actividades' },
   ],
   ESTUDIANTE: [
-    { to: '/estudiante', label: 'Mi estado' },
+    { to: '/estudiante',                    label: 'Mi estado'       },
+    { to: '/estudiante/historia-clinica',   label: 'Hist. Médica'    },
+    { to: '/estudiante/historia-psicologica', label: 'Hist. Psicológica' },
+    { to: '/estudiante/historia-familiar',  label: 'Hist. Familiar'  },
   ],
 };
 

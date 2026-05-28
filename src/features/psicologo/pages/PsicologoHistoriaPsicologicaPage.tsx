@@ -168,9 +168,10 @@ function NuevaHistoriaForm({ studentCode, psicologoCode, onGuardada, onCancelar 
 interface HistoriaCardProps {
   historia: HistoriaPsicologica;
   onObservacionesGuardadas: () => void;
+  soloLectura?: boolean;
 }
 
-function HistoriaCard({ historia, onObservacionesGuardadas }: HistoriaCardProps) {
+function HistoriaCard({ historia, onObservacionesGuardadas, soloLectura = false }: HistoriaCardProps) {
   const [expandida, setExpandida]     = useState(false);
   const [editObs, setEditObs]         = useState(false);
   const [obs, setObs]                 = useState(historia.observaciones ?? '');
@@ -239,7 +240,7 @@ function HistoriaCard({ historia, onObservacionesGuardadas }: HistoriaCardProps)
           <div>
             <div className="flex items-center justify-between mb-1">
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Observaciones</p>
-              {!editObs && (
+              {!editObs && !soloLectura && (
                 <button
                   onClick={() => { setEditObs(true); setObs(historia.observaciones ?? ''); }}
                   className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800"
@@ -286,9 +287,11 @@ export default function PsicologoHistoriaPsicologicaPage() {
   const { codigoEstudiante: codigoParam } = useParams<{ codigoEstudiante?: string }>();
   const navigate  = useNavigate();
   const user      = useAuthStore((state) => state.user);
+  const esEstudiante = user?.rol === 'ESTUDIANTE';
+  const codigoInicial = esEstudiante ? (user?.username ?? '') : (codigoParam ?? '');
 
-  const [busqueda,  setBusqueda]  = useState(codigoParam ?? '');
-  const [codigo,    setCodigo]    = useState(codigoParam ?? '');
+  const [busqueda,  setBusqueda]  = useState(codigoInicial);
+  const [codigo,    setCodigo]    = useState(codigoInicial);
   const [historias, setHistorias] = useState<HistoriaPsicologica[]>([]);
   const [loading,   setLoading]   = useState(false);
   const [error,     setError]     = useState('');
@@ -310,8 +313,13 @@ export default function PsicologoHistoriaPsicologicaPage() {
   }, []);
 
   useEffect(() => {
-    if (codigoParam) { setCodigo(codigoParam); void cargar(codigoParam); }
-  }, [codigoParam, cargar]);
+    if (esEstudiante && codigoInicial) {
+      void cargar(codigoInicial);
+    } else if (codigoParam) {
+      setCodigo(codigoParam);
+      void cargar(codigoParam);
+    }
+  }, [codigoParam, codigoInicial, esEstudiante, cargar]);
 
   const handleBuscar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -324,23 +332,25 @@ export default function PsicologoHistoriaPsicologicaPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <RolePageHeader
         title="Historia Psicológica"
-        subtitle="Consulta y gestiona las historias psicológicas de los estudiantes"
-        backTo={codigoParam ? '/psicologo/citas' : undefined}
-        backLabel={codigoParam ? 'Volver a citas' : undefined}
+        subtitle={esEstudiante ? 'Tu historial psicológico registrado por el psicólogo de bienestar' : 'Consulta y gestiona las historias psicológicas de los estudiantes'}
+        backTo={!esEstudiante && codigoParam ? '/psicologo/citas' : undefined}
+        backLabel={!esEstudiante && codigoParam ? 'Volver a citas' : undefined}
       />
 
-      {/* Búsqueda */}
-      <form onSubmit={handleBuscar} className="flex gap-2">
-        <input
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Código del estudiante (Ej: 1152465)"
-          className="flex-1 border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none"
-        />
-        <button type="submit"
-          className="px-5 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-medium hover:bg-purple-700 transition-colors"
-        >Buscar</button>
-      </form>
+      {/* Búsqueda — solo para el psicólogo */}
+      {!esEstudiante && (
+        <form onSubmit={handleBuscar} className="flex gap-2">
+          <input
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Código del estudiante (Ej: 1152465)"
+            className="flex-1 border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none"
+          />
+          <button type="submit"
+            className="px-5 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-medium hover:bg-purple-700 transition-colors"
+          >Buscar</button>
+        </form>
+      )}
 
       {/* Resultado */}
       {loading && (
@@ -367,12 +377,14 @@ export default function PsicologoHistoriaPsicologicaPage() {
                 {historias.length} {historias.length === 1 ? 'historia registrada' : 'historias registradas'}
               </p>
             </div>
-            <button
-              onClick={() => setMostrarForm((v) => !v)}
-              className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-            >
-              {mostrarForm ? <><X size={15}/>Cancelar</> : <><Plus size={15}/>Nueva historia</>}
-            </button>
+            {!esEstudiante && (
+              <button
+                onClick={() => setMostrarForm((v) => !v)}
+                className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                {mostrarForm ? <><X size={15}/>Cancelar</> : <><Plus size={15}/>Nueva historia</>}
+              </button>
+            )}
           </div>
 
           {/* Formulario nueva historia */}
@@ -389,10 +401,16 @@ export default function PsicologoHistoriaPsicologicaPage() {
           {historias.length === 0 && !mostrarForm && (
             <div className="flex flex-col items-center justify-center py-12 text-gray-400 gap-3">
               <Brain size={40} className="opacity-30" />
-              <p className="text-sm">No hay historias psicológicas para este estudiante.</p>
-              <button onClick={() => setMostrarForm(true)}
-                className="text-purple-600 hover:underline text-sm font-medium"
-              >Crear primera historia</button>
+              <p className="text-sm">
+                {esEstudiante
+                  ? 'Aún no tienes historias psicológicas registradas.'
+                  : 'No hay historias psicológicas para este estudiante.'}
+              </p>
+              {!esEstudiante && (
+                <button onClick={() => setMostrarForm(true)}
+                  className="text-purple-600 hover:underline text-sm font-medium"
+                >Crear primera historia</button>
+              )}
             </div>
           )}
 
@@ -402,6 +420,7 @@ export default function PsicologoHistoriaPsicologicaPage() {
                 key={h.id}
                 historia={h}
                 onObservacionesGuardadas={() => void cargar(codigo)}
+                soloLectura={esEstudiante}
               />
             ))}
           </div>

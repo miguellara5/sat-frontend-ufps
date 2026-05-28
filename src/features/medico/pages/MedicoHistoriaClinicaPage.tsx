@@ -186,9 +186,10 @@ function HistoriaClinicaForm({
 interface HistoriaViewProps {
   historia: HistoriaClinica;
   onEditar: () => void;
+  soloLectura?: boolean;
 }
 
-function HistoriaClinicaView({ historia, onEditar }: HistoriaViewProps) {
+function HistoriaClinicaView({ historia, onEditar, soloLectura = false }: HistoriaViewProps) {
   const seccionesPrincipales = [
     { label: 'Antecedentes patológicos',    value: historia.antecedentesPatologicos },
     { label: 'Antecedentes farmacológicos', value: historia.antecedentesFarmacologicos },
@@ -211,12 +212,14 @@ function HistoriaClinicaView({ historia, onEditar }: HistoriaViewProps) {
               dateStyle: 'medium',
             })}
           </span>
-          <button
-            onClick={onEditar}
-            className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium"
-          >
-            <Pencil size={14} /> Editar
-          </button>
+          {!soloLectura && (
+            <button
+              onClick={onEditar}
+              className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium"
+            >
+              <Pencil size={14} /> Editar
+            </button>
+          )}
         </div>
       </div>
 
@@ -251,9 +254,12 @@ export default function MedicoHistoriaClinicaPage() {
   const { codigoEstudiante: codigoParam } =
     useParams<{ codigoEstudiante?: string }>();
   const user = useAuthStore((state) => state.user);
+  const esEstudiante = user?.rol === 'ESTUDIANTE';
+  // Si es estudiante, usa su propio código; si no, usa el param de la URL
+  const codigoInicial = esEstudiante ? (user?.username ?? '') : (codigoParam ?? '');
 
-  const [busqueda, setBusqueda] = useState(codigoParam ?? '');
-  const [codigo,   setCodigo]   = useState(codigoParam ?? '');
+  const [busqueda, setBusqueda] = useState(codigoInicial);
+  const [codigo,   setCodigo]   = useState(codigoInicial);
   const [historia, setHistoria] = useState<HistoriaClinica | null>(null);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
@@ -275,11 +281,13 @@ export default function MedicoHistoriaClinicaPage() {
   }, []);
 
   useEffect(() => {
-    if (codigoParam) {
+    if (esEstudiante && codigoInicial) {
+      void cargar(codigoInicial);
+    } else if (codigoParam) {
       setCodigo(codigoParam);
       void cargar(codigoParam);
     }
-  }, [codigoParam, cargar]);
+  }, [codigoParam, codigoInicial, esEstudiante, cargar]);
 
   const handleBuscar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -312,26 +320,28 @@ export default function MedicoHistoriaClinicaPage() {
     <div className="max-w-3xl mx-auto space-y-6">
       <RolePageHeader
         title="Historia Clínica"
-        subtitle="Registra y consulta los antecedentes médicos del estudiante"
-        backTo={codigoParam ? '/medico/casos' : undefined}
-        backLabel={codigoParam ? 'Volver a casos' : undefined}
+        subtitle={esEstudiante ? 'Tu historia clínica registrada por el médico de bienestar' : 'Registra y consulta los antecedentes médicos del estudiante'}
+        backTo={!esEstudiante && codigoParam ? '/medico/casos' : undefined}
+        backLabel={!esEstudiante && codigoParam ? 'Volver a casos' : undefined}
       />
 
-      {/* Búsqueda */}
-      <form onSubmit={handleBuscar} className="flex gap-2">
-        <input
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Código del estudiante (Ej: 1152465)"
-          className="flex-1 border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors"
-        >
-          Buscar
-        </button>
-      </form>
+      {/* Búsqueda — solo para el médico */}
+      {!esEstudiante && (
+        <form onSubmit={handleBuscar} className="flex gap-2">
+          <input
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Código del estudiante (Ej: 1152465)"
+            className="flex-1 border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors"
+          >
+            Buscar
+          </button>
+        </form>
+      )}
 
       {/* Cargando */}
       {loading && (
@@ -347,8 +357,8 @@ export default function MedicoHistoriaClinicaPage() {
         </p>
       )}
 
-      {/* Sin código buscado */}
-      {!codigo && !loading && (
+      {/* Sin código buscado — solo médico */}
+      {!esEstudiante && !codigo && !loading && (
         <div className="bg-blue-50 border border-blue-100 rounded-2xl p-8 text-center">
           <Stethoscope size={36} className="mx-auto text-blue-400 mb-3" />
           <p className="text-sm text-blue-700 font-medium">
@@ -357,8 +367,8 @@ export default function MedicoHistoriaClinicaPage() {
         </div>
       )}
 
-      {/* Formulario activo */}
-      {!loading && modoForm && codigo && (
+      {/* Formulario activo — solo médico */}
+      {!esEstudiante && !loading && modoForm && codigo && (
         <HistoriaClinicaForm
           inicial={formInicial}
           studentCode={codigo}
@@ -375,6 +385,7 @@ export default function MedicoHistoriaClinicaPage() {
         <HistoriaClinicaView
           historia={historia}
           onEditar={() => setModoForm('editar')}
+          soloLectura={esEstudiante}
         />
       )}
 
@@ -383,15 +394,18 @@ export default function MedicoHistoriaClinicaPage() {
         <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-8 text-center space-y-3">
           <Stethoscope size={36} className="mx-auto text-gray-300" />
           <p className="text-sm text-gray-500">
-            No hay historia clínica registrada para el código{' '}
-            <strong>{codigo}</strong>.
+            {esEstudiante
+              ? 'Aún no tienes una historia clínica registrada.'
+              : <>No hay historia clínica registrada para el código{' '}<strong>{codigo}</strong>.</>}
           </p>
-          <button
-            onClick={() => setModoForm('crear')}
-            className="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition-colors"
-          >
-            <Plus size={16} /> Crear historia clínica
-          </button>
+          {!esEstudiante && (
+            <button
+              onClick={() => setModoForm('crear')}
+              className="inline-flex items-center gap-2 px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition-colors"
+            >
+              <Plus size={16} /> Crear historia clínica
+            </button>
+          )}
         </div>
       )}
     </div>

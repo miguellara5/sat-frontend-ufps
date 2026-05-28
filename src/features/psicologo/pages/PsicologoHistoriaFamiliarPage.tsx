@@ -145,9 +145,10 @@ function HistoriaFamiliarForm({
 interface HistoriaViewProps {
   historia: HistoriaFamiliar;
   onEditar: () => void;
+  soloLectura?: boolean;
 }
 
-function HistoriaFamiliarView({ historia, onEditar }: HistoriaViewProps) {
+function HistoriaFamiliarView({ historia, onEditar, soloLectura = false }: HistoriaViewProps) {
   const campos: [string, string][] = [
     ['Composición familiar',   historia.composicionFamiliar],
     ['Relaciones familiares',  historia.relacionesFamiliares],
@@ -165,12 +166,14 @@ function HistoriaFamiliarView({ historia, onEditar }: HistoriaViewProps) {
           <span className="text-xs text-gray-400">
             Actualizada: {new Date(historia.updatedAt).toLocaleDateString('es-CO', { dateStyle: 'medium' })}
           </span>
-          <button
-            onClick={onEditar}
-            className="flex items-center gap-1.5 text-sm text-orange-600 hover:text-orange-800 font-medium"
-          >
-            <Pencil size={14} />Editar
-          </button>
+          {!soloLectura && (
+            <button
+              onClick={onEditar}
+              className="flex items-center gap-1.5 text-sm text-orange-600 hover:text-orange-800 font-medium"
+            >
+              <Pencil size={14} />Editar
+            </button>
+          )}
         </div>
       </div>
 
@@ -197,9 +200,11 @@ export default function PsicologoHistoriaFamiliarPage() {
   const { codigoEstudiante: codigoParam } = useParams<{ codigoEstudiante?: string }>();
   const navigate  = useNavigate();
   const user      = useAuthStore((state) => state.user);
+  const esEstudiante = user?.rol === 'ESTUDIANTE';
+  const codigoInicial = esEstudiante ? (user?.username ?? '') : (codigoParam ?? '');
 
-  const [busqueda, setBusqueda] = useState(codigoParam ?? '');
-  const [codigo,   setCodigo]   = useState(codigoParam ?? '');
+  const [busqueda, setBusqueda] = useState(codigoInicial);
+  const [codigo,   setCodigo]   = useState(codigoInicial);
   const [historia, setHistoria] = useState<HistoriaFamiliar | null>(null);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
@@ -221,8 +226,13 @@ export default function PsicologoHistoriaFamiliarPage() {
   }, []);
 
   useEffect(() => {
-    if (codigoParam) { setCodigo(codigoParam); void cargar(codigoParam); }
-  }, [codigoParam, cargar]);
+    if (esEstudiante && codigoInicial) {
+      void cargar(codigoInicial);
+    } else if (codigoParam) {
+      setCodigo(codigoParam);
+      void cargar(codigoParam);
+    }
+  }, [codigoParam, codigoInicial, esEstudiante, cargar]);
 
   const handleBuscar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -242,23 +252,25 @@ export default function PsicologoHistoriaFamiliarPage() {
     <div className="max-w-3xl mx-auto space-y-6">
       <RolePageHeader
         title="Historia Familiar"
-        subtitle="Registra y gestiona la historia familiar del estudiante"
-        backTo={codigoParam ? '/psicologo/citas' : undefined}
-        backLabel={codigoParam ? 'Volver a citas' : undefined}
+        subtitle={esEstudiante ? 'Tu historia familiar registrada por el psicólogo de bienestar' : 'Registra y gestiona la historia familiar del estudiante'}
+        backTo={!esEstudiante && codigoParam ? '/psicologo/citas' : undefined}
+        backLabel={!esEstudiante && codigoParam ? 'Volver a citas' : undefined}
       />
 
-      {/* Búsqueda */}
-      <form onSubmit={handleBuscar} className="flex gap-2">
-        <input
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Código del estudiante (Ej: 1152465)"
-          className="flex-1 border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"
-        />
-        <button type="submit"
-          className="px-5 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-medium hover:bg-orange-600 transition-colors"
-        >Buscar</button>
-      </form>
+      {/* Búsqueda — solo para el psicólogo */}
+      {!esEstudiante && (
+        <form onSubmit={handleBuscar} className="flex gap-2">
+          <input
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Código del estudiante (Ej: 1152465)"
+            className="flex-1 border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"
+          />
+          <button type="submit"
+            className="px-5 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-medium hover:bg-orange-600 transition-colors"
+          >Buscar</button>
+        </form>
+      )}
 
       {/* Carga */}
       {loading && (
@@ -280,7 +292,7 @@ export default function PsicologoHistoriaFamiliarPage() {
             <p className="text-sm font-medium text-gray-700">
               Estudiante: <span className="text-orange-600 font-semibold">{codigo}</span>
             </p>
-            {!modoForm && !historia && (
+            {!esEstudiante && !modoForm && !historia && (
               <button
                 onClick={() => setModoForm('crear')}
                 className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium"
@@ -288,14 +300,14 @@ export default function PsicologoHistoriaFamiliarPage() {
                 <Plus size={15} />Nueva historia familiar
               </button>
             )}
-            {!modoForm && historia && (
+            {!esEstudiante && !modoForm && historia && (
               <button onClick={() => setModoForm('editar')}
                 className="flex items-center gap-2 text-orange-600 hover:text-orange-800 text-sm font-medium"
               >
                 <Pencil size={14} />Editar historia
               </button>
             )}
-            {modoForm && (
+            {!esEstudiante && modoForm && (
               <button onClick={() => setModoForm(null)}
                 className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
               >
@@ -304,8 +316,8 @@ export default function PsicologoHistoriaFamiliarPage() {
             )}
           </div>
 
-          {/* Formulario */}
-          {modoForm && (
+          {/* Formulario — solo psicólogo */}
+          {!esEstudiante && modoForm && (
             <HistoriaFamiliarForm
               inicial={formInicial}
               studentCode={codigo}
@@ -322,6 +334,7 @@ export default function PsicologoHistoriaFamiliarPage() {
             <HistoriaFamiliarView
               historia={historia}
               onEditar={() => setModoForm('editar')}
+              soloLectura={esEstudiante}
             />
           )}
 
@@ -329,10 +342,16 @@ export default function PsicologoHistoriaFamiliarPage() {
           {!modoForm && !historia && (
             <div className="flex flex-col items-center justify-center py-12 text-gray-400 gap-3">
               <Home size={40} className="opacity-30" />
-              <p className="text-sm">No hay historia familiar registrada para este estudiante.</p>
-              <button onClick={() => setModoForm('crear')}
-                className="text-orange-500 hover:underline text-sm font-medium"
-              >Crear historia familiar</button>
+              <p className="text-sm">
+                {esEstudiante
+                  ? 'Aún no tienes una historia familiar registrada.'
+                  : 'No hay historia familiar registrada para este estudiante.'}
+              </p>
+              {!esEstudiante && (
+                <button onClick={() => setModoForm('crear')}
+                  className="text-orange-500 hover:underline text-sm font-medium"
+                >Crear historia familiar</button>
+              )}
             </div>
           )}
 

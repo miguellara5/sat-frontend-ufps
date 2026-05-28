@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, AlertTriangle, FileText, CheckCircle2, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { BookOpen, AlertTriangle, FileText, CheckCircle2, Clock, Stethoscope, Brain, Home } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { alertsApi, followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
@@ -50,6 +51,7 @@ function formatFecha(fechaStr?: string): string {
 export const EstudianteDashboardPage = () => {
   const user = useAuthStore((s) => s.user);
   const codigo = user?.username ?? '';
+  const navigate = useNavigate();
 
   const [snapshot,      setSnapshot]      = useState<EstudianteRiesgoSnapshot | null>(null);
   const [binnacle,      setBinnacle]      = useState<BinnacleEntry[]>([]);
@@ -183,6 +185,30 @@ export const EstudianteDashboardPage = () => {
           </div>
         </section>
       </div>
+
+      {/* Acceso a historias */}
+      <section>
+        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
+          Mis historias clínicas
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {[
+            { icon: Stethoscope, label: 'Historia Médica',      desc: 'Antecedentes clínicos',      path: '/estudiante/historia-clinica',     color: 'text-blue-600',   bg: 'bg-blue-50',   hover: 'hover:border-blue-200'   },
+            { icon: Brain,       label: 'Historia Psicológica', desc: 'Seguimiento psicológico',    path: '/estudiante/historia-psicologica', color: 'text-purple-600', bg: 'bg-purple-50', hover: 'hover:border-purple-200' },
+            { icon: Home,        label: 'Historia Familiar',    desc: 'Contexto familiar',          path: '/estudiante/historia-familiar',    color: 'text-orange-500', bg: 'bg-orange-50', hover: 'hover:border-orange-200' },
+          ].map(({ icon: Icon, label, desc, path, color, bg, hover }) => (
+            <button key={path} onClick={() => navigate(path)}
+              className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-5 text-left ${hover} hover:shadow-md transition-all group`}
+            >
+              <div className={`p-2.5 rounded-xl ${bg} ${color} w-fit mb-3 group-hover:scale-110 transition-transform`}>
+                <Icon size={20} />
+              </div>
+              <p className="text-sm font-semibold text-gray-800">{label}</p>
+              <p className="text-xs text-gray-400 mt-0.5">{desc}</p>
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Info de referencia */}
       <section className="bg-blue-50 border border-blue-100 rounded-2xl p-5">

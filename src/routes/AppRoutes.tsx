@@ -172,6 +172,9 @@ export const AppRoutes = () => (
 
             <Route element={<RoleRoute roles={['ESTUDIANTE']} />}>
               <Route path="estudiante" element={<EstudianteDashboardPage />} />
+              <Route path="estudiante/historia-clinica"      element={<MedicoHistoriaClinicaPage />} />
+              <Route path="estudiante/historia-psicologica"  element={<PsicologoHistoriaPsicologicaPage />} />
+              <Route path="estudiante/historia-familiar"     element={<PsicologoHistoriaFamiliarPage />} />
             </Route>
 
             {/* ── MEDICO ────────────────────────────────────────────────── */}
