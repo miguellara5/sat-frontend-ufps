@@ -77,7 +77,7 @@ export const PerfilAcademicoPage = () => {
           </div>
         </div>
 
-        <AccionesGestion mode="asignaturas" materiaId={materiaId} estudianteId={estudianteId} baseUrl={materiaId ? undefined : `/dashboard/estudiante/${estudianteId}`} />
+        <AccionesGestion mode="asignaturas" materiaId={materiaId} estudianteId={estudianteId} />
       </div>
     </div>
   );
