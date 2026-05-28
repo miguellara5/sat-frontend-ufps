@@ -32,9 +32,11 @@ function badgeStyle(nivel: NivelIndicador): string {
 }
 
 function nivelFromSnapshot(s: EstudianteRiesgoSnapshot): NivelIndicador {
-  if (s.nivelRiesgo === 'ROJO')    return 'Crítico';
-  if (s.nivelRiesgo === 'NARANJA') return 'Moderado';
-  if (s.nivelRiesgo === 'AMARILLO') return 'Leve';
+  // AC012 es el estado más grave: ya activó la matrícula condicional
+  if (s.nivelRiesgo === 'AC012' || s.esAc012) return 'Crítico';
+  if (s.nivelRiesgo === 'ROJO')               return 'Crítico';
+  if (s.nivelRiesgo === 'NARANJA')            return 'Moderado';
+  if (s.nivelRiesgo === 'AMARILLO')           return 'Leve';
   return 'Sin riesgo';
 }
 
@@ -105,13 +107,17 @@ export const RiesgosPage = () => {
   function nivelAcademicoEfectivo(): NivelIndicador {
     if (snapshot) return nivelFromSnapshot(snapshot);
     const nr = navState?.nivelRiesgo;
-    if (nr === 'Crítico')  return 'Crítico';
+    // AC012 implica nivel crítico: el estudiante ya superó el umbral de reprobaciones
+    if (nr === 'Crítico' || nr === 'AC012') return 'Crítico';
     if (nr === 'Moderado') return 'Moderado';
-    if (nr === 'Leve' || nr === 'AC012') return 'Leve';
+    if (nr === 'Leve')     return 'Leve';
     return 'Sin riesgo';
   }
 
   const nivelAcademico = nivelAcademicoEfectivo();
+
+  // Determinar si el estudiante está en AC012
+  const esAc012 = snapshot?.nivelRiesgo === 'AC012' || snapshot?.esAc012 || navState?.nivelRiesgo === 'AC012';
 
   // Sobrescribir el indicador académico con nivel real o fallback
   const indicadores = indicadoresMock.map((ind) => {
@@ -120,12 +126,14 @@ export const RiesgosPage = () => {
       ...ind,
       nivel: nivelAcademico,
       descripcion:
-        nivelAcademico === 'Crítico'
-          ? 'Riesgo crítico: promedio muy bajo. Requiere intervención inmediata.'
+        nivelAcademico === 'Crítico' && esAc012
+          ? 'Estudiante en AC012: ha acumulado reprobaciones que activaron la matrícula condicional. Ya está en seguimiento por módulo de apoyo.'
+          : nivelAcademico === 'Crítico'
+          ? 'Riesgo crítico: promedio muy bajo. Requiere intervención inmediata para prevenir AC012.'
           : nivelAcademico === 'Moderado'
-          ? 'Riesgo moderado: indicadores académicos por debajo del umbral esperado.'
+          ? 'Riesgo moderado: indicadores académicos por debajo del umbral esperado. Se recomienda seguimiento.'
           : nivelAcademico === 'Leve'
-          ? 'Riesgo leve o matriculado en AC012. Se recomienda seguimiento preventivo.'
+          ? 'Riesgo leve: rendimiento por debajo del promedio ideal. Se recomienda monitoreo preventivo.'
           : 'Sin riesgo académico identificado en el periodo actual.',
     };
   });

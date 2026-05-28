@@ -25,27 +25,32 @@ type NavInstitucional =
   | { tipo: 'estudiantes'; facultadId: string; facultadNombre: string; programaId: string; programaNombre: string; periodo: string };
 
 const NIVEL_CFG = {
-  VERDE:    { label: 'Sin Riesgo',      badge: 'bg-green-100 text-green-700',   dot: 'bg-green-500'  },
-  AMARILLO: { label: 'Riesgo Leve',     badge: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-400' },
-  NARANJA:  { label: 'Riesgo Moderado', badge: 'bg-orange-100 text-orange-700', dot: 'bg-orange-400' },
-  ROJO:     { label: 'Riesgo Crítico',  badge: 'bg-red-100 text-red-700',       dot: 'bg-red-500'    },
-  AC012:    { label: 'AC012',           badge: 'bg-gray-900 text-white',        dot: 'bg-gray-400'   },
+  VERDE:    { label: 'Sin Riesgo',            badge: 'bg-green-100 text-green-700',   dot: 'bg-green-500'  },
+  AMARILLO: { label: 'Riesgo Leve',           badge: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-400' },
+  NARANJA:  { label: 'Riesgo Moderado',       badge: 'bg-orange-100 text-orange-700', dot: 'bg-orange-400' },
+  ROJO:     { label: 'Riesgo Crítico',        badge: 'bg-red-100 text-red-700',       dot: 'bg-red-500'    },
+  // AC012 es el estado MÁS grave: el estudiante ya superó el umbral de reprobaciones
+  AC012:    { label: 'AC012 – Mat. Cond.',    badge: 'bg-red-800 text-white',         dot: 'bg-red-300'    },
 } as const;
 
 /** Convierte el nivelRiesgo del backend al formato que usa EstudianteCard. */
 function backendToFrontendNivel(nr: string): 'Leve' | 'Moderado' | 'Crítico' | null {
-  if (nr === 'ROJO')     return 'Crítico';
+  if (nr === 'ROJO' || nr === 'AC012') return 'Crítico';
   if (nr === 'NARANJA')  return 'Moderado';
   if (nr === 'AMARILLO') return 'Leve';
   return null;
 }
 
-interface RiesgoCount { VERDE: number; AMARILLO: number; NARANJA: number; ROJO: number }
+// AC012 se contabiliza aparte (usando esAc012 para prioridad exacta)
+interface RiesgoCount { VERDE: number; AMARILLO: number; NARANJA: number; ROJO: number; AC012: number }
 
 function calcRiesgo(lista: EstudianteRiesgoSnapshot[]): RiesgoCount {
-  const r = { VERDE: 0, AMARILLO: 0, NARANJA: 0, ROJO: 0 };
+  const r = { VERDE: 0, AMARILLO: 0, NARANJA: 0, ROJO: 0, AC012: 0 };
   lista.forEach((e) => {
-    if (e.nivelRiesgo in r) r[e.nivelRiesgo as keyof RiesgoCount]++;
+    if (e.esAc012) { r.AC012++; return; }
+    if (e.nivelRiesgo === 'VERDE' || e.nivelRiesgo === 'AMARILLO' || e.nivelRiesgo === 'NARANJA' || e.nivelRiesgo === 'ROJO') {
+      r[e.nivelRiesgo]++;
+    }
   });
   return r;
 }
@@ -54,10 +59,10 @@ function RiesgoBar({ riesgo, total }: { riesgo: RiesgoCount; total: number }) {
   if (total === 0) return <div className="h-2 bg-gray-100 rounded-full" />;
   return (
     <div className="flex h-2 rounded-full overflow-hidden">
-      {(['ROJO', 'NARANJA', 'AMARILLO', 'VERDE'] as const).map((nivel) => {
+      {(['AC012', 'ROJO', 'NARANJA', 'AMARILLO', 'VERDE'] as const).map((nivel) => {
         const pct = (riesgo[nivel] / total) * 100;
         if (pct === 0) return null;
-        const bg = nivel === 'ROJO' ? 'bg-red-500' : nivel === 'NARANJA' ? 'bg-orange-400' : nivel === 'AMARILLO' ? 'bg-yellow-400' : 'bg-green-500';
+        const bg = nivel === 'AC012' ? 'bg-red-800' : nivel === 'ROJO' ? 'bg-red-500' : nivel === 'NARANJA' ? 'bg-orange-400' : nivel === 'AMARILLO' ? 'bg-yellow-400' : 'bg-green-500';
         return <div key={nivel} style={{ width: `${pct}%` }} className={bg} />;
       })}
     </div>
@@ -67,6 +72,7 @@ function RiesgoBar({ riesgo, total }: { riesgo: RiesgoCount; total: number }) {
 function RiesgoCounts({ riesgo }: { riesgo: RiesgoCount }) {
   return (
     <div className="flex items-center gap-3 text-xs mt-2.5">
+      {riesgo.AC012    > 0 && <span className="flex items-center gap-1 text-red-900 font-semibold"><span className="w-2 h-2 rounded-full bg-red-800    inline-block" />AC012: {riesgo.AC012}</span>}
       {riesgo.ROJO     > 0 && <span className="flex items-center gap-1 text-red-600">    <span className="w-2 h-2 rounded-full bg-red-500    inline-block" />{riesgo.ROJO}</span>}
       {riesgo.NARANJA  > 0 && <span className="flex items-center gap-1 text-orange-600"> <span className="w-2 h-2 rounded-full bg-orange-400  inline-block" />{riesgo.NARANJA}</span>}
       {riesgo.AMARILLO > 0 && <span className="flex items-center gap-1 text-yellow-600"> <span className="w-2 h-2 rounded-full bg-yellow-400  inline-block" />{riesgo.AMARILLO}</span>}
@@ -86,10 +92,11 @@ const PERIODOS_LISTA = [
 ];
 
 const SEMAFORO_CFG = [
-  { key: 'AMARILLO' as const, label: 'Riesgo Leve',     bg: 'bg-yellow-50', border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
-  { key: 'NARANJA'  as const, label: 'Riesgo Moderado', bg: 'bg-orange-50', border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
-  { key: 'ROJO'     as const, label: 'Riesgo Crítico',  bg: 'bg-red-50',    border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
-  { key: 'AC012'    as const, label: 'AC012',            bg: 'bg-gray-900',  border: 'border-gray-800',   color: 'text-white',      dot: 'bg-gray-400'   },
+  { key: 'AMARILLO' as const, label: 'Riesgo Leve',          bg: 'bg-yellow-50', border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
+  { key: 'NARANJA'  as const, label: 'Riesgo Moderado',      bg: 'bg-orange-50', border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
+  { key: 'ROJO'     as const, label: 'Riesgo Crítico',       bg: 'bg-red-50',    border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
+  // AC012: más grave que ROJO — ya activó la matrícula condicional
+  { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',   bg: 'bg-red-100',   border: 'border-red-800',    color: 'text-red-900',    dot: 'bg-red-700'    },
 ];
 
 function InstitucionalDashboard() {
@@ -406,8 +413,8 @@ function InstitucionalDashboard() {
                                 <td className="px-5 py-3.5">
                                   {/* AC012 tiene prioridad exclusiva */}
                                   {e.esAc012 ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />AC012
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-red-800 text-white">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-red-300" />AC012
                                     </span>
                                   ) : (
                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cfg.badge}`}>
@@ -446,10 +453,10 @@ function InstitucionalDashboard() {
 
 
 const PSICOLOGO_SEMAFORO = [
-  { key: 'AMARILLO' as const, label: 'Riesgo Leve',     bg: 'bg-yellow-50',  border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
-  { key: 'NARANJA'  as const, label: 'Riesgo Moderado', bg: 'bg-orange-50',  border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
-  { key: 'ROJO'     as const, label: 'Riesgo Crítico',  bg: 'bg-red-50',     border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
-  { key: 'AC012'    as const, label: 'AC012',            bg: 'bg-gray-900',   border: 'border-gray-800',   color: 'text-white',      dot: 'bg-gray-400'   },
+  { key: 'AMARILLO' as const, label: 'Riesgo Leve',         bg: 'bg-yellow-50',  border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
+  { key: 'NARANJA'  as const, label: 'Riesgo Moderado',     bg: 'bg-orange-50',  border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
+  { key: 'ROJO'     as const, label: 'Riesgo Crítico',      bg: 'bg-red-50',     border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
+  { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',  bg: 'bg-red-100',    border: 'border-red-800',    color: 'text-red-900',    dot: 'bg-red-700'    },
 ];
 
 function PsicologoDashboard() {
@@ -621,8 +628,8 @@ function PsicologoDashboard() {
                       <td className="px-5 py-3.5">
                         {/* AC012 tiene prioridad exclusiva */}
                         {e.esAc012 ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-900 text-white">
-                            <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />AC012
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-800 text-white">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-300" />AC012
                           </span>
                         ) : (
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.badge}`}>

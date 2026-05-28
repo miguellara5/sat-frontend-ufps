@@ -6,7 +6,8 @@ const riskBadgeStyle: Record<string, { bg: string; text: string; label: string }
   Crítico:  { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Riesgo Crítico'  },
   Moderado: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'Riesgo Moderado' },
   Leve:     { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'Riesgo Leve'     },
-  AC012:    { bg: 'bg-gray-200',   text: 'text-gray-700',   label: 'AC012'           },
+  // AC012 es el estado más grave: matrícula condicional por acumulación de reprobaciones
+  AC012:    { bg: 'bg-red-800',   text: 'text-white',      label: 'AC012 – Mat. Cond.' },
   SinRiesgo:{ bg: 'bg-green-100',  text: 'text-green-700',  label: 'Sin riesgo'      },
   // Aliases del backend ('ROJO', 'NARANJA', 'AMARILLO', 'VERDE')
   ROJO:     { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Riesgo Crítico'  },
