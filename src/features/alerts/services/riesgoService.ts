@@ -29,6 +29,7 @@ export interface Semaforo {
   leve:      number;
   moderado:  number;
   critico:   number;
+  ac012:     number;
 }
 
 export interface RiesgoListResponse {
