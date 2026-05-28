@@ -15,7 +15,7 @@ const riskBadge: Record<NonNullable<NivelRiesgo> | 'SinRiesgo', { bg: string; te
   'Crítico':   { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Crítico'    },
   'Moderado':  { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Moderado'   },
   'Leve':      { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'Leve'       },
-  'AC012':     { bg: 'bg-red-800',    text: 'text-white',      label: 'AC012'      },
+  'AC012':     { bg: 'bg-gray-900',   text: 'text-white',      label: 'AC012'      },
   'SinRiesgo': { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Sin riesgo' },
 };
 

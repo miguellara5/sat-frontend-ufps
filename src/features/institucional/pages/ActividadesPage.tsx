@@ -27,7 +27,7 @@ const NIVEL_RIESGO_CFG: { value: NivelRiesgo; label: string; dot: string; badge:
   { value: 'LEVE',     label: 'Leve',     dot: 'bg-yellow-400', badge: 'bg-yellow-100 text-yellow-700' },
   { value: 'MODERADO', label: 'Moderado', dot: 'bg-orange-400', badge: 'bg-orange-100 text-orange-700' },
   { value: 'CRITICO',  label: 'Crítico',  dot: 'bg-red-500',    badge: 'bg-red-100 text-red-700'       },
-  { value: 'AC012',    label: 'AC012',    dot: 'bg-red-700',    badge: 'bg-red-800 text-white'         },
+  { value: 'AC012',    label: 'AC012',    dot: 'bg-gray-500',   badge: 'bg-gray-900 text-white'        },
 ];
 
 const TIPO_ACT_CFG: { value: TipoActividad; label: string }[] = [

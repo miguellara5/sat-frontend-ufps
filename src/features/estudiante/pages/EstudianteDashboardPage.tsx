@@ -26,7 +26,7 @@ const RIESGO_CONFIG: Record<string, { label: string; bg: string; text: string; b
   NARANJA:  { label: 'Riesgo moderado', bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
   ROJO:     { label: 'Riesgo crítico',  bg: 'bg-red-50',    text: 'text-red-700',    border: 'border-red-200' },
   // AC012: estado más grave — el estudiante ya activó la matrícula condicional
-  AC012:    { label: 'AC012 – Matrícula Condicional', bg: 'bg-red-50', text: 'text-red-900', border: 'border-red-800' },
+  AC012:    { label: 'AC012 – Matrícula Condicional', bg: 'bg-gray-900', text: 'text-white', border: 'border-gray-700' },
 };
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {

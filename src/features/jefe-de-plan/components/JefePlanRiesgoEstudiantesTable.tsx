@@ -181,8 +181,8 @@ export const JefePlanRiesgoEstudiantesTable = ({
                     <td className="px-6 py-3.5">
                       {/* AC012 tiene prioridad exclusiva: no se muestra nivel de riesgo si es AC012 */}
                       {e.esAc012 ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-800 text-white">
-                          <span className="w-1.5 h-1.5 rounded-full bg-red-300" />AC012
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">
+                          <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />AC012
                         </span>
                       ) : (
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${cfg.bg} ${cfg.text}`}>
