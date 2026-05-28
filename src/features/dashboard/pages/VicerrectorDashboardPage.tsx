@@ -15,6 +15,7 @@ export const VicerrectorDashboardPage = () => {
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [reuniones, setReuniones] = useState<Actividad[]>([]);
   const [loadingReuniones, setLoadingReuniones] = useState(true);
 
@@ -27,15 +28,17 @@ export const VicerrectorDashboardPage = () => {
   const cargar = async (p: string) => {
     setLoading(true);
     try {
-      const data = await riesgoService.todos(p);
-      // Si no hay datos en MongoDB para este periodo, sincronizar todos los programas
-      if (!data || data.total === 0) {
+      setError(null);
+      let data = await riesgoService.todos(p);
+      // Si no hay datos en MongoDB para este periodo, sincronizar todos los programas.
+      if (data.total === 0) {
         await syncTodos(p);
-        const refreshed = await riesgoService.todos(p);
-        setRiesgoData(refreshed);
-      } else {
-        setRiesgoData(data);
+        data = await riesgoService.todos(p);
       }
+      setRiesgoData(data);
+    } catch (e: unknown) {
+      setRiesgoData(null);
+      setError(e instanceof Error ? e.message : 'No se pudieron cargar estudiantes del semáforo');
     } finally {
       setLoading(false);
     }
@@ -43,9 +46,15 @@ export const VicerrectorDashboardPage = () => {
 
   const sincronizar = async () => {
     setSyncing(true);
-    await syncTodos(periodo);
-    await cargar(periodo);
-    setSyncing(false);
+    try {
+      setError(null);
+      await syncTodos(periodo);
+      await cargar(periodo);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Falló la sincronización');
+    } finally {
+      setSyncing(false);
+    }
   };
 
   useEffect(() => {
@@ -130,6 +139,11 @@ export const VicerrectorDashboardPage = () => {
 
       <div>
         <h2 className="text-sm font-semibold text-gray-700 mb-3">Resumen de riesgo · {periodo}</h2>
+        {error && (
+          <div className="mb-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-700">
+            Error backend: {error}
+          </div>
+        )}
         {loading ? (
           <div className="flex justify-center py-12 text-gray-400 text-sm">Cargando datos...</div>
         ) : (
