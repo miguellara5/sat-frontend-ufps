@@ -56,10 +56,10 @@ export const RiskSummaryCards = ({ counts }: RiskSummaryCardsProps) => {
     {
       label: 'AC012',
       value: counts.ac012,
-      bg: 'bg-gray-100',
-      border: 'border-gray-300',
-      textLabel: 'text-gray-600',
-      textValue: 'text-gray-700',
+      bg: 'bg-gray-900',
+      border: 'border-gray-900',
+      textLabel: 'text-gray-200',
+      textValue: 'text-white',
     },
   ];
 

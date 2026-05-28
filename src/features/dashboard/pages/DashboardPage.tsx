@@ -96,7 +96,7 @@ const SEMAFORO_CFG = [
   { key: 'NARANJA'  as const, label: 'Riesgo Moderado',      bg: 'bg-orange-50', border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
   { key: 'ROJO'     as const, label: 'Riesgo Crítico',       bg: 'bg-red-50',    border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
   // AC012: más grave que ROJO — ya activó la matrícula condicional
-  { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',   bg: 'bg-red-100',   border: 'border-red-800',    color: 'text-red-900',    dot: 'bg-red-700'    },
+  { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',   bg: 'bg-gray-900',  border: 'border-gray-900',   color: 'text-white',      dot: 'bg-gray-300'   },
 ];
 
 function InstitucionalDashboard() {
@@ -413,8 +413,8 @@ function InstitucionalDashboard() {
                                 <td className="px-5 py-3.5">
                                   {/* AC012 tiene prioridad exclusiva */}
                                   {e.esAc012 ? (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-red-800 text-white">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-red-300" />AC012
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />AC012
                                     </span>
                                   ) : (
                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cfg.badge}`}>
@@ -456,7 +456,7 @@ const PSICOLOGO_SEMAFORO = [
   { key: 'AMARILLO' as const, label: 'Riesgo Leve',         bg: 'bg-yellow-50',  border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
   { key: 'NARANJA'  as const, label: 'Riesgo Moderado',     bg: 'bg-orange-50',  border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
   { key: 'ROJO'     as const, label: 'Riesgo Crítico',      bg: 'bg-red-50',     border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
-  { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',  bg: 'bg-red-100',    border: 'border-red-800',    color: 'text-red-900',    dot: 'bg-red-700'    },
+  { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',  bg: 'bg-gray-900',   border: 'border-gray-900',   color: 'text-white',      dot: 'bg-gray-300'   },
 ];
 
 function PsicologoDashboard() {
@@ -628,8 +628,8 @@ function PsicologoDashboard() {
                       <td className="px-5 py-3.5">
                         {/* AC012 tiene prioridad exclusiva */}
                         {e.esAc012 ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-800 text-white">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-300" />AC012
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-900 text-white">
+                            <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />AC012
                           </span>
                         ) : (
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.badge}`}>
