@@ -38,7 +38,6 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
   VICERRECTOR: [
     { to: '/facultades',            label: 'Inicio'      },
     { to: '/postulados',            label: 'Postulados'  },
-    { to: '/vicerrector/dashboard', label: 'Facultades'  },
     { to: '/admin/usuarios',        label: 'Usuarios'    },
     { to: '/citas',                 label: 'Citas'       },
     { to: '/actividades',           label: 'Actividades' },

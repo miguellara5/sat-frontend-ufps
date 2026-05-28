@@ -94,6 +94,8 @@ const SEMAFORO_CFG = [
 
 function InstitucionalDashboard() {
   const navigate = useNavigate();
+  const rol = useAuthStore((s) => s.user?.rol ?? '');
+  const basePath = rol === 'VICERRECTOR' ? '/facultades' : '/dashboard';
   const PERIODO_ACTUAL = '2026-I';
 
   const [nav, setNav]                               = useState<NavInstitucional>({ tipo: 'facultades' });
@@ -415,8 +417,8 @@ function InstitucionalDashboard() {
                                 </td>
                                 <td className="px-5 py-3.5 text-right">
                                   <button
-                                    onClick={() => navigate(`/dashboard/estudiante/${e.codigoEstudiante}`, {
-                                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: backendToFrontendNivel(e.nivelRiesgo), codPrograma: e.programa, from: '/dashboard' },
+                                    onClick={() => navigate(`${basePath}/estudiante/${e.codigoEstudiante}`, {
+                                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: backendToFrontendNivel(e.nivelRiesgo), codPrograma: e.programa, from: basePath },
                                     })}
                                     className="text-xs font-semibold text-red-600 hover:underline whitespace-nowrap"
                                   >

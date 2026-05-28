@@ -31,15 +31,18 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
 
   const isDirector = location.pathname.startsWith('/director/');
   const isDashboardContext = location.pathname.startsWith('/dashboard/');
+  const isFacultades = location.pathname.startsWith('/facultades/');
   const url = baseUrlProp
-    ?? (isDashboardContext
-      ? `/dashboard/estudiante/${estudianteId}`
-      : isDirector
-        ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
-        : `/materias/${materiaId}/estudiante/${estudianteId}`);
+    ?? (isFacultades
+      ? `/facultades/estudiante/${estudianteId}`
+      : isDashboardContext
+        ? `/dashboard/estudiante/${estudianteId}`
+        : isDirector
+          ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
+          : `/materias/${materiaId}/estudiante/${estudianteId}`);
 
-  const navigationState = isDashboardContext
-    ? { ...navState, from: navState?.from ?? '/dashboard' }
+  const navigationState = (isDashboardContext || isFacultades)
+    ? { ...navState, from: navState?.from ?? (isFacultades ? '/facultades' : '/dashboard') }
     : navState;
 
   // Fuente de verdad: API MongoDB (no el store local que puede tener datos de prueba)
@@ -102,8 +105,8 @@ export const AccionesGestion = ({ mode, materiaId, estudianteId, baseUrl: baseUr
           </div>
         )}
 
-        {/* Botón Postular (solo en flujos de materias/director, no desde el dashboard) */}
-        {!enPostular && !isDashboardContext && (
+        {/* Botón Postular (solo en flujos de materias/director, no desde el dashboard ni facultades) */}
+        {!enPostular && !isDashboardContext && !isFacultades && (
           <button
             onClick={() => !yaPostulado && navigate(`${url}/postular`, { state: navigationState })}
             disabled={yaPostulado}
