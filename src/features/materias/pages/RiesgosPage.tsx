@@ -47,6 +47,7 @@ export const RiesgosPage = () => {
   const user = useAuthStore((s) => s.user);
   const [activeTab, setActiveTab] = useState<TipoRiesgo>('Académico');
   const [snapshot, setSnapshot] = useState<EstudianteRiesgoSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const routeCtx = getStudentRouteContext(location.pathname);
   const isJefePlan = location.pathname.startsWith('/director/') || esJefeDePlan(user?.rol);
@@ -56,7 +57,7 @@ export const RiesgosPage = () => {
   useEffect(() => {
     if (!estudianteId) return;
 
-    const resolveAndFetch = async (): Promise<ReturnType<typeof riesgoService.porPrograma> extends Promise<infer T> ? T : never> => {
+    const resolveAndFetch = async () => {
       if (isDashboard || isFacultades) {
         return riesgoService.todos(PERIODO);
       }
@@ -64,7 +65,7 @@ export const RiesgosPage = () => {
         const codProg = navState?.codPrograma?.split('-')[0] ?? COD_PROGRAMA_JEFE;
         return riesgoService.porPrograma(codProg, PERIODO);
       }
-      if (!user?.username) return Promise.resolve(null);
+      if (!user?.username) return null;
       // Resolver el código numérico del docente desde SIA (el backend guarda código, no correo)
       try {
         const docente = await siaDocenteService.getDocentePorEmail(user.username);
@@ -77,11 +78,14 @@ export const RiesgosPage = () => {
 
     resolveAndFetch().then((resp) => {
       if (!resp) return;
+      setError(null);
       const found = resp.estudiantes.find(
         (e) => e.codigoEstudiante === estudianteId || e.documento === estudianteId,
       );
       if (found) setSnapshot(found);
-    }).catch(() => {});
+    }).catch((e: unknown) => {
+      setError(e instanceof Error ? e.message : 'No se pudo cargar el riesgo del estudiante');
+    });
   }, [estudianteId, user?.username, isJefePlan, isDashboard, isFacultades, navState?.codPrograma]);
 
   if (!estudianteId) {
@@ -160,6 +164,11 @@ export const RiesgosPage = () => {
       <div className="flex gap-6 items-start">
         <div className="flex-1 min-w-0 space-y-5">
           <EstudianteCard estudiante={estudiante} />
+          {error && (
+            <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-700">
+              Error backend: {error}
+            </div>
+          )}
 
           {/* Tabs de riesgo */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">

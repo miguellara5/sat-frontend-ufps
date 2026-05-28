@@ -16,6 +16,7 @@ export const JefePlanHomePage = () => {
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [usandoMock, setUsandoMock] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Sync solo aplica al período actual: el SIA no tiene datos históricos y
   // sincronizar un período pasado borraría los snapshots guardados en MongoDB.
@@ -23,17 +24,21 @@ export const JefePlanHomePage = () => {
 
   const cargarRiesgo = async (p: string) => {
     setLoading(true);
-    if (esPeriodoActual(p)) {
-      await riesgoService.sync(COD_PROGRAMA_JEFE, p);
-    }
-    const data = await riesgoService.porPrograma(COD_PROGRAMA_JEFE, p);
-    if (data) {
+    setError(null);
+    try {
+      if (esPeriodoActual(p)) {
+        await riesgoService.sync(COD_PROGRAMA_JEFE, p);
+      }
+      const data = await riesgoService.porPrograma(COD_PROGRAMA_JEFE, p);
       setRiesgoData(data);
       setUsandoMock(false);
-    } else {
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'No se pudo cargar riesgo del programa');
+      setRiesgoData(null);
       setUsandoMock(true);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -47,11 +52,18 @@ export const JefePlanHomePage = () => {
     cargar()
       .then((data) => {
         if (cancelled) return;
-        setRiesgoData(data ?? null);
-        setUsandoMock(!data);
+        setError(null);
+        setRiesgoData(data);
+        setUsandoMock(false);
         setLoading(false);
       })
-      .catch(() => { if (!cancelled) setLoading(false); });
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : 'No se pudo cargar riesgo del programa');
+        setRiesgoData(null);
+        setUsandoMock(true);
+        setLoading(false);
+      });
     return () => { cancelled = true; };
   }, [periodo]);
 
@@ -63,7 +75,7 @@ export const JefePlanHomePage = () => {
         leve:     riesgoData.semaforo.leve,
         moderado: riesgoData.semaforo.moderado,
         critico:  riesgoData.semaforo.critico,
-        ac012:    riesgoData.estudiantes.filter((e) => e.esAc012).length,
+        ac012:    riesgoData.semaforo.ac012,
       }
     : { total: 0, leve: 0, moderado: 0, critico: 0, ac012: 0 };
 
@@ -82,7 +94,7 @@ export const JefePlanHomePage = () => {
           </p>
           {usandoMock && (
             <p className="text-xs text-amber-600 mt-1">
-              No se pudo conectar al servicio de alertas. Los datos pueden estar desactualizados.
+              No se pudo conectar al servicio de alertas.
             </p>
           )}
         </div>
@@ -133,6 +145,11 @@ export const JefePlanHomePage = () => {
 
       <div>
         <h2 className="text-sm font-semibold text-gray-700 mb-3">Resumen de riesgo · {periodo}</h2>
+        {error && (
+          <div className="mb-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-700">
+            Error backend: {error}
+          </div>
+        )}
         <RiskSummaryCards counts={counts} />
       </div>
 

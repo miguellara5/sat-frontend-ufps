@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useLocation, Link, Navigate } from 'react-router-dom';
 import { ChevronLeft, GraduationCap } from 'lucide-react';
 import { RiskSummaryCards }      from '../../materias/components/RiskSummaryCards';
-import type { Materia, EstudianteMateria } from '../../materias/types';
+import type { Materia, EstudianteMateria, NivelRiesgo } from '../../materias/types';
 import { siaDocenteService }     from '../../materias/services/siaDocenteService';
+import { riesgoService }         from '../../alerts/services/riesgoService';
 import { JefePlanEstudiantesTable } from '../components/JefePlanEstudiantesTable';
 import { LoadingState }          from '../../../components/feedback/LoadingState';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
@@ -18,6 +19,15 @@ function parseId(id: string): [string, string, string] | null {
   return [codCarMat, codMatMat, grupo];
 }
 
+const NIVEL_MAP: Record<string, NivelRiesgo> = {
+  ROJO:     'Crítico',
+  NARANJA:  'Moderado',
+  AMARILLO: 'Leve',
+  VERDE:    null,
+};
+
+const PERIODO = '2026-I';
+
 export const JefePlanMateriaDetallePage = () => {
   const { id }       = useParams<{ id: string }>();
   const location     = useLocation();
@@ -25,6 +35,7 @@ export const JefePlanMateriaDetallePage = () => {
 
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
   const [loading,     setLoading]     = useState(true);
+  const [error, setError]             = useState<string | null>(null);
 
   const cargarPostulaciones = usePostulacionesStore((s) => s.cargar);
 
@@ -34,10 +45,24 @@ export const JefePlanMateriaDetallePage = () => {
     if (!parsed) return;
     const [codCarMat, codMatMat, grupo] = parsed;
     setLoading(true);
+    setError(null);
     siaDocenteService
       .getEstudiantesEnCurso(codCarMat, codMatMat, grupo)
-      .then(setEstudiantes)
-      .catch(console.error)
+      .then(async (siaEsts) => {
+        await riesgoService.sync(codCarMat, PERIODO);
+        const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO);
+        const byCodigo = new Map(snapshot.estudiantes.map((s) => [s.codigoEstudiante, s]));
+        const enriched = siaEsts.map((est) => {
+          const snap = byCodigo.get(est.codigo);
+          if (!snap) return est;
+          const nivel: NivelRiesgo = snap.esAc012 ? 'AC012' : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
+          return { ...est, nivelRiesgo: nivel, esAc012: snap.esAc012 };
+        });
+        setEstudiantes(enriched);
+      })
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : 'No se pudo cargar el riesgo de la materia');
+      })
       .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -91,6 +116,10 @@ export const JefePlanMateriaDetallePage = () => {
 
       {loading ? (
         <LoadingState message="Cargando estudiantes..." />
+      ) : error ? (
+        <div className="rounded-xl border border-red-100 bg-red-50 px-6 py-5 text-sm text-red-700">
+          No se pudo cargar el riesgo desde backend: {error}
+        </div>
       ) : (
         <>
           <RiskSummaryCards counts={counts} />

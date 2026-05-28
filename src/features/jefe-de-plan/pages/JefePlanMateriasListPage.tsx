@@ -44,6 +44,7 @@ export const JefePlanMateriasListPage = () => {
   const [materias,    setMaterias]    = useState<Materia[]>(materiasData as Materia[]);
   const [riesgoData,  setRiesgoData]  = useState<RiesgoListResponse | null>(null);
   const [loading,     setLoading]     = useState(true);
+  const [error,       setError]       = useState<string | null>(null);
 
   useEffect(() => {
     const cargar = async () => {
@@ -58,8 +59,14 @@ export const JefePlanMateriasListPage = () => {
         // mantiene el mock
       }
       // Snapshot de riesgo para badges
-      const rd = await riesgoService.porPrograma(COD_PROGRAMA, PERIODO_SISTEMA);
-      setRiesgoData(rd);
+      try {
+        const rd = await riesgoService.porPrograma(COD_PROGRAMA, PERIODO_SISTEMA);
+        setError(null);
+        setRiesgoData(rd);
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : 'No se pudo cargar riesgo del programa');
+        setRiesgoData(null);
+      }
       setLoading(false);
     };
     cargar();
@@ -101,6 +108,11 @@ export const JefePlanMateriasListPage = () => {
       </div>
 
       {/* Resumen rápido */}
+      {error && (
+        <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-700">
+          Error backend: {error}
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: 'Total materias',   value: materias.length,   color: 'bg-blue-50 text-blue-700' },

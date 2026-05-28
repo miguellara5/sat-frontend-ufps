@@ -1,5 +1,5 @@
 import { siaApi } from '../../../lib/axios';
-import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
+import type { Materia, EstudianteMateria } from '../types';
 
 // ── Tipos internos de la API SIA ─────────────────────────────────────────────
 
@@ -39,24 +39,6 @@ interface EstudianteEnCurso {
   esAc012?: boolean;
 }
 
-// ── Cálculo local de nivel de riesgo ─────────────────────────────────────────
-//
-// AC012 es un nivel propio e independiente: si el estudiante está matriculado
-// en AC012 su indicador ES "AC012" y NO se le asigna nivel académico adicional.
-// Para los demás, el nivel se calcula desde el promedio:
-//   Crítico  → promedio < 2.5
-//   Moderado → 2.5 ≤ promedio < 3.0
-//   Leve     → 3.0 ≤ promedio < 3.5
-//   null     → promedio ≥ 3.5  (Sin riesgo / VERDE)
-
-function calcularNivelRiesgo(promedio: number, esAc012: boolean): NivelRiesgo {
-  if (esAc012)                            return 'AC012';
-  if (promedio > 0 && promedio < 2.5)     return 'Crítico';
-  if (promedio >= 2.5 && promedio < 3.0)  return 'Moderado';
-  if (promedio >= 3.0 && promedio < 3.5)  return 'Leve';
-  return null;                            // VERDE = Sin riesgo
-}
-
 interface PaginaEstudiantes {
   totalPaginas: number;
   estudiantes: EstudianteEnCurso[];
@@ -90,13 +72,8 @@ function estudianteEnCursoToEstudianteMateria(
   e: EstudianteEnCurso,
   materiaId: string,
 ): EstudianteMateria {
-  // Si el SIA devuelve promedio (campo enriquecido del mock-sia), calcular el nivel
-  // directamente sin esperar el snapshot de MongoDB. Si no viene, queda null
-  // y el snapshot del alerts-service lo enriquecerá cuando esté disponible.
   const esAc012 = e.esAc012 ?? e.ac012 === 'S';
-  const nivelRiesgo: NivelRiesgo = (e.promedio != null && e.promedio > 0)
-    ? calcularNivelRiesgo(e.promedio, esAc012)
-    : null;
+  const nivelRiesgo = esAc012 ? 'AC012' : null;
 
   // El codCarMat es el primer segmento del materiaId (ej. "2118-070200-1" → "2118")
   const codPrograma = materiaId.split('-')[0];

@@ -1,7 +1,6 @@
 /**
  * Servicio de riesgo académico.
  * Llama al alerts-service (/api/alertas/riesgo) a través del gateway.
- * Todos los métodos tienen fallback silencioso para no romper la UI.
  */
 import { alertsApi } from '../../../lib/axios';
 import { siaApi } from '../../../lib/axios';
@@ -77,6 +76,23 @@ export interface EstudianteEnMateria {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const PERIODO_ACTUAL = '2026-I';
+
+function normalizarPeriodo(periodo: string): string {
+  const raw = (periodo ?? '').trim().toUpperCase();
+  const [ano, semestreRaw] = raw.split('-');
+  if (!ano || !semestreRaw) return PERIODO_ACTUAL;
+  const semestre = semestreRaw === '1' || semestreRaw === 'I' ? 'I'
+    : semestreRaw === '2' || semestreRaw === 'II' ? 'II'
+    : semestreRaw;
+  return `${ano}-${semestre}`;
+}
+
+function errorMessage(err: unknown, context: string): Error {
+  if (err instanceof Error) {
+    return new Error(`${context}: ${err.message}`);
+  }
+  return new Error(`${context}: error no controlado`);
+}
 
 // Mapping estático facultad → programas (UFPS). Se usa cuando el endpoint no está disponible.
 const FACULTAD_MAP: Record<string, { id: string; nombre: string }> = {
@@ -180,54 +196,50 @@ export const riesgoService = {
    * Sincroniza snapshots desde el SIA para un programa y periodo.
    * Lo llama el director o docente al entrar. Falla silenciosamente.
    */
-  async sync(programa: string, periodo: string = PERIODO_ACTUAL): Promise<SyncResult | null> {
+  async sync(programa: string, periodo: string = PERIODO_ACTUAL): Promise<SyncResult> {
     try {
       const r = await alertsApi.post<SyncResult>(API_ENDPOINTS.alerts.sync, null, {
-        params: { programa, periodo },
+        params: { programa, periodo: normalizarPeriodo(periodo) },
       });
       return r.data;
     } catch (err) {
-      console.warn('riesgoService.sync: no disponible', err);
-      return null;
+      throw errorMessage(err, 'No se pudo sincronizar riesgo');
     }
   },
 
   /** Jefe de plan: riesgo del programa completo. */
-  async porPrograma(programa: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
+  async porPrograma(programa: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.porPrograma(programa), {
-        params: { periodo },
+        params: { periodo: normalizarPeriodo(periodo) },
       });
       return r.data;
     } catch (err) {
-      console.warn('riesgoService.porPrograma: no disponible', err);
-      return null;
+      throw errorMessage(err, 'No se pudo consultar riesgo por programa');
     }
   },
 
   /** Docente: riesgo de sus estudiantes. */
-  async porDocente(codigoDocente: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
+  async porDocente(codigoDocente: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.porDocente(codigoDocente), {
-        params: { periodo },
+        params: { periodo: normalizarPeriodo(periodo) },
       });
       return r.data;
     } catch (err) {
-      console.warn('riesgoService.porDocente: no disponible', err);
-      return null;
+      throw errorMessage(err, 'No se pudo consultar riesgo por docente');
     }
   },
 
   /** Vicerrector/admin: todos los estudiantes. */
-  async todos(periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
+  async todos(periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.todos, {
-        params: { periodo },
+        params: { periodo: normalizarPeriodo(periodo) },
       });
       return r.data;
     } catch (err) {
-      console.warn('riesgoService.todos: no disponible', err);
-      return null;
+      throw errorMessage(err, 'No se pudo consultar riesgo global');
     }
   },
 };

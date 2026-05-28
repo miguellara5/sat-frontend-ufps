@@ -51,7 +51,9 @@ export const MateriaDetallePage = () => {
         const found = cursos.find((c) => c.id === id);
         if (found) setMateria(found);
       })
-      .catch(() => { /* silencioso */ });
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : 'No se pudo cargar la materia');
+      });
   }, [materia, email, id]);
 
   useEffect(() => {
@@ -64,27 +66,14 @@ export const MateriaDetallePage = () => {
 
     siaPromise
       .then(async (siaEsts) => {
+        await riesgoService.sync(codCarMat, PERIODO);
+        const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO);
+        const byCodigo = new Map(snapshot.estudiantes.map((s) => [s.codigoEstudiante, s]));
 
-        // Intentar enriquecer con snapshot (falla silenciosamente si el backend no está disponible).
-        await riesgoService.sync(codCarMat, PERIODO).catch(() => null);
-        const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO).catch(() => null);
-
-        if (!snapshot || snapshot.estudiantes.length === 0) {
-          // Sin snapshot: mostrar los niveles ya calculados desde el SIA directamente
-          setEstudiantes(siaEsts);
-          return;
-        }
-
-        // Override: si el snapshot tiene datos, usar el nivel oficial del backend.
-        // AC012 es exclusivo: si snap.esAc012 = true el nivel ES 'AC012', sin nivel académico.
         const enriched = siaEsts.map((est) => {
-          const snap = snapshot.estudiantes.find(
-            (s) => s.codigoEstudiante === est.codigo || s.documento === est.codigo,
-          );
-          if (!snap) return est; // mantener el nivel calculado localmente
-          const nivel: NivelRiesgo = snap.esAc012
-            ? 'AC012'
-            : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
+          const snap = byCodigo.get(est.codigo);
+          if (!snap) return est;
+          const nivel: NivelRiesgo = snap.esAc012 ? 'AC012' : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
           return { ...est, nivelRiesgo: nivel, esAc012: snap.esAc012 };
         });
 
