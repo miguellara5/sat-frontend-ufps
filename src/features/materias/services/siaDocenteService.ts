@@ -1,5 +1,5 @@
 import { siaApi } from '../../../lib/axios';
-import type { Materia, EstudianteMateria } from '../types';
+import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
 
 // ── Tipos internos de la API SIA ─────────────────────────────────────────────
 
@@ -35,6 +35,8 @@ interface EstudianteEnCurso {
   ac012: 'S' | 'N';
   /** Promedio acumulado devuelto por el mock-sia (campo enriquecido) */
   promedio?: number;
+  cancelaciones?: number;
+  semestreActual?: number;
   /** Flag AC-012 como booleano (campo enriquecido por el mock-sia) */
   esAc012?: boolean;
 }
@@ -73,7 +75,12 @@ function estudianteEnCursoToEstudianteMateria(
   materiaId: string,
 ): EstudianteMateria {
   const esAc012 = e.esAc012 ?? e.ac012 === 'S';
-  const nivelRiesgo = esAc012 ? 'AC012' : null;
+  const nivelRiesgo = calcularNivelRiesgoEnriquecido(
+    e.promedio ?? 0,
+    esAc012,
+    e.cancelaciones ?? 0,
+    e.semestreActual ?? 1,
+  );
 
   // El codCarMat es el primer segmento del materiaId (ej. "2118-070200-1" → "2118")
   const codPrograma = materiaId.split('-')[0];
@@ -89,6 +96,26 @@ function estudianteEnCursoToEstudianteMateria(
     estadoMatricula: e.estado,
     codPrograma,
   };
+}
+
+function calcularPenalidad(cancelaciones: number, semestreActual: number): number {
+  const sem = Math.max(semestreActual, 1);
+  return (cancelaciones / sem) * 0.15;
+}
+
+function calcularNivelRiesgoEnriquecido(
+  promedio: number,
+  esAc012: boolean,
+  cancelaciones: number,
+  semestreActual: number,
+): NivelRiesgo {
+  if (esAc012) return 'AC012';
+  if (promedio <= 0) return null;
+  const promedioAjustado = promedio - calcularPenalidad(cancelaciones, semestreActual);
+  if (promedioAjustado < 2.5) return 'Crítico';
+  if (promedioAjustado < 3.0) return 'Moderado';
+  if (promedioAjustado < 3.5) return 'Leve';
+  return null;
 }
 
 // ── Servicio ─────────────────────────────────────────────────────────────────

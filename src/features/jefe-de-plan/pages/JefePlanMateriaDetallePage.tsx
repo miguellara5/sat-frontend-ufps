@@ -28,6 +28,12 @@ const NIVEL_MAP: Record<string, NivelRiesgo> = {
 
 const PERIODO = '2026-I';
 
+function normalizarCodigo(valor: string): string {
+  const limpio = `${valor ?? ''}`.trim();
+  if (/^\d+$/.test(limpio)) return limpio.replace(/^0+/, '') || '0';
+  return limpio.toUpperCase();
+}
+
 export const JefePlanMateriaDetallePage = () => {
   const { id }       = useParams<{ id: string }>();
   const location     = useLocation();
@@ -51,9 +57,9 @@ export const JefePlanMateriaDetallePage = () => {
       .then(async (siaEsts) => {
         await riesgoService.sync(codCarMat, PERIODO);
         const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO);
-        const byCodigo = new Map(snapshot.estudiantes.map((s) => [s.codigoEstudiante, s]));
+        const byCodigo = new Map(snapshot.estudiantes.map((s) => [normalizarCodigo(s.codigoEstudiante), s]));
         const enriched = siaEsts.map((est) => {
-          const snap = byCodigo.get(est.codigo);
+          const snap = byCodigo.get(normalizarCodigo(est.codigo));
           if (!snap) return est;
           const nivel: NivelRiesgo = snap.esAc012 ? 'AC012' : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
           return { ...est, nivelRiesgo: nivel, esAc012: snap.esAc012 };
