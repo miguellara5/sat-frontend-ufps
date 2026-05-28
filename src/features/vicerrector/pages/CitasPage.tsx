@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Calendar, Plus, Clock, MapPin, X, Check, Users, Pencil } from 'lucide-react';
+import { useState, useEffect, type ElementType } from 'react';
+import { Calendar, Plus, Clock, MapPin, X, Check, Users, Pencil, Stethoscope, Brain, GraduationCap } from 'lucide-react';
 import {
   actividadService,
   type Actividad,
@@ -23,8 +23,28 @@ function esProxima(a: Actividad): boolean {
   return a.date >= hoy;
 }
 
-interface FormState { title: string; date: string; time: string; location: string; description: string }
-const FORM_EMPTY: FormState = { title: '', date: '', time: '', location: '', description: '' };
+const PROFESIONAL_ROL_LABEL: Record<string, { label: string; icon: ElementType; color: string; bg: string }> = {
+  MEDICO:    { label: 'Médico/a',     icon: Stethoscope, color: 'text-blue-600',   bg: 'bg-blue-50'   },
+  PSICOLOGO: { label: 'Psicólogo/a',  icon: Brain,       color: 'text-purple-600', bg: 'bg-purple-50' },
+};
+
+interface FormState {
+  title: string;
+  date: string;
+  time: string;
+  location: string;
+  description: string;
+  profesionalRol: 'MEDICO' | 'PSICOLOGO' | '';
+  profesionalCodigo: string;
+  profesionalNombre: string;
+  estudianteCodigo: string;
+  estudianteNombre: string;
+}
+const FORM_EMPTY: FormState = {
+  title: '', date: '', time: '', location: '', description: '',
+  profesionalRol: '', profesionalCodigo: '', profesionalNombre: '',
+  estudianteCodigo: '', estudianteNombre: '',
+};
 
 // ── Componente ────────────────────────────────────────────────────────────────
 
@@ -70,15 +90,20 @@ export default function CitasPage() {
     setGuardando(true); setError(null);
     try {
       const payload: CrearActividadPayload = {
-        title:       form.title,
-        description: form.description || undefined,
-        date:        form.date,
-        time:        form.time || undefined,
-        location:    form.location || undefined,
-        type:        'MEETING',
-        creatorCode: user?.username ?? '',
-        creatorName: user?.nombre ?? user?.username ?? '',
-        creatorRole: user?.rol ?? '',
+        title:           form.title,
+        description:     form.description || undefined,
+        date:            form.date,
+        time:            form.time || undefined,
+        location:        form.location || undefined,
+        type:            'MEETING',
+        creatorCode:     user?.username ?? '',
+        creatorName:     user?.nombre ?? user?.username ?? '',
+        creatorRole:     user?.rol ?? '',
+        profesionalCode: form.profesionalCodigo || undefined,
+        profesionalRole: (form.profesionalRol as 'MEDICO' | 'PSICOLOGO') || undefined,
+        profesionalName: form.profesionalNombre || undefined,
+        estudianteCode:  form.estudianteCodigo || undefined,
+        estudianteNombre: form.estudianteNombre || undefined,
       };
       await actividadService.crear(payload);
       setModoForm('ninguno'); setForm(FORM_EMPTY);
@@ -233,6 +258,69 @@ export default function CitasPage() {
                 className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none"
                 placeholder="Sala de reuniones, virtual, campus…" />
             </div>
+
+            {/* Separador sección profesional + estudiante */}
+            <div className="sm:col-span-2 border-t border-gray-200 pt-3">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Asignación</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Rol del profesional */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Profesional</label>
+                  <select
+                    value={form.profesionalRol}
+                    onChange={(e) => setForm({ ...form, profesionalRol: e.target.value as 'MEDICO' | 'PSICOLOGO' | '' })}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                  >
+                    <option value="">Sin asignar</option>
+                    <option value="MEDICO">Médico/a</option>
+                    <option value="PSICOLOGO">Psicólogo/a</option>
+                  </select>
+                </div>
+                {/* Código del profesional */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Código del profesional</label>
+                  <input
+                    value={form.profesionalCodigo}
+                    onChange={(e) => setForm({ ...form, profesionalCodigo: e.target.value })}
+                    disabled={!form.profesionalRol}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400"
+                    placeholder="Ej. 1234567"
+                  />
+                </div>
+                {/* Nombre del profesional (opcional) */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Nombre del profesional</label>
+                  <input
+                    value={form.profesionalNombre}
+                    onChange={(e) => setForm({ ...form, profesionalNombre: e.target.value })}
+                    disabled={!form.profesionalRol}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400"
+                    placeholder="Nombre y apellido"
+                  />
+                </div>
+                {/* Código del estudiante */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Código del estudiante</label>
+                  <input
+                    value={form.estudianteCodigo}
+                    onChange={(e) => setForm({ ...form, estudianteCodigo: e.target.value })}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                    placeholder="Ej. 1234567"
+                  />
+                </div>
+                {/* Nombre del estudiante (opcional) */}
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Nombre del estudiante</label>
+                  <input
+                    value={form.estudianteNombre}
+                    onChange={(e) => setForm({ ...form, estudianteNombre: e.target.value })}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                    placeholder="Nombre y apellido (opcional)"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setModoForm('ninguno')}
                 className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-200 rounded-xl">Cancelar</button>
@@ -284,6 +372,23 @@ export default function CitasPage() {
                     {r.location && <span className="flex items-center gap-1"><MapPin size={11} />{r.location}</span>}
                     <span className="flex items-center gap-1"><Users size={11} />{r.cantidadAsistentes ?? 0}</span>
                   </div>
+                  {/* Profesional y estudiante asignados */}
+                  {(r.profesionalCode || r.estudianteCode) && (
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {r.profesionalRole && (
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${PROFESIONAL_ROL_LABEL[r.profesionalRole]?.bg ?? 'bg-gray-100'} ${PROFESIONAL_ROL_LABEL[r.profesionalRole]?.color ?? 'text-gray-600'}`}>
+                          {(() => { const cfg = PROFESIONAL_ROL_LABEL[r.profesionalRole]; const Icon = cfg?.icon; return Icon ? <Icon size={11} /> : null; })()}
+                          {PROFESIONAL_ROL_LABEL[r.profesionalRole]?.label}: {r.profesionalName ? `${r.profesionalName} (${r.profesionalCode})` : r.profesionalCode}
+                        </span>
+                      )}
+                      {r.estudianteCode && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-700">
+                          <GraduationCap size={11} />
+                          Estudiante: {r.estudianteNombre ? `${r.estudianteNombre} (${r.estudianteCode})` : r.estudianteCode}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <p className="text-[11px] text-gray-400">
                     Creado por <span className="font-medium">{r.creatorName}</span>
                     {' '}· {ROL_LABEL[r.creatorRole] ?? r.creatorRole}

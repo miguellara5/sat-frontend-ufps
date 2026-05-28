@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
   Calendar, Plus, Pencil, Trash2, X, Check,
   Power, PowerOff, Clock, MapPin, Users, Download,
-  UserCheck, AlertTriangle, Globe, BookOpen,
+  UserCheck, AlertTriangle, Globe, BookOpen, Stethoscope, Brain, GraduationCap,
 } from 'lucide-react';
 import {
   actividadService,
@@ -37,6 +37,11 @@ const TIPO_ACT_CFG: { value: TipoActividad; label: string }[] = [
   { value: 'OTHER',    label: 'Otro'          },
 ];
 
+const PROFESIONAL_ROL_CFG: Record<string, { label: string; icon: React.ElementType; color: string; bg: string }> = {
+  MEDICO:    { label: 'Médico/a',    icon: Stethoscope, color: 'text-blue-600',   bg: 'bg-blue-50'   },
+  PSICOLOGO: { label: 'Psicólogo/a', icon: Brain,       color: 'text-purple-600', bg: 'bg-purple-50' },
+};
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function nivelBadge(nivel?: NivelRiesgo) {
@@ -70,19 +75,26 @@ function esActividadPasada(a: Actividad): boolean {
 // ── Tipos del formulario ─────────────────────────────────────────────────────
 
 interface FormState {
-  title:       string;
-  description: string;
-  date:        string;
-  time:        string;
-  location:    string;
-  type:        TipoActividad;
-  tipoRiesgo:  TipoRiesgo | '';
-  nivelRiesgo: NivelRiesgo | '';
+  title:              string;
+  description:        string;
+  date:               string;
+  time:               string;
+  location:           string;
+  type:               TipoActividad;
+  tipoRiesgo:         TipoRiesgo | '';
+  nivelRiesgo:        NivelRiesgo | '';
+  profesionalRol:     'MEDICO' | 'PSICOLOGO' | '';
+  profesionalCodigo:  string;
+  profesionalNombre:  string;
+  estudianteCodigo:   string;
+  estudianteNombre:   string;
 }
 
 const FORM_EMPTY: FormState = {
   title: '', description: '', date: '', time: '',
   location: '', type: 'EVENT', tipoRiesgo: '', nivelRiesgo: '',
+  profesionalRol: '', profesionalCodigo: '', profesionalNombre: '',
+  estudianteCodigo: '', estudianteNombre: '',
 };
 
 interface ReprogramarState {
@@ -158,14 +170,19 @@ export default function ActividadesPage() {
 
   const abrirEditar = (a: Actividad) => {
     setForm({
-      title:       a.title ?? '',
-      description: a.description ?? '',
-      date:        a.date ?? '',
-      time:        a.time ?? '',
-      location:    a.location ?? '',
-      type:        a.type,
-      tipoRiesgo:  a.tipoRiesgo ?? '',
-      nivelRiesgo: a.nivelRiesgo ?? '',
+      title:             a.title ?? '',
+      description:       a.description ?? '',
+      date:              a.date ?? '',
+      time:              a.time ?? '',
+      location:          a.location ?? '',
+      type:              a.type,
+      tipoRiesgo:        a.tipoRiesgo ?? '',
+      nivelRiesgo:       a.nivelRiesgo ?? '',
+      profesionalRol:    (a.profesionalRole as 'MEDICO' | 'PSICOLOGO' | '') ?? '',
+      profesionalCodigo: a.profesionalCode ?? '',
+      profesionalNombre: a.profesionalName ?? '',
+      estudianteCodigo:  a.estudianteCode ?? '',
+      estudianteNombre:  a.estudianteNombre ?? '',
     });
     setEditandoId(a.id); setModoForm('editar');
   };
@@ -177,14 +194,19 @@ export default function ActividadesPage() {
     setGuardando(true); setError(null);
     try {
       const payload = {
-        title:       form.title,
-        description: form.description || undefined,
-        date:        form.date,
-        time:        form.time || undefined,
-        location:    form.location || undefined,
-        type:        form.type,
-        tipoRiesgo:  (form.tipoRiesgo as TipoRiesgo) || undefined,
-        nivelRiesgo: (form.nivelRiesgo as NivelRiesgo) || undefined,
+        title:            form.title,
+        description:      form.description || undefined,
+        date:             form.date,
+        time:             form.time || undefined,
+        location:         form.location || undefined,
+        type:             form.type,
+        tipoRiesgo:       (form.tipoRiesgo as TipoRiesgo) || undefined,
+        nivelRiesgo:      (form.nivelRiesgo as NivelRiesgo) || undefined,
+        profesionalCode:  form.profesionalCodigo || undefined,
+        profesionalRole:  (form.profesionalRol as 'MEDICO' | 'PSICOLOGO') || undefined,
+        profesionalName:  form.profesionalNombre || undefined,
+        estudianteCode:   form.estudianteCodigo || undefined,
+        estudianteNombre: form.estudianteNombre || undefined,
       };
       if (modoForm === 'crear') {
         const full: CrearActividadPayload = {
@@ -543,6 +565,71 @@ export default function ActividadesPage() {
                 <p className="text-[11px] text-purple-600 mt-1">Riesgo Global: se notificará a todos los estudiantes con algún nivel de riesgo.</p>
               )}
             </div>
+            {/* Sección profesional + estudiante */}
+            <div className="sm:col-span-2 border-t border-gray-200 pt-3">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Asignación (opcional)</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Rol del profesional */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Profesional responsable</label>
+                  <select
+                    value={form.profesionalRol}
+                    onChange={(e) => setForm({ ...form, profesionalRol: e.target.value as 'MEDICO' | 'PSICOLOGO' | '' })}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none"
+                  >
+                    <option value="">Sin asignar</option>
+                    <option value="MEDICO">Médico/a</option>
+                    <option value="PSICOLOGO">Psicólogo/a</option>
+                  </select>
+                </div>
+                {/* Código del profesional */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Código del profesional</label>
+                  <input
+                    value={form.profesionalCodigo}
+                    onChange={(e) => setForm({ ...form, profesionalCodigo: e.target.value })}
+                    disabled={!form.profesionalRol}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400"
+                    placeholder="Código / cédula"
+                  />
+                </div>
+                {/* Nombre del profesional */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Nombre del profesional</label>
+                  <input
+                    value={form.profesionalNombre}
+                    onChange={(e) => setForm({ ...form, profesionalNombre: e.target.value })}
+                    disabled={!form.profesionalRol}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400"
+                    placeholder="Nombre y apellido"
+                  />
+                </div>
+                {/* Código del estudiante */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Estudiante específico</label>
+                  <input
+                    value={form.estudianteCodigo}
+                    onChange={(e) => setForm({ ...form, estudianteCodigo: e.target.value })}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none"
+                    placeholder="Código del estudiante"
+                  />
+                </div>
+                {/* Nombre del estudiante */}
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Nombre del estudiante</label>
+                  <input
+                    value={form.estudianteNombre}
+                    onChange={(e) => setForm({ ...form, estudianteNombre: e.target.value })}
+                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none"
+                    placeholder="Nombre y apellido (opcional)"
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2">
+                Si se indica estudiante, la actividad queda vinculada a ese caso puntual. Sin estudiante, aplica a todos los invitados según nivel de riesgo.
+              </p>
+            </div>
+
             {/* Botones */}
             <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
               <button type="button" onClick={cerrarForm}
@@ -619,6 +706,23 @@ export default function ActividadesPage() {
                       {TIPO_ACT_CFG.find((t) => t.value === a.type)?.label ?? a.type}
                     </span>
                   </div>
+                  {/* Profesional y estudiante asignados */}
+                  {(a.profesionalCode || a.estudianteCode) && (
+                    <div className="flex flex-wrap gap-2">
+                      {a.profesionalRole && (
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${PROFESIONAL_ROL_CFG[a.profesionalRole]?.bg ?? 'bg-gray-100'} ${PROFESIONAL_ROL_CFG[a.profesionalRole]?.color ?? 'text-gray-600'}`}>
+                          {(() => { const cfg = PROFESIONAL_ROL_CFG[a.profesionalRole]; const Icon = cfg?.icon; return Icon ? <Icon size={11} /> : null; })()}
+                          {PROFESIONAL_ROL_CFG[a.profesionalRole]?.label}: {a.profesionalName ? `${a.profesionalName} (${a.profesionalCode})` : a.profesionalCode}
+                        </span>
+                      )}
+                      {a.estudianteCode && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-700">
+                          <GraduationCap size={11} />
+                          Estudiante: {a.estudianteNombre ? `${a.estudianteNombre} (${a.estudianteCode})` : a.estudianteCode}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <p className="text-[11px] text-gray-400">Creado por {a.creatorName} ({a.creatorRole})</p>
                 </div>
 

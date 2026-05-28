@@ -22,6 +22,13 @@ export interface Actividad {
   creatorCode: string;
   creatorName: string;
   creatorRole: string;
+  // Profesional asignado (médico o psicólogo)
+  profesionalCode?: string;
+  profesionalRole?: 'MEDICO' | 'PSICOLOGO';
+  profesionalName?: string;
+  // Estudiante objetivo (citas individuales)
+  estudianteCode?: string;
+  estudianteNombre?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,6 +45,13 @@ export interface CrearActividadPayload {
   creatorCode: string;
   creatorName: string;
   creatorRole: string;
+  // Profesional asignado (médico o psicólogo)
+  profesionalCode?: string;
+  profesionalRole?: 'MEDICO' | 'PSICOLOGO';
+  profesionalName?: string;
+  // Estudiante objetivo (citas individuales)
+  estudianteCode?: string;
+  estudianteNombre?: string;
 }
 
 export interface ActualizarActividadPayload {
@@ -49,6 +63,11 @@ export interface ActualizarActividadPayload {
   type?: TipoActividad;
   tipoRiesgo?: TipoRiesgo;
   nivelRiesgo?: NivelRiesgo;
+  profesionalCode?: string;
+  profesionalRole?: 'MEDICO' | 'PSICOLOGO';
+  profesionalName?: string;
+  estudianteCode?: string;
+  estudianteNombre?: string;
 }
 
 export interface ReprogramarActividadPayload {
