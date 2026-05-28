@@ -120,7 +120,7 @@ export const EstudianteDetallePage = () => {
         </div>
 
         {/* Sidebar */}
-        <AccionesGestion mode="datos" materiaId={materiaId} estudianteId={estudianteId} baseUrl={materiaId ? undefined : `/dashboard/estudiante/${estudianteId}`} />
+        <AccionesGestion mode="datos" materiaId={materiaId} estudianteId={estudianteId} />
       </div>
     </div>
   );
