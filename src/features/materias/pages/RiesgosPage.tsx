@@ -48,14 +48,14 @@ export const RiesgosPage = () => {
 
   const routeCtx = getStudentRouteContext(location.pathname);
   const isJefePlan = location.pathname.startsWith('/director/') || esJefeDePlan(user?.rol);
-  const { isDashboard } = routeCtx;
+  const { isDashboard, isFacultades } = routeCtx;
   const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string; from?: string } | null;
 
   useEffect(() => {
     if (!estudianteId) return;
 
     const resolveAndFetch = async (): Promise<ReturnType<typeof riesgoService.porPrograma> extends Promise<infer T> ? T : never> => {
-      if (isDashboard) {
+      if (isDashboard || isFacultades) {
         return riesgoService.todos(PERIODO);
       }
       if (isJefePlan) {
@@ -80,12 +80,12 @@ export const RiesgosPage = () => {
       );
       if (found) setSnapshot(found);
     }).catch(() => {});
-  }, [estudianteId, user?.username, isJefePlan, isDashboard, navState?.codPrograma]);
+  }, [estudianteId, user?.username, isJefePlan, isDashboard, isFacultades, navState?.codPrograma]);
 
   if (!estudianteId) {
     return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
   }
-  if (!isDashboard && !materiaId) return <Navigate to="/materias" replace />;
+  if (!isDashboard && !isFacultades && !materiaId) return <Navigate to="/materias" replace />;
 
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
   if (!estudiante) {
