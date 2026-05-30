@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
   CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
+  MapPin, User,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -41,12 +42,17 @@ export default function VicerrectorPostuladosPage() {
   const [error,         setError]         = useState('');
   const [filtroEstado,  setFiltroEstado]  = useState('');
 
-  const [selected,         setSelected]         = useState<PostulacionBackend | null>(null);
-  const [modalType,        setModalType]        = useState<ModalType | null>(null);
-  const [observacion,      setObservacion]      = useState('');
-  const [profesionalEmail, setProfesionalEmail] = useState('');
-  const [obsError,         setObsError]         = useState('');
-  const [actionLoading,    setActionLoading]    = useState(false);
+  const [selected,              setSelected]              = useState<PostulacionBackend | null>(null);
+  const [modalType,             setModalType]             = useState<ModalType | null>(null);
+  const [observacion,           setObservacion]           = useState('');
+  // Campos de cita
+  const [citaProfNombre,        setCitaProfNombre]        = useState('');
+  const [citaProfEmail,         setCitaProfEmail]         = useState('');
+  const [citaFecha,             setCitaFecha]             = useState('');
+  const [citaHora,              setCitaHora]              = useState('');
+  const [citaLugar,             setCitaLugar]             = useState('');
+  const [obsError,              setObsError]              = useState('');
+  const [actionLoading,         setActionLoading]         = useState(false);
 
   useEffect(() => { loadPostulaciones(); }, []);
 
@@ -82,7 +88,11 @@ export default function VicerrectorPostuladosPage() {
     setSelected(null);
     setModalType(null);
     setObservacion('');
-    setProfesionalEmail('');
+    setCitaProfNombre('');
+    setCitaProfEmail('');
+    setCitaFecha('');
+    setCitaHora('');
+    setCitaLugar('');
     setObsError('');
   }
 
@@ -93,6 +103,10 @@ export default function VicerrectorPostuladosPage() {
       setObsError('El motivo del rechazo es obligatorio.');
       return;
     }
+    if (modalType === 'agendar' && !citaFecha) {
+      setObsError('La fecha de la cita es obligatoria.');
+      return;
+    }
 
     const estadoDestino: Record<ModalType, string> = {
       agendar:  'NOTIFICADO_PARA_CITA',
@@ -100,19 +114,32 @@ export default function VicerrectorPostuladosPage() {
       atendido: 'ATENDIDO',
     };
 
+    // Componer detalles de la cita en el campo notes para notificaciones y bitácora
+    let notesPayload: string | null = observacion.trim() || null;
+    if (modalType === 'agendar') {
+      const partes = [
+        citaFecha  && `Fecha: ${citaFecha}`,
+        citaHora   && `Hora: ${citaHora}`,
+        citaLugar.trim()           && `Lugar: ${citaLugar.trim()}`,
+        citaProfNombre.trim()      && `Profesional: ${citaProfNombre.trim()}`,
+        observacion.trim()         && `Notas: ${observacion.trim()}`,
+      ].filter(Boolean);
+      notesPayload = partes.join(' · ') || null;
+    }
+
     setActionLoading(true);
     try {
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
         {
           estado: estadoDestino[modalType],
-          observacion: observacion.trim() || null,
-          profesionalEmail: profesionalEmail.trim() || null,
+          observacion: notesPayload,
+          profesionalEmail: citaProfEmail.trim() || null,
         },
       );
       setPostulaciones((prev) => prev.map((p) =>
         p.id === selected.id
-          ? { ...p, status: estadoDestino[modalType], notes: observacion.trim() || p.notes }
+          ? { ...p, status: estadoDestino[modalType], notes: notesPayload ?? p.notes }
           : p
       ));
 
@@ -328,21 +355,75 @@ export default function VicerrectorPostuladosPage() {
               <div className="space-y-3">
                 <div className="bg-green-50 rounded-xl p-3 border border-green-100">
                   <p className="text-xs text-green-700">
-                    La postulación pasará a <strong>Cita agendada</strong>.
                     Se notificará al estudiante, al jefe de plan y al profesional asignado.
                   </p>
                 </div>
+
+                {/* Fecha y hora */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-medium text-gray-700 block mb-1">
+                      Fecha <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={citaFecha}
+                      onChange={(e) => { setCitaFecha(e.target.value); setObsError(''); }}
+                      min={new Date().toISOString().split('T')[0]}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-700 block mb-1">Hora</label>
+                    <input
+                      type="time"
+                      value={citaHora}
+                      onChange={(e) => setCitaHora(e.target.value)}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
+                    />
+                  </div>
+                </div>
+
+                {/* Lugar */}
                 <div>
-                  <label className="text-xs font-medium text-gray-600 block mb-1">
-                    Correo del profesional asignado <span className="text-gray-400">(opcional)</span>
+                  <label className="text-xs font-medium text-gray-700 flex items-center gap-1 mb-1">
+                    <MapPin size={11} className="text-gray-400" /> Lugar
                   </label>
                   <input
-                    type="email"
-                    value={profesionalEmail}
-                    onChange={(e) => setProfesionalEmail(e.target.value)}
-                    placeholder="profesional@ufps.edu.co"
+                    type="text"
+                    value={citaLugar}
+                    onChange={(e) => setCitaLugar(e.target.value)}
+                    placeholder="Ej: Bienestar Universitario, oficina 201"
                     className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
                   />
+                </div>
+
+                {/* Profesional */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-medium text-gray-700 flex items-center gap-1 mb-1">
+                      <User size={11} className="text-gray-400" /> Profesional
+                    </label>
+                    <input
+                      type="text"
+                      value={citaProfNombre}
+                      onChange={(e) => setCitaProfNombre(e.target.value)}
+                      placeholder="Nombre del profesional"
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-700 block mb-1">
+                      Correo profesional
+                    </label>
+                    <input
+                      type="email"
+                      value={citaProfEmail}
+                      onChange={(e) => setCitaProfEmail(e.target.value)}
+                      placeholder="profesional@ufps.edu.co"
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -356,19 +437,19 @@ export default function VicerrectorPostuladosPage() {
               </div>
             )}
 
-            {/* Observación */}
+            {/* Observación / Motivo */}
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">
-                {modalType === 'rechazar' ? 'Motivo del rechazo *' : 'Observación (opcional)'}
+                {modalType === 'rechazar' ? 'Motivo del rechazo *' : 'Observaciones adicionales'}
               </label>
               <textarea
                 value={observacion}
                 onChange={(e) => { setObservacion(e.target.value); setObsError(''); }}
-                rows={3}
+                rows={modalType === 'agendar' ? 2 : 3}
                 placeholder={
                   modalType === 'rechazar'
                     ? 'Explica el motivo del rechazo...'
-                    : 'Añade observaciones adicionales...'
+                    : 'Instrucciones, documentos requeridos, etc.'
                 }
                 className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 resize-none transition-colors ${
                   obsError
