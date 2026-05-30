@@ -21,11 +21,10 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/sugerencias',            label: 'Sugerencias',  icon: MessageSquare   },
     { to: '/perfil',                 label: 'Mi perfil',    icon: UserCircle      },
   ],
-  // Vicerrector - doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades · Sugerencias
+  // Vicerrector - doc: Inicio · Postulados · Usuarios · Citas · Actividades · Sugerencias
   VICERRECTOR: [
     { to: '/vicerrector/dashboard', label: 'Inicio',       icon: LayoutDashboard },
     { to: '/postulados',            label: 'Postulados',   icon: ClipboardList   },
-    { to: '/facultades',            label: 'Facultades',   icon: Building2       },
     { to: '/admin/usuarios',        label: 'Usuarios',     icon: Users           },
     { to: '/citas',                 label: 'Citas',        icon: Clock           },
     { to: '/actividades',           label: 'Actividades',  icon: Calendar        },

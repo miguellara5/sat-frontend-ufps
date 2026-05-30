@@ -134,9 +134,9 @@ export const AppRoutes = () => (
             {/* ── VICERRECTOR: Inicio · Postulados · Facultades · Usuarios
                               · Citas · Actividades (según documentación)    */}
             <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
-              {/* Inicio - semáforo institucional plano */}
-              <Route path="vicerrector/dashboard"                                  element={<VicerrectorDashboardPage />} />
-              {/* Facultades - vista jerárquica facultad → carrera → periodo */}
+              {/* Inicio - vista jerárquica institucional (Facultades → Carreras → Periodos → Estudiantes) */}
+              <Route path="vicerrector/dashboard"                                  element={<DashboardPage />} />
+              {/* Facultades - misma vista institucional accesible desde el nav */}
               <Route path="facultades"                                              element={<DashboardPage />} />
               <Route path="facultades/estudiante/:estudianteId"                    element={<EstudianteDetallePage />} />
               <Route path="facultades/estudiante/:estudianteId/perfil-academico"   element={<PerfilAcademicoPage />} />
