@@ -13,7 +13,6 @@ import type { Postulacion }             from '../../materias/types';
 import type { HistoriaPsicologica }     from '../../psicologo/services/historiaPsicologicaService';
 import type { HistoriaClinica }         from '../../medico/services/historiaClinicaService';
 
-// ── Modelo unificado de evento ─────────────────────────────────────────────────
 
 type TipoEvento = 'bitacora' | 'postulacion' | 'psicologo' | 'medico';
 
@@ -32,7 +31,6 @@ interface EventoTimeline {
   Icon:        React.ElementType;
 }
 
-// ── Configuraciones por rol / estado ──────────────────────────────────────────
 
 const ROL_CFG: Record<string, { dot: string; border: string; tagBg: string; tagText: string; label: string }> = {
   docente:     { dot: 'bg-blue-500',   border: 'border-blue-200',   tagBg: 'bg-blue-50',   tagText: 'text-blue-700',   label: 'Docente' },
@@ -140,7 +138,6 @@ function mapMedico(h: HistoriaClinica): EventoTimeline {
   };
 }
 
-// ── Helpers de visualización ───────────────────────────────────────────────────
 
 function formatFecha(d: Date): string {
   return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -221,7 +218,6 @@ export const SeguimientoHistory = ({ codigoEstudiante }: SeguimientoHistoryProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codigoEstudiante]);
 
-  // ── Render: cargando ────────────────────────────────────────────────────────
   if (loading) {
     return (
       <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
@@ -234,7 +230,6 @@ export const SeguimientoHistory = ({ codigoEstudiante }: SeguimientoHistoryProps
     );
   }
 
-  // ── Render: sin eventos ─────────────────────────────────────────────────────
   if (vacio) {
     return (
       <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
@@ -247,7 +242,6 @@ export const SeguimientoHistory = ({ codigoEstudiante }: SeguimientoHistoryProps
     );
   }
 
-  // ── Render: timeline ────────────────────────────────────────────────────────
   return (
     <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
 
