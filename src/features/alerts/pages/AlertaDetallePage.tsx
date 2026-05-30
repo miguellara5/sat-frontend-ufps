@@ -42,7 +42,7 @@ export const AlertaDetallePage = () => {
 
       <PageHeader
         title="Perfil del Estudiante en Riesgo"
-        subtitle="Información académica y de contacto — AC012"
+        subtitle="Información académica y de contacto - AC012"
         action={
           <Button
             variant="primary"

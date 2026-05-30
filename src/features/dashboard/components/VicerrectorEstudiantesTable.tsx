@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import type { RiesgoListResponse } from '../../alerts/services/riesgoService';
 
 type EstudianteRow = RiesgoListResponse['estudiantes'][number];
@@ -20,6 +21,13 @@ const nivelLabel: Record<string, string> = {
   ROJO:     'Riesgo crítico',
 };
 
+function backendToFrontendNivel(nr: string): 'Leve' | 'Moderado' | 'Crítico' | null {
+  if (nr === 'ROJO')     return 'Crítico';
+  if (nr === 'NARANJA')  return 'Moderado';
+  if (nr === 'AMARILLO') return 'Leve';
+  return null;
+}
+
 interface VicerrectorEstudiantesTableProps {
   estudiantes: EstudianteRow[];
   periodoLabel: string;
@@ -29,6 +37,7 @@ export const VicerrectorEstudiantesTable = ({
   estudiantes,
   periodoLabel,
 }: VicerrectorEstudiantesTableProps) => {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -77,6 +86,7 @@ export const VicerrectorEstudiantesTable = ({
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Programa</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Promedio</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Riesgo</th>
+              <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
@@ -88,26 +98,31 @@ export const VicerrectorEstudiantesTable = ({
                 <td className="px-6 py-3.5 text-gray-500 font-mono text-xs">{e.codigoEstudiante}</td>
                 <td className="px-6 py-3.5 text-gray-600 text-xs">{e.nombrePrograma || e.programa}</td>
                 <td className="px-6 py-3.5 font-semibold text-gray-700">
-                  {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '—'}
+                  {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '-'}
                 </td>
                 <td className="px-6 py-3.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {e.nivelRiesgo && e.nivelRiesgo !== 'VERDE' && (
-                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
-                        {nivelLabel[e.nivelRiesgo] ?? e.nivelRiesgo}
-                      </span>
-                    )}
-                    {e.nivelRiesgo === 'VERDE' && (
-                      <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-                        Sin riesgo
-                      </span>
-                    )}
-                    {e.esAc012 && (
-                      <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
-                        AC012
-                      </span>
-                    )}
-                  </div>
+                  {/* AC012 tiene prioridad exclusiva: no se muestra nivel de riesgo si es AC012 */}
+                  {e.esAc012 ? (
+                    <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
+                      AC012
+                    </span>
+                  ) : (
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
+                      {nivelLabel[e.nivelRiesgo] ?? 'Sin riesgo'}
+                    </span>
+                  )}
+                </td>
+                <td className="px-6 py-3.5 text-right">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/vicerrector/estudiante/${e.codigoEstudiante}`, {
+                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: backendToFrontendNivel(e.nivelRiesgo), codPrograma: e.programa, from: '/vicerrector/dashboard' },
+                    })}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-blue-600 border border-blue-200 hover:bg-blue-50 transition-colors"
+                  >
+                    <Eye size={13} />
+                    Ver perfil
+                  </button>
                 </td>
               </tr>
             ))}

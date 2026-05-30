@@ -5,6 +5,9 @@ import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getRiesgos } from '../services/estudianteService';
 import { riesgoService, type EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
+import { getStudentRouteContext, studentDetailPath, studentListPath } from '../utils/studentRoutes';
+import { COD_PROGRAMA_JEFE } from '../../jefe-de-plan/config/programaJefeDePlan';
+import { esJefeDePlan } from '../../../config/roles';
 import { siaDocenteService } from '../services/siaDocenteService';
 import { useAuthStore } from '../../../store/authStore';
 import type { TipoRiesgo, NivelIndicador, Beneficio, BeneficioCatalogo, NivelRiesgo } from '../types';
@@ -29,31 +32,40 @@ function badgeStyle(nivel: NivelIndicador): string {
 }
 
 function nivelFromSnapshot(s: EstudianteRiesgoSnapshot): NivelIndicador {
-  if (s.nivelRiesgo === 'ROJO')    return 'Crítico';
-  if (s.nivelRiesgo === 'NARANJA') return 'Moderado';
-  if (s.nivelRiesgo === 'AMARILLO') return 'Leve';
+  // AC012 es el estado más grave: ya activó la matrícula condicional
+  if (s.nivelRiesgo === 'AC012' || s.esAc012) return 'Crítico';
+  if (s.nivelRiesgo === 'ROJO')               return 'Crítico';
+  if (s.nivelRiesgo === 'NARANJA')            return 'Moderado';
+  if (s.nivelRiesgo === 'AMARILLO')           return 'Leve';
   return 'Sin riesgo';
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export const RiesgosPage = () => {
-  const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
+  const { materiaId, estudianteId } = useParams<{ materiaId?: string; estudianteId: string }>();
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const [activeTab, setActiveTab] = useState<TipoRiesgo>('Académico');
   const [snapshot, setSnapshot] = useState<EstudianteRiesgoSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const isDirector = location.pathname.startsWith('/director/');
+  const routeCtx = getStudentRouteContext(location.pathname);
+  const isJefePlan = location.pathname.startsWith('/director/') || esJefeDePlan(user?.rol);
+  const { isDashboard, isFacultades } = routeCtx;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string; from?: string } | null;
 
   useEffect(() => {
     if (!estudianteId) return;
 
-    const resolveAndFetch = async (): Promise<ReturnType<typeof riesgoService.porPrograma> extends Promise<infer T> ? T : never> => {
-      if (isDirector) {
-        // Usar todos los programas para no depender del código hardcodeado del director
+    const resolveAndFetch = async () => {
+      if (isDashboard || isFacultades) {
         return riesgoService.todos(PERIODO);
       }
-      if (!user?.username) return Promise.resolve(null);
+      if (isJefePlan) {
+        const codProg = navState?.codPrograma?.split('-')[0] ?? COD_PROGRAMA_JEFE;
+        return riesgoService.porPrograma(codProg, PERIODO);
+      }
+      if (!user?.username) return null;
       // Resolver el código numérico del docente desde SIA (el backend guarda código, no correo)
       try {
         const docente = await siaDocenteService.getDocentePorEmail(user.username);
@@ -66,19 +78,25 @@ export const RiesgosPage = () => {
 
     resolveAndFetch().then((resp) => {
       if (!resp) return;
+      setError(null);
       const found = resp.estudiantes.find(
         (e) => e.codigoEstudiante === estudianteId || e.documento === estudianteId,
       );
       if (found) setSnapshot(found);
-    }).catch(() => {});
-  }, [estudianteId, user?.username, isDirector]);
+    }).catch((e: unknown) => {
+      setError(e instanceof Error ? e.message : 'No se pudo cargar el riesgo del estudiante');
+    });
+  }, [estudianteId, user?.username, isJefePlan, isDashboard, isFacultades, navState?.codPrograma]);
 
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
-
-  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
+  if (!estudianteId) {
+    return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
+  }
+  if (!isDashboard && !isFacultades && !materiaId) return <Navigate to="/materias" replace />;
 
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
-  if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
+  if (!estudiante) {
+    return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
+  }
 
   // Indicadores base (deterministas para tipos sin backend)
   const { indicadores: indicadoresMock, beneficios, catalogoPorRiesgo } = getRiesgos(estudianteId);
@@ -93,13 +111,17 @@ export const RiesgosPage = () => {
   function nivelAcademicoEfectivo(): NivelIndicador {
     if (snapshot) return nivelFromSnapshot(snapshot);
     const nr = navState?.nivelRiesgo;
-    if (nr === 'Crítico')  return 'Crítico';
+    // AC012 implica nivel crítico: el estudiante ya superó el umbral de reprobaciones
+    if (nr === 'Crítico' || nr === 'AC012') return 'Crítico';
     if (nr === 'Moderado') return 'Moderado';
-    if (nr === 'Leve' || nr === 'AC012') return 'Leve';
+    if (nr === 'Leve')     return 'Leve';
     return 'Sin riesgo';
   }
 
   const nivelAcademico = nivelAcademicoEfectivo();
+
+  // Determinar si el estudiante está en AC012
+  const esAc012 = snapshot?.nivelRiesgo === 'AC012' || snapshot?.esAc012 || navState?.nivelRiesgo === 'AC012';
 
   // Sobrescribir el indicador académico con nivel real o fallback
   const indicadores = indicadoresMock.map((ind) => {
@@ -108,12 +130,14 @@ export const RiesgosPage = () => {
       ...ind,
       nivel: nivelAcademico,
       descripcion:
-        nivelAcademico === 'Crítico'
-          ? 'Riesgo crítico: promedio muy bajo. Requiere intervención inmediata.'
+        nivelAcademico === 'Crítico' && esAc012
+          ? 'Estudiante en AC012: ha acumulado reprobaciones que activaron la matrícula condicional. Ya está en seguimiento por módulo de apoyo.'
+          : nivelAcademico === 'Crítico'
+          ? 'Riesgo crítico: promedio muy bajo. Requiere intervención inmediata para prevenir AC012.'
           : nivelAcademico === 'Moderado'
-          ? 'Riesgo moderado: indicadores académicos por debajo del umbral esperado.'
+          ? 'Riesgo moderado: indicadores académicos por debajo del umbral esperado. Se recomienda seguimiento.'
           : nivelAcademico === 'Leve'
-          ? 'Riesgo leve o matriculado en AC012. Se recomienda seguimiento preventivo.'
+          ? 'Riesgo leve: rendimiento por debajo del promedio ideal. Se recomienda monitoreo preventivo.'
           : 'Sin riesgo académico identificado en el periodo actual.',
     };
   });
@@ -121,9 +145,8 @@ export const RiesgosPage = () => {
   const activo = indicadores.find((i) => i.tipo === activeTab)!;
   const catalogoActivo: BeneficioCatalogo[] = catalogoPorRiesgo[activeTab] ?? [];
   const beneficiosActivosTab = beneficios.filter((b) => b.activo && b.tipoRiesgo === activeTab);
-  const backUrl = isDirector
-    ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
-    : `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const baseUrl = studentDetailPath(estudianteId, { ...routeCtx, materiaId });
+  const backUrl = baseUrl;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -141,6 +164,11 @@ export const RiesgosPage = () => {
       <div className="flex gap-6 items-start">
         <div className="flex-1 min-w-0 space-y-5">
           <EstudianteCard estudiante={estudiante} />
+          {error && (
+            <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-700">
+              Error backend: {error}
+            </div>
+          )}
 
           {/* Tabs de riesgo */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
@@ -292,7 +320,7 @@ export const RiesgosPage = () => {
             </div>
           </div>
 
-          {/* Historial de Beneficios — Timeline */}
+          {/* Historial de Beneficios - Timeline */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h3 className="flex items-center gap-2 text-base font-semibold text-gray-800 mb-5">
               <Gift size={18} className="text-red-500" />
@@ -312,7 +340,7 @@ export const RiesgosPage = () => {
           </div>
         </div>
 
-        <AccionesGestion mode="riesgos" materiaId={materiaId} estudianteId={estudianteId} />
+        <AccionesGestion mode="riesgos" materiaId={materiaId} estudianteId={estudianteId} baseUrl={isDashboard ? baseUrl : undefined} />
       </div>
     </div>
   );

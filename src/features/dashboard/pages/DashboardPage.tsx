@@ -1,170 +1,215 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BarChart3, Users, AlertTriangle, RefreshCw,
+  Users, AlertTriangle, RefreshCw,
   GraduationCap, ShieldAlert, CheckCircle2, Clock,
-  Stethoscope, BookOpen, Search,
+  Stethoscope, Search, ChevronRight, Building2,
+  Brain, CalendarCheck, Heart,
 } from 'lucide-react';
-import { alertsApi } from '../../../lib/axios';
-import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
+import {
+  riesgoService,
+  type EstudianteRiesgoSnapshot,
+  type FacultadSia,
+} from '../../alerts/services/riesgoService';
 import { useAuthStore } from '../../../store/authStore';
+import { esJefeDePlan } from '../../../config/roles';
 
-// ── Tipos ─────────────────────────────────────────────────────────────────────
+// ── Semáforo Card (usado en PsicologoDashboard si se necesita) ─────────────────
 
-interface EstudianteAC012 {
-  documento: string;
-  codigo: string;
-  primerNombre: string;
-  segundoNombre?: string;
-  primerApellido: string;
-  segundoApellido?: string;
-  moduloAcu012: string;
+// ── Helpers jerárquicos (Jefe de plan - vista institucional) ─────────────────
+
+type NavInstitucional =
+  | { tipo: 'facultades' }
+  | { tipo: 'carreras';   facultadId: string; facultadNombre: string }
+  | { tipo: 'periodos';   facultadId: string; facultadNombre: string; programaId: string; programaNombre: string }
+  | { tipo: 'estudiantes'; facultadId: string; facultadNombre: string; programaId: string; programaNombre: string; periodo: string };
+
+const NIVEL_CFG = {
+  VERDE:    { label: 'Sin Riesgo',            badge: 'bg-green-100 text-green-700',   dot: 'bg-green-500'  },
+  AMARILLO: { label: 'Riesgo Leve',           badge: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-400' },
+  NARANJA:  { label: 'Riesgo Moderado',       badge: 'bg-orange-100 text-orange-700', dot: 'bg-orange-400' },
+  ROJO:     { label: 'Riesgo Crítico',        badge: 'bg-red-100 text-red-700',       dot: 'bg-red-500'    },
+  // AC012 es el estado MÁS grave: el estudiante ya superó el umbral de reprobaciones
+  AC012:    { label: 'AC012 – Mat. Cond.',    badge: 'bg-gray-900 text-white',        dot: 'bg-gray-400'   },
+} as const;
+
+/** Convierte el nivelRiesgo del backend al formato que usa EstudianteCard. */
+function backendToFrontendNivel(nr: string): 'Leve' | 'Moderado' | 'Crítico' | null {
+  if (nr === 'ROJO' || nr === 'AC012') return 'Crítico';
+  if (nr === 'NARANJA')  return 'Moderado';
+  if (nr === 'AMARILLO') return 'Leve';
+  return null;
 }
 
-function nombreCompleto(e: EstudianteAC012) {
-  return [e.primerNombre, e.segundoNombre, e.primerApellido, e.segundoApellido]
-    .filter(Boolean).join(' ');
+// AC012 se contabiliza aparte (usando esAc012 para prioridad exacta)
+interface RiesgoCount { VERDE: number; AMARILLO: number; NARANJA: number; ROJO: number; AC012: number }
+
+function calcRiesgo(lista: EstudianteRiesgoSnapshot[]): RiesgoCount {
+  const r = { VERDE: 0, AMARILLO: 0, NARANJA: 0, ROJO: 0, AC012: 0 };
+  lista.forEach((e) => {
+    if (e.esAc012) { r.AC012++; return; }
+    if (e.nivelRiesgo === 'VERDE' || e.nivelRiesgo === 'AMARILLO' || e.nivelRiesgo === 'NARANJA' || e.nivelRiesgo === 'ROJO') {
+      r[e.nivelRiesgo]++;
+    }
+  });
+  return r;
 }
 
-// ── Semáforo Card ─────────────────────────────────────────────────────────────
-
-interface SemaforoCardProps {
-  label: string;
-  value: number;
-  color: string;
-  bgColor: string;
-  borderColor: string;
-  dot?: string;
-  active?: boolean;
-  onClick?: () => void;
-}
-
-function SemaforoCard({ label, value, color, bgColor, borderColor, dot, active, onClick }: SemaforoCardProps) {
+function RiesgoBar({ riesgo, total }: { riesgo: RiesgoCount; total: number }) {
+  if (total === 0) return <div className="h-2 bg-gray-100 rounded-full" />;
   return (
-    <button
-      onClick={onClick}
-      disabled={!onClick}
-      className={`${bgColor} border-2 ${active ? 'border-current ring-2 ring-offset-1' : borderColor} rounded-2xl p-5 text-left transition-all ${
-        onClick ? 'hover:shadow-md hover:scale-[1.02] cursor-pointer' : 'cursor-default'
-      }`}
-    >
-      <div className="flex items-center gap-2 mb-2">
-        {dot && <span className={`w-3 h-3 rounded-full ${dot}`} />}
-        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide leading-tight">{label}</p>
-      </div>
-      <p className={`text-4xl font-extrabold ${color}`}>{value}</p>
-    </button>
+    <div className="flex h-2 rounded-full overflow-hidden">
+      {(['AC012', 'ROJO', 'NARANJA', 'AMARILLO', 'VERDE'] as const).map((nivel) => {
+        const pct = (riesgo[nivel] / total) * 100;
+        if (pct === 0) return null;
+        const bg = nivel === 'AC012' ? 'bg-gray-900' : nivel === 'ROJO' ? 'bg-red-500' : nivel === 'NARANJA' ? 'bg-orange-400' : nivel === 'AMARILLO' ? 'bg-yellow-400' : 'bg-green-500';
+        return <div key={nivel} style={{ width: `${pct}%` }} className={bg} />;
+      })}
+    </div>
   );
 }
 
-// ── Vista Vicerrector / Admin ─────────────────────────────────────────────────
+function RiesgoCounts({ riesgo }: { riesgo: RiesgoCount }) {
+  return (
+    <div className="flex items-center gap-3 text-xs mt-2.5">
+      {riesgo.AC012    > 0 && <span className="flex items-center gap-1 text-gray-900 font-semibold"><span className="w-2 h-2 rounded-full bg-gray-900   inline-block" />AC012: {riesgo.AC012}</span>}
+      {riesgo.ROJO     > 0 && <span className="flex items-center gap-1 text-red-600">    <span className="w-2 h-2 rounded-full bg-red-500    inline-block" />{riesgo.ROJO}</span>}
+      {riesgo.NARANJA  > 0 && <span className="flex items-center gap-1 text-orange-600"> <span className="w-2 h-2 rounded-full bg-orange-400  inline-block" />{riesgo.NARANJA}</span>}
+      {riesgo.AMARILLO > 0 && <span className="flex items-center gap-1 text-yellow-600"> <span className="w-2 h-2 rounded-full bg-yellow-400  inline-block" />{riesgo.AMARILLO}</span>}
+      {riesgo.VERDE    > 0 && <span className="flex items-center gap-1 text-green-600">  <span className="w-2 h-2 rounded-full bg-green-500  inline-block" />{riesgo.VERDE}</span>}
+    </div>
+  );
+}
 
-function VicerrectorDashboard() {
-  const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
-  const [ac012, setAc012] = useState<EstudianteAC012[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
-  const [filtroNivel, setFiltroNivel] = useState<string>('');
-  const [busqueda, setBusqueda] = useState('');
-  const PERIODO = '2026-I';
+// ── Períodos disponibles ─────────────────────────────────────────────────────────────
 
-  const cargarDatos = async () => {
-    const [riesgo, ac] = await Promise.allSettled([
-      riesgoService.todos(PERIODO),
-      alertsApi.get<EstudianteAC012[]>('/alertas/riesgo/estudiantes/ac012'),
-    ]);
-    if (riesgo.status === 'fulfilled') setRiesgoData(riesgo.value);
-    if (ac.status === 'fulfilled') setAc012(ac.value.data);
-  };
+const PERIODOS_LISTA = [
+  { id: '2026-I',  label: '2026-I',  actual: true  },
+  { id: '2025-II', label: '2025-II', actual: false },
+  { id: '2025-I',  label: '2025-I',  actual: false },
+  { id: '2024-II', label: '2024-II', actual: false },
+  { id: '2024-I',  label: '2024-I',  actual: false },
+];
 
-  const cargar = async () => {
-    setLoading(true);
-    try {
-      await cargarDatos();
-    } finally {
-      setLoading(false);
-    }
-  };
+const SEMAFORO_CFG = [
+  { key: 'AMARILLO' as const, label: 'Riesgo Leve',          bg: 'bg-yellow-50', border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
+  { key: 'NARANJA'  as const, label: 'Riesgo Moderado',      bg: 'bg-orange-50', border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
+  { key: 'ROJO'     as const, label: 'Riesgo Crítico',       bg: 'bg-red-50',    border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
+  // AC012: más grave que ROJO — ya activó la matrícula condicional
+  { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',   bg: 'bg-gray-900',  border: 'border-gray-900',   color: 'text-white',      dot: 'bg-gray-300'   },
+];
+
+function InstitucionalDashboard() {
+  const navigate = useNavigate();
+  const rol = useAuthStore((s) => s.user?.rol ?? '');
+  const basePath = rol === 'VICERRECTOR' ? '/facultades' : '/dashboard';
+  const PERIODO_ACTUAL = '2026-I';
+
+  const [nav, setNav]                               = useState<NavInstitucional>({ tipo: 'facultades' });
+  const [snapshotsTodos, setSnapshotsTodos]         = useState<EstudianteRiesgoSnapshot[]>([]);
+  const [facultades, setFacultades]                 = useState<FacultadSia[]>([]);
+  const [estudiantesPeriodo, setEstudiantesPeriodo] = useState<EstudianteRiesgoSnapshot[]>([]);
+  const [loading, setLoading]                       = useState(true);
+  const [syncing, setSyncing]                       = useState(false);
+  const [loadingEstudiantes, setLoadingEstudiantes] = useState(false);
+  const [filtroNivel, setFiltroNivel]               = useState<string>('');
+  const [busqueda, setBusqueda]                     = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      setLoading(true);
+      try {
+        const [facs, programas] = await Promise.all([
+          riesgoService.getFacultades(),
+          riesgoService.getProgramas(),
+        ]);
+        if (!cancelled) setFacultades(facs);
+        await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+        const r = await riesgoService.todos(PERIODO_ACTUAL);
+        if (!cancelled && r) setSnapshotsTodos(r.estudiantes);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    init();
+    return () => { cancelled = true; };
+  }, []);
 
   const sincronizar = async () => {
     setSyncing(true);
-    // Obtiene los programas dinámicamente desde el SIA y sincroniza todos en paralelo
     const programas = await riesgoService.getProgramas();
-    await Promise.allSettled(
-      programas.map((prog) => riesgoService.sync(prog, PERIODO)),
-    );
-    await cargarDatos();
+    await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+    const r = await riesgoService.todos(PERIODO_ACTUAL);
+    if (r) setSnapshotsTodos(r.estudiantes);
     setSyncing(false);
   };
 
-  // Al montar: obtiene programas del SIA, sincroniza todos y carga datos
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    riesgoService
-      .getProgramas()
-      .then((programas) =>
-        Promise.allSettled(programas.map((prog) => riesgoService.sync(prog, PERIODO))),
-      )
-      .then(() => { if (!cancelled) return cargarDatos(); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const semaforo = riesgoData?.semaforo;
-  const estudiantes = riesgoData?.estudiantes ?? [];
-
-  const NIVEL_CONFIG = {
-    VERDE:    { label: 'Sin Riesgo',       color: 'text-green-700',  bg: 'bg-green-50',  border: 'border-green-200',  dot: 'bg-green-500'  },
-    AMARILLO: { label: 'Riesgo Leve',      color: 'text-yellow-700', bg: 'bg-yellow-50', border: 'border-yellow-200', dot: 'bg-yellow-400' },
-    NARANJA:  { label: 'Riesgo Moderado',  color: 'text-orange-700', bg: 'bg-orange-50', border: 'border-orange-200', dot: 'bg-orange-400' },
-    ROJO:     { label: 'Riesgo Crítico',   color: 'text-red-700',    bg: 'bg-red-50',    border: 'border-red-200',    dot: 'bg-red-500'    },
-  } as const;
-
-  const nivelBadge: Record<string, string> = {
-    VERDE:    'bg-green-100 text-green-700',
-    AMARILLO: 'bg-yellow-100 text-yellow-700',
-    NARANJA:  'bg-orange-100 text-orange-700',
-    ROJO:     'bg-red-100 text-red-700',
+  const irAEstudiantes = async (
+    facultadId: string, facultadNombre: string,
+    programaId: string, programaNombre: string,
+    periodo: string,
+  ) => {
+    setBusqueda(''); setFiltroNivel(''); setEstudiantesPeriodo([]);
+    setLoadingEstudiantes(true);
+    setNav({ tipo: 'estudiantes', facultadId, facultadNombre, programaId, programaNombre, periodo });
+    await riesgoService.sync(programaId, periodo);
+    const r = await riesgoService.porPrograma(programaId, periodo);
+    setEstudiantesPeriodo(r?.estudiantes ?? []);
+    setLoadingEstudiantes(false);
   };
 
-  const filtrados = (() => {
-    let lista = filtroNivel
-      ? estudiantes.filter((e) => {
-          if (filtroNivel === 'AC012') return e.esAc012;
-          return e.nivelRiesgo === filtroNivel;
-        })
-      : estudiantes;
+  const back = (destino: NavInstitucional) => { setBusqueda(''); setFiltroNivel(''); setNav(destino); };
 
+  const breadcrumbs = (): { label: string; onClick?: () => void }[] => {
+    const items: { label: string; onClick?: () => void }[] = [
+      { label: 'Facultades', onClick: nav.tipo !== 'facultades' ? () => back({ tipo: 'facultades' }) : undefined },
+    ];
+    if (nav.tipo === 'carreras' || nav.tipo === 'periodos' || nav.tipo === 'estudiantes') {
+      const n = nav;
+      items.push({ label: n.facultadNombre, onClick: nav.tipo !== 'carreras' ? () => back({ tipo: 'carreras', facultadId: n.facultadId, facultadNombre: n.facultadNombre }) : undefined });
+    }
+    if (nav.tipo === 'periodos' || nav.tipo === 'estudiantes') {
+      const n = nav;
+      items.push({ label: n.programaNombre, onClick: nav.tipo !== 'periodos' ? () => back({ tipo: 'periodos', facultadId: n.facultadId, facultadNombre: n.facultadNombre, programaId: n.programaId, programaNombre: n.programaNombre }) : undefined });
+    }
+    if (nav.tipo === 'estudiantes') items.push({ label: nav.periodo });
+    return items;
+  };
+
+  // AC012 tiene prioridad: si es AC012 NO se cuenta en su nivel de riesgo
+  const countFor = (key: 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012') =>
+    key === 'AC012'
+      ? estudiantesPeriodo.filter((e) => e.esAc012).length
+      : estudiantesPeriodo.filter((e) => !e.esAc012 && e.nivelRiesgo === key).length;
+
+  const filtrados = (() => {
+    let lista = estudiantesPeriodo;
+    if (filtroNivel === 'AC012') lista = lista.filter((e) => e.esAc012);
+    // Al filtrar por nivel de riesgo, excluir AC012 (tienen su propia categoría)
+    else if (filtroNivel)        lista = lista.filter((e) => !e.esAc012 && e.nivelRiesgo === filtroNivel);
     if (busqueda.trim()) {
-      const q = busqueda.toLowerCase().trim();
-      lista = lista.filter(
-        (e) =>
-          `${e.nombre} ${e.apellido}`.toLowerCase().includes(q) ||
-          e.codigoEstudiante.toLowerCase().includes(q) ||
-          (e.nombrePrograma ?? e.programa ?? '').toLowerCase().includes(q),
+      const q = busqueda.toLowerCase();
+      lista = lista.filter((e) =>
+        `${e.nombre} ${e.apellido}`.toLowerCase().includes(q) || e.codigoEstudiante.toLowerCase().includes(q),
       );
     }
     return lista;
   })();
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
+    <div className="space-y-6 max-w-7xl mx-auto">
+
       {/* Encabezado */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>
-            Dashboard Institucional
-          </h1>
+          <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard Institucional</h1>
           <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
             <GraduationCap size={16} className="text-gray-400" />
-            Sistema de Alertas Tempranas — UFPS · Período {PERIODO}
+            Sistema de Alertas Tempranas - UFPS
           </p>
         </div>
-        <button
-          onClick={sincronizar}
-          disabled={syncing || loading}
+        <button onClick={sincronizar} disabled={syncing || loading}
           className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors shadow-sm"
         >
           <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
@@ -172,180 +217,233 @@ function VicerrectorDashboard() {
         </button>
       </div>
 
-      {/* Semáforo */}
-      <section>
-        <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
-          <BarChart3 size={14} className="text-red-500" />
-          Semáforo de Riesgo Académico
-          {filtroNivel && (
-            <button onClick={() => setFiltroNivel('')} className="ml-2 text-red-500 hover:underline font-normal normal-case text-xs">
-              (ver todos)
-            </button>
-          )}
-        </h2>
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            <SemaforoCard
-              label="Total registrados"
-              value={riesgoData?.total ?? 0}
-              color="text-gray-800"
-              bgColor="bg-gray-50"
-              borderColor="border-gray-200"
-              active={filtroNivel === ''}
-              onClick={() => setFiltroNivel('')}
-            />
-            {(Object.entries(NIVEL_CONFIG) as [keyof typeof NIVEL_CONFIG, typeof NIVEL_CONFIG[keyof typeof NIVEL_CONFIG]][]).map(([key, cfg]) => (
-              <SemaforoCard
-                key={key}
-                label={cfg.label}
-                value={
-                  key === 'VERDE'    ? (semaforo?.sinRiesgo ?? 0) :
-                  key === 'AMARILLO' ? (semaforo?.leve ?? 0) :
-                  key === 'NARANJA'  ? (semaforo?.moderado ?? 0) :
-                                       (semaforo?.critico ?? 0)
-                }
-                color={cfg.color}
-                bgColor={cfg.bg}
-                borderColor={cfg.border}
-                dot={cfg.dot}
-                active={filtroNivel === key}
-                onClick={() => setFiltroNivel(filtroNivel === key ? '' : key)}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Tabla de estudiantes */}
-      {!loading && estudiantes.length > 0 && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2 min-w-0">
-              <Users size={18} className="text-gray-500 shrink-0" />
-              <h2 className="font-bold text-gray-800 whitespace-nowrap">
-                Estudiantes
-                {filtroNivel && filtroNivel in NIVEL_CONFIG && (
-                  <span className="ml-2 text-sm font-normal text-gray-500">
-                    — {NIVEL_CONFIG[filtroNivel as keyof typeof NIVEL_CONFIG].label}
-                  </span>
-                )}
-              </h2>
-              <span className="text-xs text-gray-400 ml-0.5">({filtrados.length})</span>
-            </div>
-            <div className="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2 w-full sm:w-72 focus-within:border-gray-400 transition-colors ml-auto">
-              <Search size={15} className="text-gray-400 shrink-0" />
-              <input
-                type="text"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar por nombre o código…"
-                className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
-              />
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Programa</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Promedio</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Riesgo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {filtrados.slice(0, 100).map((e) => (
-                  <tr key={e.codigoEstudiante} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="px-6 py-3.5 font-medium text-gray-800">{e.nombre} {e.apellido}</td>
-                    <td className="px-6 py-3.5 text-gray-500 font-mono text-xs">{e.codigoEstudiante}</td>
-                    <td className="px-6 py-3.5 text-gray-600 text-xs">{e.nombrePrograma || e.programa}</td>
-                    <td className="px-6 py-3.5 font-semibold text-gray-700">
-                      {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '—'}
-                    </td>
-                    <td className="px-6 py-3.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {e.nivelRiesgo && e.nivelRiesgo !== 'VERDE' && (
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${nivelBadge[e.nivelRiesgo] ?? 'bg-gray-100 text-gray-600'}`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${
-                              e.nivelRiesgo === 'ROJO'     ? 'bg-red-500'    :
-                              e.nivelRiesgo === 'NARANJA'  ? 'bg-orange-400' :
-                              e.nivelRiesgo === 'AMARILLO' ? 'bg-yellow-400' : 'bg-green-500'
-                            }`} />
-                            {NIVEL_CONFIG[e.nivelRiesgo as keyof typeof NIVEL_CONFIG]?.label ?? e.nivelRiesgo}
-                          </span>
-                        )}
-                        {e.nivelRiesgo === 'VERDE' && (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                            Sin riesgo
-                          </span>
-                        )}
-                        {e.esAc012 && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-gray-800 text-white">
-                            AC012
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {filtrados.length > 100 && (
-              <p className="px-6 py-3 text-xs text-gray-400 border-t border-gray-50">
-                Mostrando 100 de {filtrados.length} estudiantes.
-              </p>
-            )}
-          </div>
-        </section>
+      {/* Migas de pan */}
+      {nav.tipo !== 'facultades' && (
+        <nav className="flex items-center gap-1 text-sm flex-wrap">
+          {breadcrumbs().map((item, i) => (
+            <span key={i} className="flex items-center gap-1">
+              {i > 0 && <ChevronRight size={14} className="text-gray-400" />}
+              {item.onClick
+                ? <button onClick={item.onClick} className="text-gray-500 hover:text-red-600 transition-colors">{item.label}</button>
+                : <span className="font-semibold text-gray-800">{item.label}</span>}
+            </span>
+          ))}
+        </nav>
       )}
 
-      {/* AC012 — siempre visible cuando hay datos */}
-      {!loading && ac012.length > 0 && (
-        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
-            <ShieldAlert size={18} className="text-gray-700" />
-            <h2 className="font-bold text-gray-800">Estudiantes AC012</h2>
-            <span className="text-xs text-gray-400">({ac012.length})</span>
-            <span className="text-xs text-gray-400 ml-1">— Introducción a la Vida Universitaria</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Documento</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Módulo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {ac012.map((e) => (
-                  <tr key={e.codigo} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="px-6 py-3 font-medium text-gray-800">{nombreCompleto(e)}</td>
-                    <td className="px-6 py-3 text-gray-500 font-mono text-xs">{e.codigo}</td>
-                    <td className="px-6 py-3 text-gray-500 text-xs">{e.documento}</td>
-                    <td className="px-6 py-3 text-gray-600 text-xs">{e.moduloAcu012}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* Estado vacío */}
-      {!loading && !riesgoData && ac012.length === 0 && (
-        <div className="flex flex-col items-center gap-4 py-20 text-gray-400">
-          <AlertTriangle size={48} className="opacity-20" />
-          <p className="text-sm">No se pudieron cargar los datos del SIA.</p>
-          <button onClick={cargar} className="text-xs underline hover:text-red-600 transition-colors">Reintentar</button>
+      {/* Loader inicial */}
+      {loading ? (
+        <div className="flex justify-center py-20">
+          <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
         </div>
+      ) : (
+        <>
+          {/* ── NIVEL 1: Facultades ──────────────────────────────────────── */}
+          {nav.tipo === 'facultades' && (
+            <section>
+              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <Building2 size={14} className="text-red-500" /> Facultades
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {facultades.length === 0
+                  ? <p className="col-span-2 py-16 text-center text-gray-400 text-sm">No se encontraron facultades.</p>
+                  : facultades.map((fac) => {
+                      const estFac = snapshotsTodos.filter((e) => fac.programas.some((p) => p.codigo === e.programa));
+                      const riesgo = calcRiesgo(estFac);
+                      return (
+                        <button key={fac.id}
+                          onClick={() => setNav({ tipo: 'carreras', facultadId: fac.id, facultadNombre: fac.nombre })}
+                          className="bg-white border border-gray-100 rounded-2xl p-6 text-left shadow-sm hover:shadow-md hover:border-red-200 transition-all group"
+                        >
+                          <div className="flex items-start gap-3 mb-4">
+                            <div className="p-2.5 rounded-xl bg-red-50 text-red-600 group-hover:bg-red-100 transition-colors shrink-0"><Building2 size={20} /></div>
+                            <div className="min-w-0">
+                              <h3 className="font-bold text-gray-800 leading-tight">{fac.nombre}</h3>
+                              <p className="text-xs text-gray-500 mt-0.5">{fac.programas.length} carreras · {estFac.length} estudiantes</p>
+                            </div>
+                          </div>
+                          <RiesgoBar riesgo={riesgo} total={estFac.length} />
+                          <RiesgoCounts riesgo={riesgo} />
+                        </button>
+                      );
+                    })
+                }
+              </div>
+            </section>
+          )}
+
+          {/* ── NIVEL 2: Carreras ────────────────────────────────────────── */}
+          {nav.tipo === 'carreras' && (() => {
+            const fac = facultades.find((f) => f.id === nav.facultadId);
+            return (
+              <section>
+                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                  <GraduationCap size={14} className="text-red-500" /> Carreras - {nav.facultadNombre}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {(fac?.programas ?? []).map((prog) => {
+                    const estProg = snapshotsTodos.filter((e) => e.programa === prog.codigo);
+                    const riesgo  = calcRiesgo(estProg);
+                    return (
+                      <button key={prog.codigo}
+                        onClick={() => setNav({ tipo: 'periodos', facultadId: nav.facultadId, facultadNombre: nav.facultadNombre, programaId: prog.codigo, programaNombre: prog.nombre })}
+                        className="bg-white border border-gray-100 rounded-2xl p-5 text-left shadow-sm hover:shadow-md hover:border-red-200 transition-all group"
+                      >
+                        <div className="flex items-start gap-3 mb-4">
+                          <div className="p-2.5 rounded-xl bg-red-50 text-red-600 group-hover:bg-red-100 transition-colors shrink-0"><GraduationCap size={18} /></div>
+                          <div className="min-w-0">
+                            <h3 className="font-semibold text-gray-800 text-sm leading-tight">{prog.nombre}</h3>
+                            <p className="text-xs text-gray-500 mt-0.5">{prog.codigo} · {estProg.length} estudiantes</p>
+                          </div>
+                        </div>
+                        <RiesgoBar riesgo={riesgo} total={estProg.length} />
+                        <RiesgoCounts riesgo={riesgo} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* ── NIVEL 3: Períodos ────────────────────────────────────────── */}
+          {nav.tipo === 'periodos' && (
+            <section>
+              <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <Clock size={14} className="text-red-500" /> Período académico - {nav.programaNombre}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {PERIODOS_LISTA.map((p) => (
+                  <button key={p.id}
+                    onClick={() => irAEstudiantes(nav.facultadId, nav.facultadNombre, nav.programaId, nav.programaNombre, p.id)}
+                    className="bg-white border border-gray-100 rounded-xl p-5 text-left shadow-sm hover:shadow-md hover:border-red-200 transition-all group flex items-center gap-4"
+                  >
+                    <div className={`p-2.5 rounded-xl shrink-0 transition-colors ${p.actual ? 'bg-red-50 text-red-600 group-hover:bg-red-100' : 'bg-gray-100 text-gray-500 group-hover:bg-gray-200'}`}>
+                      <Clock size={18} />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-800">{p.label}</p>
+                      {p.actual && <span className="text-xs font-bold text-red-600 uppercase tracking-wide">Actual</span>}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ── NIVEL 4: Estudiantes ─────────────────────────────────────── */}
+          {nav.tipo === 'estudiantes' && (
+            <div className="space-y-5">
+
+              {/* Semáforo */}
+              <section>
+                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <Users size={14} className="text-red-500" />
+                  {nav.programaNombre} · {nav.periodo}
+                  {filtroNivel && <button onClick={() => setFiltroNivel('')} className="ml-1 text-xs font-normal normal-case text-red-500 hover:underline">(ver todos)</button>}
+                </h2>
+                {loadingEstudiantes ? (
+                  <div className="flex justify-center py-12"><div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" /></div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {SEMAFORO_CFG.map((cfg) => {
+                      const count  = countFor(cfg.key);
+                      const active = filtroNivel === cfg.key;
+                      return (
+                        <button key={cfg.key}
+                          onClick={() => setFiltroNivel(active ? '' : cfg.key)}
+                          className={`${cfg.bg} border-2 ${active ? 'ring-2 ring-offset-1 border-current' : cfg.border} rounded-xl p-4 text-left transition-all hover:shadow-md`}
+                        >
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className={`w-2.5 h-2.5 rounded-full ${cfg.dot}`} />
+                            <p className={`text-xs font-semibold uppercase tracking-wide ${cfg.color}`}>{cfg.label}</p>
+                          </div>
+                          <p className={`text-3xl font-extrabold ${cfg.color}`}>{count}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Tabla de estudiantes */}
+              {!loadingEstudiantes && (
+                <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                  <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <span className="text-sm font-semibold text-gray-700">{filtrados.length} estudiante{filtrados.length !== 1 ? 's' : ''}</span>
+                    <div className="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2 w-full sm:w-72 focus-within:border-gray-400 transition-colors ml-auto">
+                      <Search size={15} className="text-gray-400 shrink-0" />
+                      <input type="text" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)}
+                        placeholder="Buscar por nombre o código…"
+                        className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
+                      />
+                    </div>
+                  </div>
+                  {filtrados.length === 0 ? (
+                    <div className="py-16 text-center text-gray-400 text-sm flex flex-col items-center gap-3">
+                      <AlertTriangle size={32} className="opacity-20" />
+                      <p>No hay estudiantes en este período{filtroNivel ? ' con este filtro' : ''}.</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="bg-gray-50 border-b border-gray-100">
+                            <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
+                            <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
+                            <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide hidden sm:table-cell">Estado matrícula</th>
+                            <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Riesgo</th>
+                            <th className="px-5 py-3" />
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-50">
+                          {filtrados.map((e) => {
+                            const cfg = NIVEL_CFG[e.nivelRiesgo];
+                            return (
+                              <tr key={e.codigoEstudiante} className="hover:bg-gray-50/60 transition-colors">
+                                <td className="px-5 py-3.5 font-mono text-xs text-gray-500">{e.codigoEstudiante}</td>
+                                <td className="px-5 py-3.5 font-medium text-gray-800">{e.nombre} {e.apellido}</td>
+                                <td className="px-5 py-3.5 hidden sm:table-cell">
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                    (!e.estado || e.estado === 'MATRICULADO' || e.estado === 'ACTIVO') ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
+                                  }`}>
+                                    {e.estado || 'MATRICULADO'}
+                                  </span>
+                                </td>
+                                <td className="px-5 py-3.5">
+                                  {/* AC012 tiene prioridad exclusiva */}
+                                  {e.esAc012 ? (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />AC012
+                                    </span>
+                                  ) : (
+                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cfg.badge}`}>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />{cfg.label}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-5 py-3.5 text-right">
+                                  <button
+                                    onClick={() => navigate(`${basePath}/estudiante/${e.codigoEstudiante}`, {
+                                      state: { nombres: e.nombre, apellidos: e.apellido, codigo: e.codigoEstudiante, nivelRiesgo: backendToFrontendNivel(e.nivelRiesgo), codPrograma: e.programa, from: basePath },
+                                    })}
+                                    className="text-xs font-semibold text-red-600 hover:underline whitespace-nowrap"
+                                  >
+                                    Ver perfil →
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -353,84 +451,214 @@ function VicerrectorDashboard() {
 
 // ── Vista Psicólogo ───────────────────────────────────────────────────────────
 
+
+const PSICOLOGO_SEMAFORO = [
+  { key: 'AMARILLO' as const, label: 'Riesgo Leve',         bg: 'bg-yellow-50',  border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
+  { key: 'NARANJA'  as const, label: 'Riesgo Moderado',     bg: 'bg-orange-50',  border: 'border-orange-200', color: 'text-orange-700', dot: 'bg-orange-400' },
+  { key: 'ROJO'     as const, label: 'Riesgo Crítico',      bg: 'bg-red-50',     border: 'border-red-200',    color: 'text-red-700',    dot: 'bg-red-500'    },
+  { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',  bg: 'bg-gray-900',   border: 'border-gray-900',   color: 'text-white',      dot: 'bg-gray-300'   },
+];
+
 function PsicologoDashboard() {
   const navigate = useNavigate();
-  const [ac012, setAc012] = useState<EstudianteAC012[]>([]);
-  const [loading, setLoading] = useState(true);
+  const PERIODO_ACTUAL = '2026-I';
+
+  const [estudiantes,  setEstudiantes]  = useState<EstudianteRiesgoSnapshot[]>([]);
+  const [loading,      setLoading]      = useState(true);
+  const [syncing,      setSyncing]      = useState(false);
+  const [filtroNivel,  setFiltroNivel]  = useState<string>('');
+  const [busqueda,     setBusqueda]     = useState('');
 
   useEffect(() => {
-    alertsApi
-      .get<EstudianteAC012[]>('/alertas/riesgo/estudiantes/ac012')
-      .then((r) => setAc012(r.data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    const init = async () => {
+      setLoading(true);
+      try {
+        const programas = await riesgoService.getProgramas();
+        await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+        const r = await riesgoService.todos(PERIODO_ACTUAL);
+        if (!cancelled && r) setEstudiantes(r.estudiantes);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    init();
+    return () => { cancelled = true; };
   }, []);
 
+  const sincronizar = async () => {
+    setSyncing(true);
+    const programas = await riesgoService.getProgramas();
+    await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+    const r = await riesgoService.todos(PERIODO_ACTUAL);
+    if (r) setEstudiantes(r.estudiantes);
+    setSyncing(false);
+  };
+
+  // AC012 tiene prioridad: si es AC012 NO se cuenta en su nivel de riesgo
+  const countFor = (key: 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012') =>
+    key === 'AC012'
+      ? estudiantes.filter((e) => e.esAc012).length
+      : estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === key).length;
+
+  const filtrados = (() => {
+    let lista = filtroNivel === 'AC012'
+      ? estudiantes.filter((e) => e.esAc012)
+      : filtroNivel
+        // Al filtrar por nivel de riesgo, excluir AC012
+        ? estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === filtroNivel)
+        : estudiantes.filter((e) => e.nivelRiesgo !== 'VERDE');
+    if (busqueda.trim()) {
+      const q = busqueda.toLowerCase();
+      lista = lista.filter((e) =>
+        `${e.nombre} ${e.apellido}`.toLowerCase().includes(q) || e.codigoEstudiante.toLowerCase().includes(q),
+      );
+    }
+    return lista;
+  })();
+
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-1">Panel de seguimiento — SAT UFPS</p>
+    <div className="space-y-6 max-w-6xl mx-auto">
+
+      {/* Encabezado */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard</h1>
+          <p className="text-sm text-gray-500 mt-1">Panel de seguimiento psicológico - SAT UFPS</p>
+        </div>
+        <button onClick={sincronizar} disabled={syncing || loading}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors shadow-sm"
+        >
+          <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
+          {syncing ? 'Sincronizando...' : 'Sincronizar SIA'}
+        </button>
       </div>
 
       {/* Accesos rápidos */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <button
-          onClick={() => navigate('/psicologo/casos')}
-          className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 text-left hover:shadow-md hover:border-teal-200 transition-all group"
-        >
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600 group-hover:bg-teal-100 transition-colors">
-              <Stethoscope size={20} />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { icon: CalendarCheck, label: 'Citas',              path: '/psicologo/citas',                 bg: 'bg-teal-50',   color: 'text-teal-600',   hover: 'hover:border-teal-200'   },
+          { icon: Stethoscope,   label: 'Mis casos',          path: '/psicologo/casos',                 bg: 'bg-blue-50',   color: 'text-blue-600',   hover: 'hover:border-blue-200'   },
+          { icon: Brain,         label: 'Hist. Psicológica',  path: '/psicologo/historia-psicologica',  bg: 'bg-purple-50', color: 'text-purple-600', hover: 'hover:border-purple-200' },
+          { icon: Heart,         label: 'Hist. Familiar',     path: '/psicologo/historia-familiar',     bg: 'bg-rose-50',   color: 'text-rose-600',   hover: 'hover:border-rose-200'   },
+        ].map(({ icon: Icon, label, path, bg, color, hover }) => (
+          <button key={path} onClick={() => navigate(path)}
+            className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-5 text-left ${hover} hover:shadow-md transition-all group`}
+          >
+            <div className={`p-2.5 rounded-xl ${bg} ${color} w-fit mb-3 group-hover:scale-110 transition-transform`}>
+              <Icon size={20} />
             </div>
-            <h3 className="font-bold text-gray-800">Mis casos</h3>
-          </div>
-          <p className="text-sm text-gray-500">Ver citas pendientes y estudiantes derivados para atención psicológica</p>
-          <p className="text-xs text-teal-600 font-semibold mt-3">Ir a mis casos →</p>
-        </button>
-
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
-              <BookOpen size={20} />
-            </div>
-            <h3 className="font-bold text-gray-800">Bitácoras</h3>
-          </div>
-          <p className="text-sm text-gray-500">Accede a las bitácoras individuales desde la vista de tus casos activos</p>
-        </div>
+            <p className="text-sm font-semibold text-gray-800">{label}</p>
+          </button>
+        ))}
       </div>
 
-      {/* AC012 */}
+      {/* Semáforo de riesgo */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {PSICOLOGO_SEMAFORO.map((cfg) => {
+          const count  = countFor(cfg.key);
+          const active = filtroNivel === cfg.key;
+          return (
+            <button key={cfg.key}
+              onClick={() => setFiltroNivel(active ? '' : cfg.key)}
+              className={`${cfg.bg} border-2 ${
+                active ? 'ring-2 ring-offset-1 border-current' : cfg.border
+              } rounded-xl p-4 text-left transition-all hover:shadow-md`}
+            >
+              <div className="flex items-center gap-2 mb-1">
+                <span className={`w-2.5 h-2.5 rounded-full ${cfg.dot}`} />
+                <p className={`text-xs font-semibold uppercase tracking-wide ${cfg.color}`}>{cfg.label}</p>
+              </div>
+              <p className={`text-3xl font-extrabold ${cfg.color}`}>{loading ? '-' : count}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tabla de estudiantes con riesgo */}
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
-          <ShieldAlert size={18} className="text-gray-600" />
-          <h2 className="font-bold text-gray-800">Estudiantes AC012</h2>
-          <span className="text-xs text-gray-400">({ac012.length})</span>
+        <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldAlert size={16} className="text-gray-500" />
+            <span className="text-sm font-semibold text-gray-700">
+              {filtrados.length} estudiante{filtrados.length !== 1 ? 's' : ''} con riesgo
+              {filtroNivel ? ` · ${PSICOLOGO_SEMAFORO.find((s) => s.key === filtroNivel)?.label}` : ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2 w-full sm:w-72 focus-within:border-gray-400 transition-colors ml-auto">
+            <Search size={15} className="text-gray-400 shrink-0" />
+            <input type="text" value={busqueda} onChange={(ev) => setBusqueda(ev.target.value)}
+              placeholder="Buscar por nombre o código…"
+              className="flex-1 outline-none text-sm text-gray-700 placeholder-gray-400 bg-transparent"
+            />
+          </div>
         </div>
+
         {loading ? (
-          <div className="flex justify-center py-10">
+          <div className="flex justify-center py-14">
             <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-teal-600 animate-spin" />
           </div>
-        ) : ac012.length === 0 ? (
-          <p className="px-6 py-10 text-sm text-center text-gray-400">Sin datos disponibles.</p>
+        ) : filtrados.length === 0 ? (
+          <div className="py-14 text-center text-gray-400 text-sm flex flex-col items-center gap-3">
+            <AlertTriangle size={28} className="opacity-20" />
+            <p>{estudiantes.length === 0 ? 'Sin datos. Sincroniza el SIA para cargar estudiantes.' : 'No hay estudiantes con ese filtro.'}</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Módulo</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Nombre</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide hidden md:table-cell">Programa</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Riesgo</th>
+                  <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {ac012.map((e) => (
-                  <tr key={e.codigo} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="px-6 py-3 font-medium text-gray-800">{nombreCompleto(e)}</td>
-                    <td className="px-6 py-3 text-gray-500 font-mono text-xs">{e.codigo}</td>
-                    <td className="px-6 py-3 text-gray-600 text-xs">{e.moduloAcu012}</td>
-                  </tr>
-                ))}
+                {filtrados.map((e) => {
+                  const cfg = NIVEL_CFG[e.nivelRiesgo];
+                  return (
+                    <tr key={e.codigoEstudiante} className="hover:bg-gray-50/60 transition-colors">
+                      <td className="px-5 py-3.5 font-mono text-xs text-gray-500">{e.codigoEstudiante}</td>
+                      <td className="px-5 py-3.5 font-medium text-gray-800">
+                        {e.nombre} {e.apellido}
+                      </td>
+                      <td className="px-5 py-3.5 text-gray-500 text-xs hidden md:table-cell">{e.nombrePrograma || e.programa}</td>
+                      <td className="px-5 py-3.5">
+                        {/* AC012 tiene prioridad exclusiva */}
+                        {e.esAc012 ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-900 text-white">
+                            <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />AC012
+                          </span>
+                        ) : (
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.badge}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                            {cfg.label}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => navigate(`/psicologo/historia-psicologica/${e.codigoEstudiante}`)}
+                            title="Historia psicológica"
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors"
+                          >
+                            <Brain size={13} /> Psicológica
+                          </button>
+                          <button
+                            onClick={() => navigate(`/psicologo/historia-familiar/${e.codigoEstudiante}`)}
+                            title="Historia familiar"
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors"
+                          >
+                            <Heart size={13} /> Familiar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -440,14 +668,14 @@ function PsicologoDashboard() {
   );
 }
 
-// ── Vista genérica (Médico / Coordinador) ─────────────────────────────────────
+// ── Vista genérica (otros roles) ──────────────────────────────────────────────
 
 function GenericDashboard() {
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       <div>
         <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-1">Sistema de Alertas Tempranas — UFPS</p>
+        <p className="text-sm text-gray-500 mt-1">Sistema de Alertas Tempranas - UFPS</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
@@ -460,7 +688,7 @@ function GenericDashboard() {
               <Icon size={20} />
             </div>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
-            <p className={`text-4xl font-extrabold ${color} mt-1`}>—</p>
+            <p className={`text-4xl font-extrabold ${color} mt-1`}>-</p>
           </div>
         ))}
       </div>
@@ -475,8 +703,9 @@ function GenericDashboard() {
 
 export default function DashboardPage() {
   const rol = useAuthStore((s) => s.user?.rol ?? '');
-
-  if (rol === 'VICERRECTOR') return <VicerrectorDashboard />;
-  if (rol === 'PSICOLOGO') return <PsicologoDashboard />;
+  // VICERRECTOR usa esta página para su módulo de "Facultades" (vista jerárquica)
+  if (rol === 'VICERRECTOR') return <InstitucionalDashboard />;
+  if (esJefeDePlan(rol))     return <InstitucionalDashboard />;
+  if (rol === 'PSICOLOGO')   return <PsicologoDashboard />;
   return <GenericDashboard />;
 }

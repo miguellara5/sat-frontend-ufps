@@ -13,7 +13,7 @@ interface SeguimientoHistoryProps {
 
 const rolColor: Record<RolSeguimiento, BadgeColor> = {
   psicologo:    'purple',
-  tutor:        'blue',
+  docente:      'blue',
   coordinador:  'green',
 };
 

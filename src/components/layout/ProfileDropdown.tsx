@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserCircle, LogOut } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { authService } from '../../features/auth/services/authService';
 
 interface ProfileDropdownProps {
   onClose: () => void;
@@ -10,8 +11,7 @@ interface ProfileDropdownProps {
 export const ProfileDropdown = ({ onClose }: ProfileDropdownProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const logout = useAuthStore((state) => state.logout);
-  const user   = useAuthStore((state) => state.user);
+  const user = useAuthStore((state) => state.user);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -21,8 +21,8 @@ export const ProfileDropdown = ({ onClose }: ProfileDropdownProps) => {
     return () => document.removeEventListener('mousedown', handler);
   }, [onClose]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await authService.logout();   // revoca en MongoDB + borra cookie httpOnly
     navigate('/login');
   };
 

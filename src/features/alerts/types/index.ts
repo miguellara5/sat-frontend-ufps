@@ -5,8 +5,8 @@ export interface Alerta {
   segundoNombre: string;
   primerApellido: string;
   segundoApellido: string;
-  correo: string;
-  programa: string;
+  correo?: string;
+  programa?: string;
   moduloAcu012: 'S' | 'N';
 }
 

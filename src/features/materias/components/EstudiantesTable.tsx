@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Search, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
 import type { EstudianteMateria, NivelRiesgo } from '../types';
 import type { PostulacionBackend } from '../services/postulacionService';
-import { postulacionService } from '../services/postulacionService';
+import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 
 type SortField = 'codigo' | 'nombre';
 type SortDir   = 'asc' | 'desc';
@@ -19,19 +20,25 @@ const riskBadge: Record<NonNullable<NivelRiesgo> | 'SinRiesgo', { bg: string; te
 };
 
 const seguimientoBadge: Record<string, { bg: string; text: string; label: string }> = {
-  PENDIENTE:             { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'En revisión' },
-  APROBADA:              { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Aprobado'    },
-  RECHAZADA:             { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'   },
-  // estados del backend
-  SIN_ATENDER:           { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Pendiente'   },
-  EN_REVISION:           { bg: 'bg-blue-100',   text: 'text-blue-700',   label: 'En revisión' },
-  NOTIFICADO_PARA_CITA:  { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Cita agendada'},
-  ATENDIDO:              { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Atendido'    },
-  RECHAZADO:             { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'   },
+  // estados en español (backend actual)
+  SIN_ATENDER:            { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Sin atender'  },
+  EN_REVISION:            { bg: 'bg-blue-100',   text: 'text-blue-700',   label: 'En revisión'  },
+  NOTIFICADO_PARA_CITA:   { bg: 'bg-purple-100', text: 'text-purple-700', label: 'Cita agendada'},
+  ATENDIDO:               { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Atendido'     },
+  RECHAZADO:              { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'    },
+  // aliases en inglés (compatibilidad hacia atrás)
+  PENDIENTE:              { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'En revisión'  },
+  APROBADA:               { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Aprobado'     },
+  RECHAZADA:              { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'    },
+  PENDING:                { bg: 'bg-amber-100',  text: 'text-amber-700',  label: 'Pendiente'    },
+  IN_REVIEW:              { bg: 'bg-blue-100',   text: 'text-blue-700',   label: 'En revisión'  },
+  APPOINTMENT_SCHEDULED:  { bg: 'bg-purple-100', text: 'text-purple-700', label: 'Cita agendada'},
+  ATTENDED:               { bg: 'bg-green-100',  text: 'text-green-700',  label: 'Atendido'     },
+  REJECTED:               { bg: 'bg-red-100',    text: 'text-red-700',    label: 'Rechazado'    },
 };
 
 function formatEstadoMatricula(estado?: string): string {
-  if (!estado) return '—';
+  if (!estado) return '-';
   const upper = estado.toUpperCase();
   if (upper === 'MATRICULADO' || upper === 'ACTIVO') return 'Matriculado';
   if (upper === 'CANCELADO')                         return 'Cancelado';
@@ -91,17 +98,9 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
   const [sortDir,   setSortDir]   = useState<SortDir>('asc');
 
   useEffect(() => {
-    // Cargar postulaciones activas desde MongoDB para mostrar en columna Seguimiento
-    postulacionService.listar()
-      .then((data) => {
-        // Convertir al formato backend para tener el estado real
-        const raw = data.map((p) => ({
-          id:               p.id,
-          codigoEstudiante: p.estudianteCodigo,
-          estado:           p.estado, // PENDIENTE | APROBADA | RECHAZADA (mapeado)
-        } as PostulacionBackend));
-        setPostulacionesApi(raw);
-      })
+    // Cargar postulaciones desde el backend con el estado real (SIN_ATENDER, EN_REVISION, etc.)
+    followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones)
+      .then(r => setPostulacionesApi(r.data))
       .catch(() => setPostulacionesApi([]));
   }, []);
 
@@ -240,13 +239,14 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
               </tr>
             ) : (
               paginated.map((e) => {
-                const riskKey   = e.nivelRiesgo ?? 'SinRiesgo';
+                // AC012 tiene prioridad exclusiva sobre el nivel de riesgo
+                const riskKey   = e.esAc012 ? 'AC012' : (e.nivelRiesgo ?? 'SinRiesgo');
                 const risk      = riskBadge[riskKey];
                 // Buscar postulación por código de estudiante (datos de MongoDB)
                 const postulacion = postulacionesApi.find(
-                  (p) => p.codigoEstudiante === e.codigo,
+                  (p) => p.studentCode === e.codigo,
                 );
-                const seguimiento = postulacion ? seguimientoBadge[postulacion.estado] : null;
+                const seguimiento = postulacion ? seguimientoBadge[postulacion.status] : null;
 
                 return (
                   <tr key={e.id} className="hover:bg-gray-50 transition-colors">

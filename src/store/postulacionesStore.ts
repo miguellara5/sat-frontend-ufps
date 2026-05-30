@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { EstadoPostulacion, Postulacion } from '../features/materias/types';
+import { postulacionService } from '../features/materias/services/postulacionService';
 
 export type { Postulacion };
 
@@ -12,8 +13,8 @@ export interface Notificacion {
   timestamp: number;
   leida: boolean;
   postulacionId: string;
-  /** DIRECTOR = notificación para el director del plan. DOCENTE = de vuelta al docente. */
-  paraRol: 'DIRECTOR' | 'DOCENTE';
+  /** JEFE_DE_PLAN = notificación para el jefe de plan. DOCENTE = de vuelta al docente. */
+  paraRol: 'JEFE_DE_PLAN' | 'DOCENTE';
   /** username del docente destinatario cuando paraRol === 'DOCENTE' */
   paraUsuario?: string;
 }
@@ -23,6 +24,12 @@ type PostulacionInput = Omit<Postulacion, 'id' | 'estado' | 'fechaPostulacion'>;
 interface PostulacionesState {
   postulaciones: Postulacion[];
   notificaciones: Notificacion[];
+
+  /**
+   * Hydrates postulaciones from the real API, merging with any local entries.
+   * Call this on any director page that needs up-to-date status.
+   */
+  cargar: (programCode?: string) => Promise<void>;
 
   /** Crea una postulación y genera notificación para el director. Retorna el id generado. */
   postular: (data: PostulacionInput) => string;
@@ -34,7 +41,7 @@ interface PostulacionesState {
   postularDirector: (data: PostulacionInput) => string;
 
   marcarNotifLeida: (id: string) => void;
-  marcarTodasLeidas: (rol: 'DIRECTOR' | 'DOCENTE', paraUsuario?: string) => void;
+  marcarTodasLeidas: (rol: 'JEFE_DE_PLAN' | 'DOCENTE', paraUsuario?: string) => void;
 }
 
 function genId(): string {
@@ -46,6 +53,23 @@ export const usePostulacionesStore = create<PostulacionesState>()(
     (set, get) => ({
       postulaciones: [],
       notificaciones: [],
+
+      cargar: async (programCode?: string) => {
+        try {
+          const lista = await postulacionService.listar(
+            programCode ? { program: programCode } : undefined
+          );
+          set((s) => {
+            // API records are authoritative - replace any local entry with same id;
+            // keep local entries that haven't reached the backend yet (no matching id).
+            const apiIds = new Set(lista.map((p) => p.id));
+            const soloLocales = s.postulaciones.filter((p) => !apiIds.has(p.id));
+            return { postulaciones: [...soloLocales, ...lista] };
+          });
+        } catch {
+          // silently fall back to whatever is in the local store
+        }
+      },
 
       postular: (data: PostulacionInput) => {
         const id = genId();
@@ -59,7 +83,7 @@ export const usePostulacionesStore = create<PostulacionesState>()(
           timestamp: Date.now(),
           leida: false,
           postulacionId: id,
-          paraRol: 'DIRECTOR',
+          paraRol: 'JEFE_DE_PLAN',
         };
 
         set((s) => ({ postulaciones: [...s.postulaciones, postulacion], notificaciones: [...s.notificaciones, notif] }));
@@ -162,7 +186,7 @@ export const usePostulacionesStore = create<PostulacionesState>()(
 );
 
 /** Hook: conteo de no leídas para el usuario actual */
-export function useUnreadCount(rol: 'DIRECTOR' | 'DOCENTE', paraUsuario?: string) {
+export function useUnreadCount(rol: 'JEFE_DE_PLAN' | 'DOCENTE', paraUsuario?: string) {
   return usePostulacionesStore((s) =>
     s.notificaciones.filter((n) => {
       if (n.leida) return false;

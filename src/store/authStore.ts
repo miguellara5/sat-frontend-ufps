@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 
 export interface User {
   id?: number | string;
@@ -12,60 +11,64 @@ export interface User {
 interface AuthState {
   token: string | null;
   user: User | null;
+  /** Epoch ms - expiración del access token. */
   tokenExpiresAt: number | null;
-  lastActivityAt: number | null;
-  login: (token: string, user: User) => void;
+  /** Epoch ms - fin de sesión (expiración del refresh). */
+  sessionExpiresAt: number | null;
+  isInitialized: boolean;
+
+  login: (token: string, user: User, expiresIn?: number, sessionExpiresAt?: number) => void;
+  setToken: (token: string, expiresIn?: number, sessionExpiresAt?: number) => void;
   logout: () => void;
-  refreshActivity: () => void;
+  setInitialized: () => void;
   updateUser: (patch: Partial<User>) => void;
+  isSessionExpired: () => boolean;
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
-      token: null,
-      user: null,
-      tokenExpiresAt: null,
-      lastActivityAt: null,
-      login: (token, user) =>
-        set({
-          token,
-          user,
-          tokenExpiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24h
-          lastActivityAt: Date.now(),
-        }),
-      logout: () =>
-        set({
-          token: null,
-          user: null,
-          tokenExpiresAt: null,
-          lastActivityAt: null,
-        }),
-      updateUser: (patch) =>
-        set((state) =>
-          state.user ? { user: { ...state.user, ...patch } } : state
-        ),
-      refreshActivity: () =>
-        set((state) =>
-          state.token
-            ? {
-                ...state,
-                lastActivityAt: Date.now(),
-              }
-            : state
-        ),
+export const useAuthStore = create<AuthState>()((set, get) => ({
+  token:            null,
+  user:             null,
+  tokenExpiresAt:   null,
+  sessionExpiresAt: null,
+  isInitialized:    false,
+
+  login: (token, user, expiresIn, sessionExpiresAt) =>
+    set({
+      token,
+      user,
+      tokenExpiresAt: expiresIn ? Date.now() + expiresIn * 1000 : null,
+      sessionExpiresAt: sessionExpiresAt
+        ? sessionExpiresAt * 1000
+        : null,
+      isInitialized: true,
     }),
-    {
-      name: 'auth-storage',
-      version: 1,
-      migrate: (persistedState: unknown, version: number) => {
-        const s = persistedState as Partial<AuthState>;
-        // v0 → v1: el rol ADMIN fue unificado con VICERRECTOR
-        if (version < 1 && s.user?.rol === 'ADMIN') {
-          s.user = { ...s.user, rol: 'VICERRECTOR' };
-        }
-        return s as AuthState;
-      },
-    }
-  )
-);
+
+  setToken: (token, expiresIn, sessionExpiresAt) =>
+    set((state) => ({
+      token,
+      tokenExpiresAt: expiresIn ? Date.now() + expiresIn * 1000 : state.tokenExpiresAt,
+      sessionExpiresAt: sessionExpiresAt
+        ? sessionExpiresAt * 1000
+        : state.sessionExpiresAt,
+    })),
+
+  logout: () =>
+    set({
+      token:            null,
+      user:             null,
+      tokenExpiresAt:   null,
+      sessionExpiresAt: null,
+    }),
+
+  setInitialized: () => set({ isInitialized: true }),
+
+  updateUser: (patch) =>
+    set((state) =>
+      state.user ? { user: { ...state.user, ...patch } } : state
+    ),
+
+  isSessionExpired: () => {
+    const { sessionExpiresAt } = get();
+    return sessionExpiresAt != null && Date.now() >= sessionExpiresAt;
+  },
+}));

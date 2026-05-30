@@ -338,7 +338,7 @@ export function getAsignaturas(
     const rex = det(asigSeed + 3, 1);
     const rCond = det(asigSeed + 4, 1);
 
-    // Parciales ya realizados (la mayoría) — con nota acorde al riesgo
+    // Parciales ya realizados (la mayoría) - con nota acorde al riesgo
     const notas: NotaCorte = {
       parcial1:   gradeForRisk(rp1, riesgo),
       parcial2:   rCond > 0.15 ? gradeForRisk(rp2, riesgo) : null,
@@ -428,14 +428,19 @@ export function getEstudianteDetalle(
   id: string,
   overrides?: { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string },
 ): EstudianteDetalle | null {
-  const base = { ...findOrSynth(id), ...overrides };
+  const synth = findOrSynth(id);
+  // Ignorar campos undefined del override para no pisar los fallbacks de findOrSynth
+  const cleanOverrides = overrides
+    ? Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined))
+    : {};
+  const base = { ...synth, ...cleanOverrides };
 
   const materia  = materias.find((m) => m.id === base.materiaId);
   const numCod   = parseInt(base.codigo.replace(/\D/g, '')) || 1152000;
   const semestres = (numCod % 8) + 2;
 
-  const primerNombre  = base.nombres.split(' ')[0].toLowerCase();
-  const primerApellido = base.apellidos.split(' ')[0].toLowerCase()
+  const primerNombre  = (base.nombres  ?? 'Estudiante').split(' ')[0].toLowerCase();
+  const primerApellido = (base.apellidos ?? 'SAT').split(' ')[0].toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
   const docNum = `${Math.floor(numCod * 0.93)}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.');

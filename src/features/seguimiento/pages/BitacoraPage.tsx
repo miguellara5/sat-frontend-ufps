@@ -4,6 +4,7 @@ import { ChevronLeft, BookOpen, Plus, Clock } from 'lucide-react';
 import { EstudianteCard } from '../../materias/components/EstudianteCard';
 import { AccionesGestion } from '../../materias/components/AccionesGestion';
 import { getEstudianteDetalle } from '../../materias/services/estudianteService';
+import { getStudentRouteContext, studentDetailPath } from '../../materias/utils/studentRoutes';
 import type { NivelRiesgo } from '../../materias/types';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
@@ -19,14 +20,17 @@ interface BinnacleEntry {
   fechaRegistro?: string;
 }
 
-type EntryRole = 'tutor' | 'psicologo' | 'coordinador';
+type EntryRole = 'docente' | 'psicologo' | 'coordinador' | 'vicerrector' | 'medico' | 'estudiante';
 
-// Mapea nombres de rol uppercase del seed a los valores lowercase del frontend
 const SEED_ROLE_TO_ENTRY: Record<string, EntryRole> = {
-  DOCENTE: 'tutor', TUTOR: 'tutor',
-  PSICOLOGO: 'psicologo',
-  DIRECTOR: 'coordinador', VICERRECTOR: 'coordinador',
-  MEDICO: 'coordinador', COORDINADOR: 'coordinador',
+  DOCENTE:      'docente',
+  PSICOLOGO:    'psicologo',
+  JEFE_DE_PLAN: 'coordinador',
+  MEDICO:       'medico',
+  ESTUDIANTE:   'estudiante',
+  // legacy en datos antiguos
+  COORDINADOR:  'coordinador',
+  VICERRECTOR:  'vicerrector',
 };
 
 /** Normaliza la respuesta del backend (que puede tener 'texto', 'rol', 'fecha')
@@ -39,7 +43,7 @@ function normalizeEntry(raw: any): BinnacleEntry {
     student:       raw.student ?? raw.codigoEstudiante ?? '',
     text:          raw.text   ?? raw.texto ?? '',
     role:          SEED_ROLE_TO_ENTRY[role] ?? role,
-    fechaRegistro: raw.fechaRegistro ?? raw.fecha,
+    fechaRegistro: raw.fechaRegistro ?? raw.fecha ?? raw.date,
   };
 }
 
@@ -47,25 +51,29 @@ function normalizeEntry(raw: any): BinnacleEntry {
 
 /** Rol del usuario autenticado → rol a enviar en la bitácora */
 const ROLE_MAP: Record<string, EntryRole> = {
-  DOCENTE:     'tutor',
-  DIRECTOR:    'coordinador',
-  VICERRECTOR: 'coordinador',
-  PSICOLOGO:   'psicologo',
-  MEDICO:      'coordinador',
+  DOCENTE:      'docente',
+  JEFE_DE_PLAN: 'coordinador',
+  PSICOLOGO:    'psicologo',
+  MEDICO:       'medico',
+  ESTUDIANTE:   'estudiante',
 };
 
 const ROLE_LABEL: Record<string, string> = {
-  tutor:       'Tutor / Docente',
-  psicologo:   'Psicólogo',
-  coordinador: 'Coordinador',
-  sistema:     'Sistema',
+  docente:      'Docente',
+  psicologo:    'Psicólogo',
+  coordinador:  'Coordinador',
+  vicerrector:  'Jefe de plan (hist.)',
+  medico:       'Médico',
+  estudiante:   'Estudiante',
 };
 
 const ROLE_BADGE: Record<string, string> = {
-  tutor:       'bg-amber-100 text-amber-700',
-  psicologo:   'bg-purple-100 text-purple-700',
-  coordinador: 'bg-blue-100 text-blue-700',
-  sistema:     'bg-gray-100 text-gray-500',
+  docente:      'bg-amber-100 text-amber-700',
+  psicologo:    'bg-purple-100 text-purple-700',
+  coordinador:  'bg-blue-100 text-blue-700',
+  vicerrector:  'bg-indigo-100 text-indigo-700',
+  medico:       'bg-teal-100 text-teal-700',
+  estudiante:   'bg-slate-100 text-slate-700',
 };
 
 function formatDate(iso?: string): string {
@@ -76,7 +84,7 @@ function formatDate(iso?: string): string {
 // ── Página ───────────────────────────────────────────────────────────────────
 
 export const BitacoraPage = () => {
-  const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
+  const { materiaId, estudianteId } = useParams<{ materiaId?: string; estudianteId: string }>();
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
 
@@ -98,32 +106,37 @@ export const BitacoraPage = () => {
     return () => { cancelled = true; };
   }, [estudianteId]);
 
-  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
+  if (!estudianteId) return <Navigate to="/" replace />;
 
   const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
-  if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
+  if (!estudiante) return null;
 
-  const isDirector = location.pathname.startsWith('/director/');
-  const backUrl = isDirector
-    ? `/director/materias/${materiaId}/estudiante/${estudianteId}`
-    : `/materias/${materiaId}/estudiante/${estudianteId}`;
+  const routeCtx = getStudentRouteContext(location.pathname);
+  const baseUrl = studentDetailPath(estudianteId, { ...routeCtx, materiaId });
+  const backUrl = baseUrl;
 
-  const roleBackend: EntryRole = ROLE_MAP[user?.rol ?? ''] ?? 'tutor';
+  const roleBackend: EntryRole = ROLE_MAP[user?.rol ?? ''] ?? 'coordinador';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!texto.trim()) return;
     setSending(true);
     setSendError('');
+    const newEntry: BinnacleEntry = {
+      student: estudianteId,
+      text: texto.trim(),
+      role: roleBackend,
+      fechaRegistro: new Date().toISOString(),
+    };
     followupApi
-      .post<BinnacleEntry>(API_ENDPOINTS.followup.binnacle, {
+      .post(API_ENDPOINTS.followup.binnacle, {
         student: estudianteId,
         text: texto.trim(),
         role: roleBackend,
       })
-      .then((r) => {
-        setEntries((prev) => [normalizeEntry(r.data), ...prev]);
+      .then(() => {
+        setEntries((prev) => [newEntry, ...prev]);
         setTexto('');
         setShowForm(false);
       })
@@ -257,7 +270,7 @@ export const BitacoraPage = () => {
         </div>
 
         {/* Sidebar */}
-        <AccionesGestion mode="bitacora" materiaId={materiaId} estudianteId={estudianteId} />
+        <AccionesGestion mode="bitacora" materiaId={materiaId} estudianteId={estudianteId} baseUrl={baseUrl} />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-# SAT Frontend — Sistema de Alertas Tempranas
+# SAT Frontend - Sistema de Alertas Tempranas
 
 **Universidad Francisco de Paula Santander (UFPS)**  
 Interfaz de usuario del Sistema de Alertas Tempranas de Deserción Estudiantil.
@@ -135,8 +135,8 @@ Contraseña para todos los usuarios: **`Sat2024!`**
 | Correo | Rol |
 |--------|-----|
 | `admin@ufps.edu.co` | ADMIN |
-| `luis.fuentes@ufps.edu.co` | DIRECTOR — Sistemas (2118) |
-| `gloria.mendez@ufps.edu.co` | DIRECTOR — Civil (2119) |
+| `luis.fuentes@ufps.edu.co` | DIRECTOR - Sistemas (2118) |
+| `gloria.mendez@ufps.edu.co` | DIRECTOR - Civil (2119) |
 | `carolina.vasquez@ufps.edu.co` | PSICOLOGO |
 | `rodrigo.leal@ufps.edu.co` | TUTOR / DOCENTE |
 | `ricardo.florez@ufps.edu.co` | VICERRECTOR |

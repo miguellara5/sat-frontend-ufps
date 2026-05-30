@@ -4,7 +4,7 @@ import { authService } from '../services/authService';
 import { toast } from 'react-hot-toast';
 
 /**
- * URI de redirección — debe coincidir EXACTAMENTE con la registrada
+ * URI de redirección - debe coincidir EXACTAMENTE con la registrada
  * en Google Cloud Console y con la que se usó al iniciar el flujo OAuth.
  */
 const REDIRECT_URI = `${window.location.origin}/login/estudiante/google-callback`;

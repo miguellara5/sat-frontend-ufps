@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Bell, UserCircle } from 'lucide-react';
 import { ProfileDropdown } from './ProfileDropdown';
 import { useAuthStore } from '../../store/authStore';
+import { normalizeRol } from '../../config/roles';
 import logoUFPS from '../../assets/Logo-vertical.png';
 
 interface NavItem {
@@ -11,36 +12,52 @@ interface NavItem {
 }
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
-  DOCENTE:      [{ to: '/materias', label: 'Materias' }],
-  COORDINADOR:  [{ to: '/materias', label: 'Materias' }],
-  DIRECTOR: [
-    { to: '/director/inicio',        label: 'Inicio'      },
-    { to: '/director/materias',      label: 'Materias'    },
-    { to: '/director/postulaciones', label: 'Postulados'  },
-    { to: '/director/reportes',      label: 'Reportes'    },
+  DOCENTE: [
+    { to: '/materias', label: 'Materias' },
   ],
-  VICERRECTOR: [
-    { to: '/dashboard',      label: 'Dashboard'  },
-    { to: '/postulados',     label: 'Postulados' },
-    { to: '/admin/usuarios', label: 'Usuarios'   },
+  // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes
+  JEFE_DE_PLAN: [
+    { to: '/director/inicio',        label: 'Inicio'     },
+    { to: '/director/materias',      label: 'Materias'   },
+    { to: '/director/postulaciones', label: 'Postulados' },
+    { to: '/director/reportes',      label: 'Reportes'   },
   ],
   PSICOLOGO: [
     { to: '/dashboard',       label: 'Dashboard' },
+    { to: '/psicologo/citas', label: 'Citas'     },
     { to: '/psicologo/casos', label: 'Mis casos' },
   ],
   MEDICO: [
-    { to: '/dashboard',    label: 'Dashboard' },
-    { to: '/medico/casos', label: 'Mis casos' },
+    { to: '/medico',                  label: 'Dashboard'       },
+    { to: '/medico/postulados',       label: 'Postulados'      },
+    { to: '/citas',                   label: 'Citas'           },
+    { to: '/medico/casos',            label: 'Mis casos'       },
+    { to: '/medico/historia-clinica', label: 'Historia clínica'},
+  ],
+  // Vicerrector - Dashboard · Facultades · Postulados · Usuarios · Citas · Actividades
+  VICERRECTOR: [
+    { to: '/vicerrector/dashboard', label: 'Dashboard'   },
+    { to: '/facultades',            label: 'Facultades'  },
+    { to: '/postulados',            label: 'Postulados'  },
+    { to: '/admin/usuarios',        label: 'Usuarios'    },
+    { to: '/citas',                 label: 'Citas'       },
+    { to: '/actividades',           label: 'Actividades' },
+  ],
+  ESTUDIANTE: [
+    { to: '/estudiante',                    label: 'Mi estado'       },
+    { to: '/estudiante/historia-clinica',   label: 'Hist. Médica'    },
+    { to: '/estudiante/historia-psicologica', label: 'Hist. Psicológica' },
+    { to: '/estudiante/historia-familiar',  label: 'Hist. Familiar'  },
   ],
 };
 
 const HOME_POR_ROL: Record<string, string> = {
-  DOCENTE:     '/materias',
-  DIRECTOR:    '/director/inicio',
-  PSICOLOGO:   '/dashboard',
-  MEDICO:      '/dashboard',
-  COORDINADOR: '/materias',
-  VICERRECTOR: '/dashboard',
+  DOCENTE:      '/materias',
+  JEFE_DE_PLAN: '/director/inicio',
+  PSICOLOGO:    '/dashboard',
+  MEDICO:       '/medico',
+  VICERRECTOR:  '/vicerrector/dashboard',
+  ESTUDIANTE:   '/estudiante',
 };
 
 interface AppTopNavProps {
@@ -56,11 +73,11 @@ export const AppTopNav = ({
 }: AppTopNavProps) => {
   const { pathname } = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
-  const rol  = useAuthStore((s) => s.user?.rol ?? 'DOCENTE');
+  const rolNorm = normalizeRol(useAuthStore((s) => s.user?.rol));
   const user = useAuthStore((s) => s.user);
 
-  const navItems = NAV_POR_ROL[rol] ?? [];
-  const homeHref = HOME_POR_ROL[rol] ?? '/materias';
+  const navItems = NAV_POR_ROL[rolNorm] ?? [];
+  const homeHref = HOME_POR_ROL[rolNorm] ?? '/materias';
 
   const initials = (user?.nombre ?? user?.username ?? '')
     .split(' ')
@@ -70,20 +87,16 @@ export const AppTopNav = ({
 
   return (
     <header className="bg-white border-b border-gray-100 px-6 flex items-center justify-between shrink-0 h-14 relative shadow-none">
-      {/* Logo + navegación */}
       <div className="flex items-center gap-6 h-full">
-        {/* Logo */}
         <Link to={homeHref} className="flex items-center gap-2.5 shrink-0">
           <img src={logoUFPS} alt="UFPS" className="h-8 object-contain" />
           <span className="text-sm font-bold hidden sm:block" style={{ color: '#C0392B' }}>SAT</span>
         </Link>
 
-        {/* Divider */}
         {navItems.length > 0 && (
           <span className="text-gray-200 text-xl font-thin select-none">|</span>
         )}
 
-        {/* Nav links */}
         <nav className="flex items-center h-full">
           {navItems.map(({ to, label }) => {
             const isActive = pathname === to || pathname.startsWith(to + '/');
@@ -105,7 +118,6 @@ export const AppTopNav = ({
         </nav>
       </div>
 
-      {/* Acciones derecha */}
       <div className="flex items-center gap-1">
         {showNotifications && onOpenNotif && (
           <button
@@ -125,7 +137,6 @@ export const AppTopNav = ({
           </button>
         )}
 
-        {/* Avatar / Perfil */}
         <div className="relative">
           <button
             onClick={() => setProfileOpen(!profileOpen)}

@@ -3,6 +3,7 @@ import { ChevronLeft, BookOpen } from 'lucide-react';
 import { EstudianteCard }  from '../components/EstudianteCard';
 import { AccionesGestion } from '../components/AccionesGestion';
 import { getEstudianteDetalle, getAsignaturas } from '../services/estudianteService';
+import { getStudentRouteContext, studentDetailPath, studentListPath } from '../utils/studentRoutes';
 import type { Asignatura, NivelRiesgo } from '../types';
 
 // ─── Chip de nota por corte ────────────────────────────────────────────────────────────────────────────────
@@ -23,14 +24,16 @@ const CORTES: Array<{ key: keyof Asignatura['notas']; label: string }> = [
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export const PerfilAcademicoPage = () => {
-  const { materiaId, estudianteId } = useParams<{ materiaId: string; estudianteId: string }>();
+  const { materiaId, estudianteId } = useParams<{ materiaId?: string; estudianteId: string }>();
   const location = useLocation();
-  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string } | null;
+  const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo; codPrograma?: string; from?: string } | null;
+  const routeCtx = getStudentRouteContext(location.pathname);
+  const detailPath = studentDetailPath(estudianteId ?? '', { ...routeCtx, materiaId });
 
-  if (!materiaId || !estudianteId) return <Navigate to="/materias" replace />;
+  if (!estudianteId) return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
 
   const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
-  if (!estudiante) return <Navigate to={`/materias/${materiaId}`} replace />;
+  if (!estudiante) return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
 
   const asignaturas = getAsignaturas(estudianteId, navState?.nivelRiesgo, navState?.codPrograma);
 
@@ -38,7 +41,7 @@ export const PerfilAcademicoPage = () => {
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Back */}
       <Link
-        to={`/materias/${materiaId}/estudiante/${estudianteId}`}
+        to={detailPath}
         state={navState}
         className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
       >

@@ -30,7 +30,7 @@ export const NotificationSidebar = ({ onClose }: NotificationSidebarProps) => {
   const marcarNotifLeida   = usePostulacionesStore((s) => s.marcarNotifLeida);
   const marcarTodasLeidas  = usePostulacionesStore((s) => s.marcarTodasLeidas);
 
-  const rol         = (user?.rol ?? '') as 'DIRECTOR' | 'DOCENTE';
+  const rol         = (user?.rol ?? '') as 'JEFE_DE_PLAN' | 'DOCENTE';
   const paraUsuario = rol === 'DOCENTE' ? user?.username : undefined;
 
   // Seleccionar el array crudo (referencia estable) y derivar con useMemo

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
-  CalendarCheck, Ban, RefreshCw, AlertCircle,
+  CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -22,14 +23,14 @@ const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.Ele
 
 const ROL_LABEL: Record<string, string> = {
   DOCENTE:  'Docente',
-  DIRECTOR: 'Jefe de Plan',
+  JEFE_DE_PLAN: 'Jefe de Plan',
   SISTEMA:  'Sistema',
 };
 
 type ModalType = 'agendar' | 'rechazar' | 'atendido';
 
 function formatDate(iso?: string): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 
@@ -54,7 +55,7 @@ export default function VicerrectorPostuladosPage() {
     setLoading(true);
     setError('');
     try {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applicationsGet);
       setPostulaciones(r.data);
     } catch {
       setError('No se pudieron cargar las postulaciones. Verifica la conexión con el servidor.');
@@ -64,12 +65,12 @@ export default function VicerrectorPostuladosPage() {
   }
 
   // Conteos para tarjetas de resumen
-  const pendientes   = postulaciones.filter((p) => p.estado === 'EN_REVISION').length;
-  const citaAgendada = postulaciones.filter((p) => p.estado === 'NOTIFICADO_PARA_CITA').length;
-  const atendidos    = postulaciones.filter((p) => p.estado === 'ATENDIDO').length;
+  const pendientes   = postulaciones.filter((p) => p.status === 'EN_REVISION').length;
+  const citaAgendada = postulaciones.filter((p) => p.status === 'NOTIFICADO_PARA_CITA').length;
+  const atendidos    = postulaciones.filter((p) => p.status === 'ATENDIDO').length;
 
   const lista = filtroEstado
-    ? postulaciones.filter((p) => p.estado === filtroEstado)
+    ? postulaciones.filter((p) => p.status === filtroEstado)
     : postulaciones;
 
   function openModal(p: PostulacionBackend, type: ModalType) {
@@ -103,12 +104,15 @@ export default function VicerrectorPostuladosPage() {
 
     setActionLoading(true);
     try {
-      const r = await followupApi.put<PostulacionBackend>(
+      await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
         { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
       );
-      // Actualizar fila en tabla local con datos reales del backend
-      setPostulaciones((prev) => prev.map((p) => (p.id === selected.id ? r.data : p)));
+      setPostulaciones((prev) => prev.map((p) =>
+        p.id === selected.id
+          ? { ...p, status: estadoDestino[modalType], notes: observacion.trim() || p.notes }
+          : p
+      ));
 
       const mensajes: Record<ModalType, string> = {
         agendar:  'Cita agendada. El estudiante y el jefe de plan han sido notificados.',
@@ -224,38 +228,47 @@ export default function VicerrectorPostuladosPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {lista.map((p) => {
-                  const cfg = ESTADO_CFG[p.estado] ?? ESTADO_CFG.SIN_ATENDER;
+                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.SIN_ATENDER;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
-                        <p className="font-semibold text-gray-800">{p.nombreEstudiante}</p>
-                        <p className="text-xs text-gray-400">{p.codigoEstudiante} · {p.programa}</p>
+                        <p className="font-semibold text-gray-800">{p.studentName}</p>
+                        <p className="text-xs text-gray-400">{p.studentCode} · {p.programCode}</p>
                       </td>
                       <td className="px-6 py-4 max-w-[200px]">
-                        <p className="text-gray-700 text-xs line-clamp-2">{p.motivo}</p>
+                        <p className="text-gray-700 text-xs line-clamp-2">{p.reason}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-gray-700 text-sm">{p.codigoRemitente}</p>
-                        <p className="text-xs text-gray-400">{ROL_LABEL[p.rolRemitente] ?? p.rolRemitente}</p>
+                        <p className="text-gray-700 text-sm">{p.applicantCode}</p>
+                        <p className="text-xs text-gray-400">{ROL_LABEL[p.applicantRole] ?? p.applicantRole}</p>
                       </td>
                       <td className="px-6 py-4 text-gray-500 text-xs whitespace-nowrap">
-                        {formatDate(p.fechaCreacion)}
+                        {formatDate(p.createdAt)}
                       </td>
                       <td className="px-6 py-4">
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.color}`}>
                           <cfg.Icon size={11} />
                           {cfg.label}
                         </span>
-                        {p.observacion && (
+                        {p.notes && (
                           <p className="text-xs text-gray-400 mt-1 italic max-w-[160px] truncate">
-                            "{p.observacion}"
+                            "{p.notes}"
                           </p>
                         )}
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
+                          {/* Ver Perfil - siempre visible */}
+                          <Link
+                            to={`/facultades/estudiante/${p.studentCode}`}
+                            state={{ codigo: p.studentCode, nombres: p.studentName, from: '/postulados' }}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors"
+                          >
+                            <UserCircle size={13} />
+                            Ver perfil
+                          </Link>
                           {/* Acciones según estado */}
-                          {p.estado === 'EN_REVISION' && (
+                          {p.status === 'EN_REVISION' && (
                             <>
                               <button
                                 onClick={() => openModal(p, 'agendar')}
@@ -273,7 +286,7 @@ export default function VicerrectorPostuladosPage() {
                               </button>
                             </>
                           )}
-                          {p.estado === 'NOTIFICADO_PARA_CITA' && (
+                          {p.status === 'NOTIFICADO_PARA_CITA' && (
                             <button
                               onClick={() => openModal(p, 'atendido')}
                               className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
@@ -305,9 +318,9 @@ export default function VicerrectorPostuladosPage() {
 
             {/* Info del estudiante */}
             <div className="bg-gray-50 rounded-xl p-4 space-y-1">
-              <p className="text-sm font-semibold text-gray-800">{selected.nombreEstudiante}</p>
-              <p className="text-xs text-gray-500">{selected.codigoEstudiante} · {selected.programa}</p>
-              <p className="text-xs text-gray-600 mt-2">{selected.motivo}</p>
+              <p className="text-sm font-semibold text-gray-800">{selected.studentName}</p>
+              <p className="text-xs text-gray-500">{selected.studentCode} · {selected.programCode}</p>
+              <p className="text-xs text-gray-600 mt-2">{selected.reason}</p>
             </div>
 
             {modalType === 'agendar' && (

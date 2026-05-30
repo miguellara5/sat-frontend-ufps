@@ -13,7 +13,7 @@ export const alertasService = {
       // Filtrado en cliente ya que el backend retorna la lista completa
       if (filtros) {
         if (filtros.programa) {
-          data = data.filter(a => a.programa.toLowerCase().includes(filtros.programa!.toLowerCase()));
+          data = data.filter(a => a.programa?.toLowerCase().includes(filtros.programa!.toLowerCase()) ?? false);
         }
         if (filtros.busqueda) {
           const search = filtros.busqueda.toLowerCase();
@@ -21,7 +21,7 @@ export const alertasService = {
             a.primerNombre.toLowerCase().includes(search) || 
             a.primerApellido.toLowerCase().includes(search) ||
             a.codigo.includes(search) ||
-            a.programa.toLowerCase().includes(search)
+            (a.programa?.toLowerCase().includes(search) ?? false)
           );
         }
         if (filtros.nivelRiesgo) {

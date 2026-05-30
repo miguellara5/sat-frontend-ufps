@@ -1,7 +1,6 @@
 /**
  * Servicio de riesgo académico.
  * Llama al alerts-service (/api/alertas/riesgo) a través del gateway.
- * Todos los métodos tienen fallback silencioso para no romper la UI.
  */
 import { alertsApi } from '../../../lib/axios';
 import { siaApi } from '../../../lib/axios';
@@ -16,7 +15,7 @@ export interface EstudianteRiesgoSnapshot {
   apellido: string;
   programa: string;
   nombrePrograma: string;
-  nivelRiesgo: 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO';
+  nivelRiesgo: 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012';
   nivelRiesgoLabel: string;   // "Sin riesgo" | "Leve" | "Moderado" | "Crítico"
   promedio: number;
   esAc012: boolean;
@@ -29,6 +28,7 @@ export interface Semaforo {
   leve:      number;
   moderado:  number;
   critico:   number;
+  ac012:     number;
 }
 
 export interface RiesgoListResponse {
@@ -44,9 +44,82 @@ export interface SyncResult {
   sincronizados:  number;
 }
 
+export interface FacultadSia {
+  id:       string;
+  nombre:   string;
+  programas: { codigo: string; nombre: string }[];
+}
+
+export interface MateriaRiesgoSia {
+  codigo:          string;
+  nombre:          string;
+  grupo:           string;
+  semestre:        number;
+  creditos:        number;
+  codigoDocente:   string;
+  nombreDocente:   string | null;
+  numMatriculados: number;
+  riesgo: { VERDE: number; AMARILLO: number; NARANJA: number; ROJO: number };
+}
+
+export interface EstudianteEnMateria {
+  codigo:      string;
+  documento:   string;
+  nombre:      string;
+  apellido:    string;
+  correo:      string;
+  promedio:    number;
+  esAc012:     boolean;
+  nivelRiesgo: 'VERDE' | 'AMARILLO' | 'NARANJA' | 'ROJO' | 'AC012';
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const PERIODO_ACTUAL = '2026-I';
+
+function normalizarPeriodo(periodo: string): string {
+  const raw = (periodo ?? '').trim().toUpperCase();
+  const [ano, semestreRaw] = raw.split('-');
+  if (!ano || !semestreRaw) return PERIODO_ACTUAL;
+  const semestre = semestreRaw === '1' || semestreRaw === 'I' ? 'I'
+    : semestreRaw === '2' || semestreRaw === 'II' ? 'II'
+    : semestreRaw;
+  return `${ano}-${semestre}`;
+}
+
+function errorMessage(err: unknown, context: string): Error {
+  if (err instanceof Error) {
+    return new Error(`${context}: ${err.message}`);
+  }
+  return new Error(`${context}: error no controlado`);
+}
+
+// Mapping estático facultad → programas (UFPS). Se usa cuando el endpoint no está disponible.
+const FACULTAD_MAP: Record<string, { id: string; nombre: string }> = {
+  '2116': { id: 'FCEA', nombre: 'Facultad de Ciencias Económicas y Administrativas' },
+  '2117': { id: 'FCEA', nombre: 'Facultad de Ciencias Económicas y Administrativas' },
+  '2118': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+  '2119': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+  '2120': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+  '2121': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+};
+
+function buildFacultadesFromProgramas(programas: { codigo: string; nombre: string }[]): FacultadSia[] {
+  const map = new Map<string, FacultadSia>();
+  for (const prog of programas) {
+    const fac = FACULTAD_MAP[prog.codigo];
+    const key = fac?.id ?? prog.codigo;
+    if (!map.has(key)) {
+      map.set(key, {
+        id:       key,
+        nombre:   fac?.nombre ?? `Facultad (${prog.codigo})`,
+        programas: [],
+      });
+    }
+    map.get(key)!.programas.push({ codigo: prog.codigo, nombre: prog.nombre });
+  }
+  return Array.from(map.values());
+}
 
 // ── Servicio ─────────────────────────────────────────────────────────────────
 
@@ -65,58 +138,108 @@ export const riesgoService = {
     }
   },
 
+  async getFacultades(): Promise<FacultadSia[]> {
+    // 1. Intentar el endpoint dedicado
+    try {
+      const r = await siaApi.get<FacultadSia[]>(API_ENDPOINTS.sia.facultades);
+      if (r.data && r.data.length > 0) return r.data;
+    } catch {
+      // endpoint no disponible → fallback
+    }
+    // 2. Fallback: derivar facultades de la lista de programas
+    try {
+      const r = await siaApi.get<{ codigo: string; nombre: string }[]>(API_ENDPOINTS.sia.programas);
+      return buildFacultadesFromProgramas(r.data ?? []);
+    } catch (err) {
+      console.warn('riesgoService.getFacultades: no disponible', err);
+      return [];
+    }
+  },
+
+  async getMateriasRiesgo(
+    programa: string,
+    ano: string = new Date().getFullYear().toString(),
+    semestre: string = '1',
+  ): Promise<EstudianteRiesgoSnapshot[]> {
+    // El backend devuelve List<EstudianteRiesgoSia> (estudiantes con riesgo), no materias agregadas.
+    // Pasamos los parámetros requeridos ano y semestre (sin ellos Spring devuelve 400).
+    try {
+      const r = await siaApi.get<EstudianteRiesgoSnapshot[]>(
+        API_ENDPOINTS.sia.materiasRiesgo(programa),
+        { params: { ano, semestre } },
+      );
+      return r.data;
+    } catch (err) {
+      console.warn('riesgoService.getMateriasRiesgo: no disponible', err);
+      return [];
+    }
+  },
+
+  async getEstudiantesEnMateria(
+    programa: string,
+    curso: string,
+    grupo: string,
+  ): Promise<EstudianteEnMateria[]> {
+    try {
+      // Endpoint correcto: /sia/docentes/{codCar}/cursos/{codMat}/grupo/{grupo}/estudiantes
+      const r = await siaApi.get<EstudianteEnMateria[]>(
+        API_ENDPOINTS.sia.estudiantesGrupo(programa, curso, grupo),
+      );
+      return r.data;
+    } catch (err) {
+      console.warn('riesgoService.getEstudiantesEnMateria: no disponible', err);
+      return [];
+    }
+  },
+
   /**
    * Sincroniza snapshots desde el SIA para un programa y periodo.
    * Lo llama el director o docente al entrar. Falla silenciosamente.
    */
-  async sync(programa: string, periodo: string = PERIODO_ACTUAL): Promise<SyncResult | null> {
+  async sync(programa: string, periodo: string = PERIODO_ACTUAL): Promise<SyncResult> {
     try {
       const r = await alertsApi.post<SyncResult>(API_ENDPOINTS.alerts.sync, null, {
-        params: { programa, periodo },
+        params: { programa, periodo: normalizarPeriodo(periodo) },
       });
       return r.data;
     } catch (err) {
-      console.warn('riesgoService.sync: no disponible', err);
-      return null;
+      throw errorMessage(err, 'No se pudo sincronizar riesgo');
     }
   },
 
   /** Jefe de plan: riesgo del programa completo. */
-  async porPrograma(programa: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
+  async porPrograma(programa: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.porPrograma(programa), {
-        params: { periodo },
+        params: { periodo: normalizarPeriodo(periodo) },
       });
       return r.data;
     } catch (err) {
-      console.warn('riesgoService.porPrograma: no disponible', err);
-      return null;
+      throw errorMessage(err, 'No se pudo consultar riesgo por programa');
     }
   },
 
   /** Docente: riesgo de sus estudiantes. */
-  async porDocente(codigoDocente: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
+  async porDocente(codigoDocente: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.porDocente(codigoDocente), {
-        params: { periodo },
+        params: { periodo: normalizarPeriodo(periodo) },
       });
       return r.data;
     } catch (err) {
-      console.warn('riesgoService.porDocente: no disponible', err);
-      return null;
+      throw errorMessage(err, 'No se pudo consultar riesgo por docente');
     }
   },
 
   /** Vicerrector/admin: todos los estudiantes. */
-  async todos(periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse | null> {
+  async todos(periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.todos, {
-        params: { periodo },
+        params: { periodo: normalizarPeriodo(periodo) },
       });
       return r.data;
     } catch (err) {
-      console.warn('riesgoService.todos: no disponible', err);
-      return null;
+      throw errorMessage(err, 'No se pudo consultar riesgo global');
     }
   },
 };

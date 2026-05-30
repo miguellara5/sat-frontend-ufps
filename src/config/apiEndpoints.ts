@@ -4,14 +4,15 @@
  */
 export const API_ENDPOINTS = {
   auth: {
-    login: '/v1/auth/login',
-    refresh: '/v1/auth/refresh',
-    validate: '/v1/auth/validate',
-    google: '/auth/google',
-    adminUsuarios: '/auth/admin/usuarios',
-    adminRoles: '/auth/admin/roles',
-    mePassword: '/auth/me/password',
-    me: '/auth/me',
+    login:        '/v1/auth/login',
+    refresh:      '/v1/auth/refresh',
+    logout:       '/v1/auth/logout',
+    validate:     '/v1/auth/validate',
+    google:       '/auth/google',
+    adminUsuarios:'/auth/admin/usuarios',
+    adminRoles:   '/auth/admin/roles',
+    mePassword:   '/auth/me/password',
+    me:           '/auth/me',
   },
   alerts: {
     ac012Legacy: '/alertas/riesgo/estudiantes/ac012',
@@ -22,14 +23,44 @@ export const API_ENDPOINTS = {
     todos: '/alertas/riesgo/todos',
   },
   followup: {
-    postulaciones: '/postulaciones',
+    postulaciones: '/postulaciones/all',
     postulacionEstado: (id: string) => `/postulaciones/${id}/estado`,
     postulacionesEstudiante: (codigo: string) => `/postulaciones/estudiante/${codigo}`,
     binnacle: '/v1/binnacle',
     binnacleByStudent: (codigo: string) => `/v1/binnacle/${codigo}`,
+    sugerencias: '/suggestions',
+    sugerenciaEstado: (id: string) => `/suggestions/${id}/status`,
+    actividades: '/activities',
+    actividadById:         (id: string) => `/activities/${id}`,
+    actividadActivar:      (id: string) => `/activities/${id}/activate`,
+    actividadDesactivar:   (id: string) => `/activities/${id}/deactivate`,
+    actividadReprogramar:  (id: string) => `/activities/${id}/reschedule`,
+    actividadAsistentes:   (id: string) => `/activities/${id}/attendees`,
+    // aliases en inglés apuntando a rutas en español (compatibilidad)
+    applications: '/postulaciones',             // POST crear
+    applicationsGet: '/postulaciones/all',       // GET listar (sub-ruta explícita)
+    applicationStatus: (id: string) => `/postulaciones/${id}/estado`,
+    applicationsByStudent: (codigo: string) => `/postulaciones/estudiante/${codigo}`,
+    // Historia psicológica
+    psicologoHistoriaPsicologica:              '/psychological-history',
+    psicologoHistoriaPsicologicaByStudent:     (code: string) => `/psychological-history/student/${code}`,
+    psicologoHistoriaPsicologicaById:          (id: string)   => `/psychological-history/${id}`,
+    psicologoHistoriaPsicologicaObservaciones: (id: string)   => `/psychological-history/${id}/observations`,
+    // Historia familiar (psicólogo)
+    psicologoHistoriaFamiliar:                 '/family-history',
+    psicologoHistoriaFamiliarByStudent:        (code: string) => `/family-history/student/${code}`,
+    psicologoHistoriaFamiliarById:             (id: string)   => `/family-history/${id}`,
+    // Historia clínica (médico)
+    medicoHistoriaClinica:                     '/medical-history',
+    medicoHistoriaClinicaByStudent:            (code: string) => `/medical-history/student/${code}`,
+    medicoHistoriaClinicaById:                 (id: string)   => `/medical-history/${id}`,
   },
   sia: {
     programas: '/sia/programas',
+    facultades: '/sia/facultades',
+    materiasRiesgo: (programa: string) => `/sia/programas/${programa}/materias/riesgo`,
+    cursoEstudiantes: (programa: string, curso: string, grupo: string) =>
+      `/sia/programas/${programa}/cursos/${curso}/grupos/${grupo}/estudiantes`,
     docenteByEmail: (email: string) => `/sia/docentes/email/${encodeURIComponent(email)}`,
     docenteCursos: (codigo: string) => `/sia/docentes/${codigo}/cursos`,
     estudiantesGrupo: (codCar: string, codMat: string, grupo: string) =>

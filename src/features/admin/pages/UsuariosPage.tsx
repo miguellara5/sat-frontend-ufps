@@ -9,16 +9,14 @@ import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ROL_COLOR: Record<string, string> = {
-  DIRECTOR:    'bg-blue-100   text-blue-700',
-  DOCENTE:     'bg-amber-100  text-amber-700',
-  VICERRECTOR: 'bg-indigo-100 text-indigo-700',
-  PSICOLOGO:   'bg-teal-100   text-teal-700',
-  MEDICO:      'bg-green-100  text-green-700',
-  COORDINADOR: 'bg-slate-100  text-slate-700',
-  ESTUDIANTE:  'bg-gray-100   text-gray-600',
+  JEFE_DE_PLAN: 'bg-sky-100    text-sky-700',
+  DOCENTE:      'bg-amber-100  text-amber-700',
+  PSICOLOGO:    'bg-teal-100   text-teal-700',
+  MEDICO:       'bg-green-100  text-green-700',
+  ESTUDIANTE:   'bg-gray-100   text-gray-600',
 };
 
-const ROLES_DEFAULT = ['DOCENTE', 'PSICOLOGO', 'COORDINADOR', 'VICERRECTOR', 'MEDICO', 'DIRECTOR', 'ESTUDIANTE'];
+const ROLES_DEFAULT = ['DOCENTE', 'JEFE_DE_PLAN', 'PSICOLOGO', 'MEDICO', 'ESTUDIANTE'];
 
 // ── Formulario de creación ────────────────────────────────────────────────────
 
@@ -281,7 +279,7 @@ export default function UsuariosPage() {
 
       <RolePageHeader
         title="Gestión de usuarios"
-        subtitle={`Administra los usuarios del sistema SAT — ${usuarios.length} registrados`}
+        subtitle={`Administra los usuarios del sistema SAT - ${usuarios.length} registrados`}
         actions={
           <button
             type="button"

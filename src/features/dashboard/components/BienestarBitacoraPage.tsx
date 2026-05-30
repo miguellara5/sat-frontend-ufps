@@ -12,10 +12,11 @@ interface BitacoraEntry {
   rol?: string;
   fechaRegistro?: string;
   fecha?: string;
+  date?: string;
 }
 
 const ROL_LABEL: Record<string, string> = {
-  tutor: 'Docente',
+  docente: 'Docente',
   psicologo: 'Psicólogo',
   coordinador: 'Coordinador / Admin',
 };
@@ -24,7 +25,7 @@ function normalizeEntry(raw: BitacoraEntry) {
   return {
     text: raw.text ?? raw.texto ?? '',
     role: raw.role ?? raw.rol ?? '',
-    date: raw.fechaRegistro ?? raw.fecha ?? '',
+    date: raw.fechaRegistro ?? raw.fecha ?? raw.date ?? '',
   };
 }
 
