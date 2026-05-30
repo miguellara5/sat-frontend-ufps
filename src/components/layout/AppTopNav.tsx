@@ -13,28 +13,32 @@ interface NavItem {
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
   DOCENTE: [
-    { to: '/materias', label: 'Materias' },
+    { to: '/materias',    label: 'Materias'    },
+    { to: '/sugerencias', label: 'Sugerencias' },
   ],
-  // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes
+  // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes · Sugerencias
   JEFE_DE_PLAN: [
-    { to: '/director/inicio',        label: 'Inicio'     },
-    { to: '/director/materias',      label: 'Materias'   },
-    { to: '/director/postulaciones', label: 'Postulados' },
-    { to: '/director/reportes',      label: 'Reportes'   },
+    { to: '/director/inicio',        label: 'Inicio'      },
+    { to: '/director/materias',      label: 'Materias'    },
+    { to: '/director/postulaciones', label: 'Postulados'  },
+    { to: '/director/reportes',      label: 'Reportes'    },
+    { to: '/sugerencias',            label: 'Sugerencias' },
   ],
   PSICOLOGO: [
-    { to: '/dashboard',       label: 'Dashboard' },
-    { to: '/psicologo/citas', label: 'Citas'     },
-    { to: '/psicologo/casos', label: 'Mis casos' },
+    { to: '/dashboard',       label: 'Dashboard'   },
+    { to: '/psicologo/citas', label: 'Citas'       },
+    { to: '/psicologo/casos', label: 'Mis casos'   },
+    { to: '/sugerencias',     label: 'Sugerencias' },
   ],
   MEDICO: [
-    { to: '/medico',                  label: 'Dashboard'       },
-    { to: '/medico/postulados',       label: 'Postulados'      },
-    { to: '/citas',                   label: 'Citas'           },
-    { to: '/medico/casos',            label: 'Mis casos'       },
-    { to: '/medico/historia-clinica', label: 'Historia clínica'},
+    { to: '/medico',                  label: 'Dashboard'        },
+    { to: '/medico/postulados',       label: 'Postulados'       },
+    { to: '/citas',                   label: 'Citas'            },
+    { to: '/medico/casos',            label: 'Mis casos'        },
+    { to: '/medico/historia-clinica', label: 'Historia clínica' },
+    { to: '/sugerencias',             label: 'Sugerencias'      },
   ],
-  // Vicerrector - Dashboard · Facultades · Postulados · Usuarios · Citas · Actividades
+  // Vicerrector - Dashboard · Facultades · Postulados · Usuarios · Citas · Actividades · Sugerencias
   VICERRECTOR: [
     { to: '/vicerrector/dashboard', label: 'Dashboard'   },
     { to: '/facultades',            label: 'Facultades'  },
@@ -42,6 +46,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/admin/usuarios',        label: 'Usuarios'    },
     { to: '/citas',                 label: 'Citas'       },
     { to: '/actividades',           label: 'Actividades' },
+    { to: '/sugerencias',           label: 'Sugerencias' },
   ],
   ESTUDIANTE: [
     { to: '/estudiante',                    label: 'Mi estado'       },

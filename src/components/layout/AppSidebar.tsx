@@ -5,22 +5,23 @@ import { normalizeRol } from '../../config/roles';
 import {
   LogOut, LayoutDashboard, ClipboardList,
   Users, UserCircle, ShieldAlert, Stethoscope,
-  FileText, Calendar, Clock, Brain, Home, Building2, GraduationCap,
+  FileText, Calendar, Clock, Brain, Home, Building2, GraduationCap, MessageSquare,
 } from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
 
 type NavItem = { to: string; label: string; icon: React.ElementType };
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
-  // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes
+  // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes · Sugerencias
   JEFE_DE_PLAN: [
-    { to: '/director/inicio',        label: 'Inicio',      icon: LayoutDashboard },
-    { to: '/director/materias',      label: 'Materias',    icon: GraduationCap   },
-    { to: '/director/postulaciones', label: 'Postulados',  icon: ClipboardList   },
-    { to: '/director/reportes',      label: 'Reportes',    icon: FileText        },
-    { to: '/perfil',                 label: 'Mi perfil',   icon: UserCircle      },
+    { to: '/director/inicio',        label: 'Inicio',       icon: LayoutDashboard },
+    { to: '/director/materias',      label: 'Materias',     icon: GraduationCap   },
+    { to: '/director/postulaciones', label: 'Postulados',   icon: ClipboardList   },
+    { to: '/director/reportes',      label: 'Reportes',     icon: FileText        },
+    { to: '/sugerencias',            label: 'Sugerencias',  icon: MessageSquare   },
+    { to: '/perfil',                 label: 'Mi perfil',    icon: UserCircle      },
   ],
-  // Vicerrector - doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades
+  // Vicerrector - doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades · Sugerencias
   VICERRECTOR: [
     { to: '/vicerrector/dashboard', label: 'Inicio',       icon: LayoutDashboard },
     { to: '/postulados',            label: 'Postulados',   icon: ClipboardList   },
@@ -28,6 +29,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/admin/usuarios',        label: 'Usuarios',     icon: Users           },
     { to: '/citas',                 label: 'Citas',        icon: Clock           },
     { to: '/actividades',           label: 'Actividades',  icon: Calendar        },
+    { to: '/sugerencias',           label: 'Sugerencias',  icon: MessageSquare   },
     { to: '/perfil',                label: 'Mi perfil',    icon: UserCircle      },
   ],
   PSICOLOGO: [
@@ -36,13 +38,15 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/psicologo/casos',                label: 'Mis casos',         icon: Stethoscope     },
     { to: '/psicologo/historia-psicologica', label: 'Hist. Psicológica', icon: Brain           },
     { to: '/psicologo/historia-familiar',    label: 'Hist. Familiar',    icon: Home            },
+    { to: '/sugerencias',                    label: 'Sugerencias',       icon: MessageSquare   },
     { to: '/perfil',                         label: 'Mi perfil',         icon: UserCircle      },
   ],
   MEDICO: [
-    { to: '/medico',          label: 'Dashboard',  icon: LayoutDashboard },
-    { to: '/medico/casos',    label: 'Mis casos',  icon: Stethoscope     },
-    { to: '/citas',           label: 'Citas',      icon: Clock           },
-    { to: '/perfil',          label: 'Mi perfil',  icon: UserCircle      },
+    { to: '/medico',          label: 'Dashboard',   icon: LayoutDashboard },
+    { to: '/medico/casos',    label: 'Mis casos',   icon: Stethoscope     },
+    { to: '/citas',           label: 'Citas',       icon: Clock           },
+    { to: '/sugerencias',     label: 'Sugerencias', icon: MessageSquare   },
+    { to: '/perfil',          label: 'Mi perfil',   icon: UserCircle      },
   ],
   ESTUDIANTE: [
     { to: '/estudiante', label: 'Mi estado', icon: ShieldAlert },
