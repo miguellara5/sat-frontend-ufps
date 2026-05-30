@@ -41,7 +41,7 @@ export const PersonalLoginForm = ({ onBack }: PersonalLoginFormProps) => {
       else if (rol === 'JEFE_DE_PLAN') navigate('/director/inicio');
       else if (rol === 'PSICOLOGO')    navigate('/dashboard');
       else if (rol === 'MEDICO')       navigate('/medico');
-      else if (rol === 'VICERRECTOR')  navigate('/postulados');
+      else if (rol === 'VICERRECTOR')  navigate('/facultades');
       else                             navigate('/perfil');
     } catch {
       setHasError(true);
