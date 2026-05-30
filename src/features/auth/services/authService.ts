@@ -84,7 +84,8 @@ export const authService = {
     const { accessToken, expiresIn, sessionExpiresAt } = response.data;
     applySession(accessToken, expiresIn, sessionExpiresAt, {
       username: '',
-      rol: 'DOCENTE',
+      rol: 'DOCENTE', // fallback — el JWT siempre contiene el rol real
+    });
   },
 
   tryRefresh: async (): Promise<boolean> => {
