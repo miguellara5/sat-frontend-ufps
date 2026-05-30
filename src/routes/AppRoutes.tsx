@@ -44,7 +44,6 @@ const UsuariosPage                          = lazy(() => import('../features/adm
 const SugerenciasPage                       = lazy(() => import('../features/institucional/pages/SugerenciasPage'));
 const ActividadesPage                       = lazy(() => import('../features/institucional/pages/ActividadesPage'));
 const CitasPage                             = lazy(() => import('../features/vicerrector/pages/CitasPage'));
-const VicerrectorDashboardPage              = lazy(() => import('../features/dashboard/pages/VicerrectorDashboardPage'));
 const EstudianteDashboardPage               = lazy(() => import('../features/estudiante/pages/EstudianteDashboardPage'));
 
 const LoginRoute = () => {
@@ -59,7 +58,7 @@ const HomeRedirect = () => {
   if (rol === 'PSICOLOGO') return <Navigate to="/dashboard" replace />;
   if (rol === 'MEDICO') return <Navigate to="/medico" replace />;
   if (rol === 'ESTUDIANTE') return <Navigate to="/estudiante" replace />;
-  if (rol === 'VICERRECTOR') return <Navigate to="/vicerrector/dashboard" replace />;
+  if (rol === 'VICERRECTOR') return <Navigate to="/facultades" replace />;
   return <Navigate to="/perfil" replace />;
 };
 
@@ -134,9 +133,9 @@ export const AppRoutes = () => (
             {/* ── VICERRECTOR: Inicio · Postulados · Facultades · Usuarios
                               · Citas · Actividades (según documentación)    */}
             <Route element={<RoleRoute roles={['VICERRECTOR']} />}>
-              {/* Inicio - semáforo institucional plano */}
-              <Route path="vicerrector/dashboard"                                  element={<VicerrectorDashboardPage />} />
-              {/* Facultades - vista jerárquica facultad → carrera → periodo */}
+              {/* Inicio - vista jerárquica institucional (Facultades → Carreras → Periodos → Estudiantes) */}
+              <Route path="vicerrector/dashboard"                                  element={<DashboardPage />} />
+              {/* Facultades - misma vista institucional accesible desde el nav */}
               <Route path="facultades"                                              element={<DashboardPage />} />
               <Route path="facultades/estudiante/:estudianteId"                    element={<EstudianteDetallePage />} />
               <Route path="facultades/estudiante/:estudianteId/perfil-academico"   element={<PerfilAcademicoPage />} />
