@@ -5,7 +5,7 @@ import { normalizeRol } from '../../config/roles';
 import {
   LogOut, LayoutDashboard, ClipboardList,
   Users, UserCircle, ShieldAlert, Stethoscope,
-  FileText, Calendar, Clock, Brain, Home, Building2, GraduationCap, MessageSquare,
+  FileText, Calendar, Clock, Brain, Home, GraduationCap, MessageSquare,
 } from 'lucide-react';
 import logoUFPS from '../../assets/Logo-vertical.png';
 

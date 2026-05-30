@@ -44,7 +44,6 @@ const UsuariosPage                          = lazy(() => import('../features/adm
 const SugerenciasPage                       = lazy(() => import('../features/institucional/pages/SugerenciasPage'));
 const ActividadesPage                       = lazy(() => import('../features/institucional/pages/ActividadesPage'));
 const CitasPage                             = lazy(() => import('../features/vicerrector/pages/CitasPage'));
-const VicerrectorDashboardPage              = lazy(() => import('../features/dashboard/pages/VicerrectorDashboardPage'));
 const EstudianteDashboardPage               = lazy(() => import('../features/estudiante/pages/EstudianteDashboardPage'));
 
 const LoginRoute = () => {
