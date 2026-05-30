@@ -96,19 +96,18 @@ export const PostularEstudiantePage = () => {
 
     const motivo = `[${categoria}] ${justificacion.trim()}`;
 
-    // 1. Persistir en backend - si falla, mostrar error y no continuar
     try {
       await postulacionService.crear({
-        studentCode:   estudiante.codigo,
-        studentName:   `${estudiante.nombres} ${estudiante.apellidos}`,
-        programCode:   estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
-        applicantCode: user?.username ?? 'docente',
-        applicantRole: user?.rol ?? 'DOCENTE',
-        reason:        motivo,
-        studentEmail:  estudiante.email,
-        servicio:      'PSICOLOGIA',
+        studentCode:    estudiante.codigo,
+        studentName:    `${estudiante.nombres} ${estudiante.apellidos}`,
+        programCode:    estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
+        applicantCode:  user?.username ?? 'docente',
+        applicantRole:  user?.rol ?? 'DOCENTE',
+        reason:         motivo,
+        studentEmail:   estudiante.email,
+        servicio:       'PSICOLOGIA',
+        applicantEmail: user?.email ?? undefined,
       });
-      // Registrar automáticamente en bitácora
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {
         student: estudiante.codigo,
         text: `Postulación registrada por docente ${user?.username ?? ''}. Categoría: ${categoria}. Motivo: ${justificacion.trim()}`,

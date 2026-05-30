@@ -89,21 +89,20 @@ export const JefePlanPostularEstudiantePage = () => {
 
     const motivo = `[${categoria}] ${justificacion.trim()}`;
 
-    // Persistir en backend (ATENDIDO porque lo pone el director directamente)
     try {
       const creada = await postulacionService.crear({
-        studentCode:   estudiante.codigo,
-        studentName:   `${estudiante.nombres} ${estudiante.apellidos}`,
-        programCode:   estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
-        applicantCode: user?.username ?? 'director',
-        applicantRole: 'JEFE_DE_PLAN',
-        reason:        motivo,
-        studentEmail:  estudiante.email,
-        servicio:      'PSICOLOGIA',
+        studentCode:    estudiante.codigo,
+        studentName:    `${estudiante.nombres} ${estudiante.apellidos}`,
+        programCode:    estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
+        applicantCode:  user?.username ?? 'director',
+        applicantRole:  'JEFE_DE_PLAN',
+        reason:         motivo,
+        studentEmail:   estudiante.email,
+        servicio:       'PSICOLOGIA',
+        applicantEmail: user?.email ?? undefined,
+        jefePlanEmail:  user?.email ?? undefined, // el jefe es quien postula directamente
       });
-      // Mover a IN_REVIEW para que el Vicerrector pueda revisarla y aprobarla
       await postulacionService.actualizarEstado(creada.id, 'IN_REVIEW');
-      // Registrar automáticamente en bitácora
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {
         student: estudiante.codigo,
         text: `Postulación registrada por director ${user?.username ?? ''}. Categoría: ${categoria}. Motivo: ${justificacion.trim()}. Enviada a revisión del Vicerrector.`,

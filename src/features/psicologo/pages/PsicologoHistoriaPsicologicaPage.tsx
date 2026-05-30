@@ -14,6 +14,33 @@ import {
   type MotivoConsulta,
 } from '../services/historiaPsicologicaService';
 
+// ── Campo reutilizable (definido fuera del formulario para evitar pérdida de foco) ──
+
+interface FieldProps {
+  label: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  rows?: number;
+  required?: boolean;
+}
+
+function Field({ label, value, onChange, rows = 3, required = false }: FieldProps) {
+  return (
+    <div>
+      <label className="text-xs font-medium text-gray-700 block mb-1">
+        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+      </label>
+      <textarea
+        value={value}
+        onChange={onChange}
+        rows={rows}
+        required={required}
+        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none resize-y"
+      />
+    </div>
+  );
+}
+
 // ── Formulario nueva historia ─────────────────────────────────────────────────
 
 const FORM_EMPTY = {
@@ -65,23 +92,6 @@ function NuevaHistoriaForm({ studentCode, psicologoCode, onGuardada, onCancelar 
     }
   };
 
-  const Field = ({ label, name, rows = 3, required = false }: {
-    label: string; name: keyof typeof FORM_EMPTY; rows?: number; required?: boolean;
-  }) => (
-    <div>
-      <label className="text-xs font-medium text-gray-700 block mb-1">
-        {label}{required && <span className="text-red-500 ml-0.5">*</span>}
-      </label>
-      <textarea
-        value={form[name] as string}
-        onChange={set(name)}
-        rows={rows}
-        required={required}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none resize-y"
-      />
-    </div>
-  );
-
   return (
     <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-2xl p-6 space-y-5 shadow-sm">
       <h3 className="font-bold text-gray-800 flex items-center gap-2">
@@ -129,10 +139,10 @@ function NuevaHistoriaForm({ studentCode, psicologoCode, onGuardada, onCancelar 
         </div>
       )}
 
-      <Field label="Problemática actual" name="problematicaActual" rows={3} required />
-      <Field label="Diagnóstico"         name="diagnostico"         rows={3} required />
-      <Field label="Abordaje psicoterapéutico" name="abordajePsicoterapeutico" rows={3} required />
-      <Field label="Pronóstico"          name="pronostico"          rows={2} required />
+      <Field label="Problemática actual" value={form.problematicaActual} onChange={set('problematicaActual')} rows={3} required />
+      <Field label="Diagnóstico"         value={form.diagnostico}         onChange={set('diagnostico')}         rows={3} required />
+      <Field label="Abordaje psicoterapéutico" value={form.abordajePsicoterapeutico} onChange={set('abordajePsicoterapeutico')} rows={3} required />
+      <Field label="Pronóstico"          value={form.pronostico}          onChange={set('pronostico')}          rows={2} required />
 
       <div>
         <label className="text-xs font-medium text-gray-700 block mb-1">
@@ -147,7 +157,7 @@ function NuevaHistoriaForm({ studentCode, psicologoCode, onGuardada, onCancelar 
         />
       </div>
 
-      <Field label="Observaciones" name="observaciones" rows={3} />
+      <Field label="Observaciones" value={form.observaciones} onChange={set('observaciones')} rows={3} />
 
       {error && <p className="text-xs text-red-600 flex items-center gap-1"><AlertCircle size={12}/>{error}</p>}
 

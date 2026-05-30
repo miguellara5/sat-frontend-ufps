@@ -65,7 +65,9 @@ export interface CrearPostulacionPayload {
   applicantRole: string;
   reason: string;
   studentEmail?: string;
-  servicio?: string;  // PSICOLOGIA (default) | MEDICINA | ...
+  servicio?: string;       // PSICOLOGIA (default) | MEDICINA | ...
+  applicantEmail?: string;
+  jefePlanEmail?: string;
 }
 
 // ── Interfaz de actualización de estado ──────────────────────────────────────
@@ -73,18 +75,16 @@ export interface CrearPostulacionPayload {
 export interface ActualizarEstadoPayload {
   status: string;   // PENDING | IN_REVIEW | APPOINTMENT_SCHEDULED | ATTENDED | REJECTED
   notes?: string;
+  profesionalEmail?: string;
 }
 
-// ── Servicio ─────────────────────────────────────────────────────────────────
 
 export const postulacionService = {
-  /** Crea una postulación en el backend. Lanza error si falla. */
   async crear(payload: CrearPostulacionPayload): Promise<PostulacionBackend> {
     const r = await followupApi.post<PostulacionBackend>(API_ENDPOINTS.followup.applications, payload);
     return r.data;
   },
 
-  /** Lista postulaciones con filtros opcionales. Retorna [] si falla. */
   async listar(params?: { program?: string; status?: string; servicio?: string }): Promise<Postulacion[]> {
     try {
       const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.applicationsGet, { params });
@@ -114,11 +114,13 @@ export const postulacionService = {
     id: string,
     status: string,
     notes?: string,
+    profesionalEmail?: string,
   ): Promise<PostulacionBackend | null> {
     try {
       const r = await followupApi.put<PostulacionBackend>(API_ENDPOINTS.followup.postulacionEstado(id), {
         estado: status,
         observacion: notes ?? null,
+        profesionalEmail: profesionalEmail ?? null,
       });
       return r.data;
     } catch (err) {
