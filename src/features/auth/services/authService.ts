@@ -84,8 +84,7 @@ export const authService = {
     const { accessToken, expiresIn, sessionExpiresAt } = response.data;
     applySession(accessToken, expiresIn, sessionExpiresAt, {
       username: '',
-      rol: 'ESTUDIANTE',
-    });
+      rol: 'DOCENTE',
   },
 
   tryRefresh: async (): Promise<boolean> => {

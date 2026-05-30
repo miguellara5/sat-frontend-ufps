@@ -34,9 +34,10 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/medico/casos',            label: 'Mis casos'       },
     { to: '/medico/historia-clinica', label: 'Historia clínica'},
   ],
-  // Vicerrector - doc: Inicio · Postulados · Facultades · Usuarios · Citas · Actividades
+  // Vicerrector - Dashboard · Facultades · Postulados · Usuarios · Citas · Actividades
   VICERRECTOR: [
-    { to: '/facultades',            label: 'Inicio'      },
+    { to: '/vicerrector/dashboard', label: 'Dashboard'   },
+    { to: '/facultades',            label: 'Facultades'  },
     { to: '/postulados',            label: 'Postulados'  },
     { to: '/admin/usuarios',        label: 'Usuarios'    },
     { to: '/citas',                 label: 'Citas'       },
@@ -55,7 +56,7 @@ const HOME_POR_ROL: Record<string, string> = {
   JEFE_DE_PLAN: '/director/inicio',
   PSICOLOGO:    '/dashboard',
   MEDICO:       '/medico',
-  VICERRECTOR:  '/facultades',
+  VICERRECTOR:  '/vicerrector/dashboard',
   ESTUDIANTE:   '/estudiante',
 };
 
