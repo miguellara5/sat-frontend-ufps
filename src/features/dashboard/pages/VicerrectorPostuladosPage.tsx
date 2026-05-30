@@ -34,7 +34,6 @@ function formatDate(iso?: string): string {
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 
-// ── Componente ────────────────────────────────────────────────────────────────
 
 export default function VicerrectorPostuladosPage() {
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
@@ -42,12 +41,12 @@ export default function VicerrectorPostuladosPage() {
   const [error,         setError]         = useState('');
   const [filtroEstado,  setFiltroEstado]  = useState('');
 
-  // Modal
-  const [selected,      setSelected]      = useState<PostulacionBackend | null>(null);
-  const [modalType,     setModalType]     = useState<ModalType | null>(null);
-  const [observacion,   setObservacion]   = useState('');
-  const [obsError,      setObsError]      = useState('');
-  const [actionLoading, setActionLoading] = useState(false);
+  const [selected,         setSelected]         = useState<PostulacionBackend | null>(null);
+  const [modalType,        setModalType]        = useState<ModalType | null>(null);
+  const [observacion,      setObservacion]      = useState('');
+  const [profesionalEmail, setProfesionalEmail] = useState('');
+  const [obsError,         setObsError]         = useState('');
+  const [actionLoading,    setActionLoading]    = useState(false);
 
   useEffect(() => { loadPostulaciones(); }, []);
 
@@ -64,7 +63,6 @@ export default function VicerrectorPostuladosPage() {
     }
   }
 
-  // Conteos para tarjetas de resumen
   const pendientes   = postulaciones.filter((p) => p.status === 'EN_REVISION').length;
   const citaAgendada = postulaciones.filter((p) => p.status === 'NOTIFICADO_PARA_CITA').length;
   const atendidos    = postulaciones.filter((p) => p.status === 'ATENDIDO').length;
@@ -84,13 +82,13 @@ export default function VicerrectorPostuladosPage() {
     setSelected(null);
     setModalType(null);
     setObservacion('');
+    setProfesionalEmail('');
     setObsError('');
   }
 
   async function handleAction() {
     if (!selected || !modalType) return;
 
-    // Validación: motivo obligatorio al rechazar
     if (modalType === 'rechazar' && !observacion.trim()) {
       setObsError('El motivo del rechazo es obligatorio.');
       return;
@@ -106,7 +104,11 @@ export default function VicerrectorPostuladosPage() {
     try {
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
-        { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
+        {
+          estado: estadoDestino[modalType],
+          observacion: observacion.trim() || null,
+          profesionalEmail: profesionalEmail.trim() || null,
+        },
       );
       setPostulaciones((prev) => prev.map((p) =>
         p.id === selected.id
@@ -129,7 +131,6 @@ export default function VicerrectorPostuladosPage() {
     }
   }
 
-  // ── Render ────────────────────────────────────────────────────────────────
 
   return (
     <div className="space-y-6">
@@ -157,7 +158,7 @@ export default function VicerrectorPostuladosPage() {
         <PostulacionesStatCard label="Atendidos"              value={atendidos}    color="text-blue-600"  bg="bg-blue-50"   border="border-blue-200"  />
       </div>
 
-      {/* Filtros */}
+      {}
       <div className="flex gap-2 flex-wrap">
         {[
           { key: '',                     label: 'Todos' },
@@ -324,11 +325,25 @@ export default function VicerrectorPostuladosPage() {
             </div>
 
             {modalType === 'agendar' && (
-              <div className="bg-green-50 rounded-xl p-3 border border-green-100">
-                <p className="text-xs text-green-700">
-                  La postulación pasará a <strong>Cita agendada</strong>.
-                  El estudiante y el jefe de plan serán notificados.
-                </p>
+              <div className="space-y-3">
+                <div className="bg-green-50 rounded-xl p-3 border border-green-100">
+                  <p className="text-xs text-green-700">
+                    La postulación pasará a <strong>Cita agendada</strong>.
+                    Se notificará al estudiante, al jefe de plan y al profesional asignado.
+                  </p>
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
+                    Correo del profesional asignado <span className="text-gray-400">(opcional)</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={profesionalEmail}
+                    onChange={(e) => setProfesionalEmail(e.target.value)}
+                    placeholder="profesional@ufps.edu.co"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
+                  />
+                </div>
               </div>
             )}
 
