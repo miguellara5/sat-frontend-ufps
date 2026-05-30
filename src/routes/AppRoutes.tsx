@@ -59,7 +59,7 @@ const HomeRedirect = () => {
   if (rol === 'PSICOLOGO') return <Navigate to="/dashboard" replace />;
   if (rol === 'MEDICO') return <Navigate to="/medico" replace />;
   if (rol === 'ESTUDIANTE') return <Navigate to="/estudiante" replace />;
-  if (rol === 'VICERRECTOR') return <Navigate to="/vicerrector/dashboard" replace />;
+  if (rol === 'VICERRECTOR') return <Navigate to="/facultades" replace />;
   return <Navigate to="/perfil" replace />;
 };
 

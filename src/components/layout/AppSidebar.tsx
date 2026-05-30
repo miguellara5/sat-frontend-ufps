@@ -23,7 +23,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
   ],
   // Vicerrector - doc: Inicio · Postulados · Usuarios · Citas · Actividades · Sugerencias
   VICERRECTOR: [
-    { to: '/vicerrector/dashboard', label: 'Inicio',       icon: LayoutDashboard },
+    { to: '/facultades',            label: 'Inicio',       icon: LayoutDashboard },
     { to: '/postulados',            label: 'Postulados',   icon: ClipboardList   },
     { to: '/admin/usuarios',        label: 'Usuarios',     icon: Users           },
     { to: '/citas',                 label: 'Citas',        icon: Clock           },
