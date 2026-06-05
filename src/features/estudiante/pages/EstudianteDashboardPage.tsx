@@ -110,7 +110,7 @@ export const EstudianteDashboardPage = () => {
       await followupApi.post(API_ENDPOINTS.followup.applications, {
         studentCode:   codigo,
         studentName:   user?.nombre ?? codigo,
-        programCode:   snapshot?.codigoPrograma ?? 'N/A',
+        programCode:   snapshot?.programa ?? 'N/A',
         applicantCode: codigo,
         applicantRole: 'ESTUDIANTE',
         reason:        autoReason.trim(),

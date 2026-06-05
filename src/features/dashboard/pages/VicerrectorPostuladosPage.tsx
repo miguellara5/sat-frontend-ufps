@@ -409,7 +409,7 @@ export default function VicerrectorPostuladosPage() {
               <textarea
                 value={observacion}
                 onChange={(e) => { setObservacion(e.target.value); setObsError(''); }}
-                rows={modalType === 'agendar' ? 2 : 3}
+                rows={modalType === 'enviar' ? 2 : 3}
                 placeholder={
                   modalType === 'rechazar'
                     ? 'Explica el motivo del rechazo...'
