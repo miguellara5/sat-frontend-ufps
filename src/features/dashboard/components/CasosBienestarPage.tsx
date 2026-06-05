@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
   BookOpen, X, CalendarPlus, CalendarCheck,
-  MapPin, Video, AlarmClock,
+  MapPin, Video, AlarmClock, ChevronUp, ChevronDown,
 } from 'lucide-react';
 import {
   postulacionService,
@@ -411,7 +411,25 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     setActionError('');
   };
 
-  const lista = filtro ? postulaciones.filter(p => p.status === filtro) : postulaciones;
+  const [sortKey, setSortKey] = useState<'studentName' | 'createdAt' | 'status'>('createdAt');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+
+  const toggleSort = (key: 'studentName' | 'createdAt' | 'status') => {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortKey(key); setSortDir('asc'); }
+  };
+  const SortIcon = ({ k }: { k: 'studentName' | 'createdAt' | 'status' }) =>
+    sortKey === k
+      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
+      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
+
+  const lista = (filtro ? postulaciones.filter(p => p.status === filtro) : postulaciones)
+    .sort((a, b) => {
+      const dir = sortDir === 'asc' ? 1 : -1;
+      if (sortKey === 'studentName') return (a.studentName ?? '').localeCompare(b.studentName ?? '') * dir;
+      if (sortKey === 'status') return a.status.localeCompare(b.status) * dir;
+      return ((a.createdAt ?? '') < (b.createdAt ?? '') ? -1 : 1) * dir;
+    });
 
   const countNuevos    = postulaciones.filter(p => p.status === 'SIN_ATENDER').length;
   const countRevision  = postulaciones.filter(p => p.status === 'EN_REVISION').length;
@@ -483,6 +501,17 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                 : 'border-gray-200 text-gray-600 hover:border-red-400 hover:text-red-600'
             }`}>
             {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Ordenamiento */}
+      <div className="flex gap-2 text-xs text-gray-500 items-center">
+        <span className="font-semibold">Ordenar por:</span>
+        {([['studentName', 'Estudiante'], ['status', 'Estado'], ['createdAt', 'Fecha']] as ['studentName' | 'createdAt' | 'status', string][]).map(([k, label]) => (
+          <button key={k} onClick={() => toggleSort(k)}
+            className={`flex items-center gap-0.5 hover:text-red-600 transition-colors ${sortKey === k ? 'text-red-600 font-semibold' : ''}`}>
+            {label}<SortIcon k={k} />
           </button>
         ))}
       </div>

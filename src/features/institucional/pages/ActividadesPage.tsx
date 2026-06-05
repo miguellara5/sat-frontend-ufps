@@ -3,6 +3,7 @@ import {
   Calendar, Plus, Pencil, Trash2, X, Check,
   Power, PowerOff, Clock, MapPin, Users, Download,
   UserCheck, AlertTriangle, Globe, BookOpen, Stethoscope, Brain, GraduationCap,
+  ChevronUp, ChevronDown,
 } from 'lucide-react';
 import {
   actividadService,
@@ -14,7 +15,12 @@ import {
   type ReprogramarActividadPayload,
   type AsistenteActividad,
 } from '../services/actividadService';
+import { adminService, type AdminUser } from '../../admin/services/adminService';
+import { postulacionService } from '../../materias/services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
+
+type SortDir = 'asc' | 'desc';
+type SortKey = 'date' | 'title' | 'type';
 
 // ── Constantes ───────────────────────────────────────────────────────────────
 
@@ -132,6 +138,14 @@ export default function ActividadesPage() {
   const [nuevoCodigo, setNuevoCodigo]             = useState('');
   const [registrando, setRegistrando]             = useState(false);
 
+  // Listas para dropdowns
+  const [profesionales, setProfesionales] = useState<AdminUser[]>([]);
+  const [estudiantesLista, setEstudiantesLista] = useState<{ codigo: string; nombre: string }[]>([]);
+
+  // Ordenamiento
+  const [sortKey, setSortKey] = useState<SortKey>('date');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
+
   const successTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showSuccess = (msg: string) => {
@@ -156,12 +170,63 @@ export default function ActividadesPage() {
 
   useEffect(() => {
     cargar();
+    // Cargar profesionales
+    adminService.listarUsuarios()
+      .then(users => setProfesionales(users.filter(u => u.rol === 'PSICOLOGO' || u.rol === 'MEDICO')))
+      .catch(() => {});
+    // Cargar estudiantes de postulaciones
+    postulacionService.listar()
+      .then(posts => {
+        const map = new Map<string, string>();
+        posts.forEach(p => {
+          if (p.estudianteCodigo) {
+            map.set(p.estudianteCodigo, `${p.estudianteApellidos ? p.estudianteApellidos + ', ' : ''}${p.estudianteNombres}`);
+          }
+        });
+        setEstudiantesLista(Array.from(map.entries()).map(([codigo, nombre]) => ({ codigo, nombre })));
+      })
+      .catch(() => {});
   }, []);
 
-  // ── Filtro por pestaña ────────────────────────────────────────────────────
+  // ── Filtro por pestaña y ordenamiento ────────────────────────────────────
   const activas   = actividades.filter((a) => a.activo  && !esActividadPasada(a));
   const historial = actividades.filter((a) => !a.activo || esActividadPasada(a));
-  const lista     = tab === 'activas' ? activas : historial;
+
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortKey(key); setSortDir('asc'); }
+  };
+  const SortIcon = ({ k }: { k: SortKey }) =>
+    sortKey === k
+      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
+      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
+
+  const sortLista = (arr: Actividad[]) => [...arr].sort((a, b) => {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    if (sortKey === 'date')  return a.date < b.date ? -dir : dir;
+    if (sortKey === 'title') return a.title.localeCompare(b.title) * dir;
+    return (a.type ?? '').localeCompare(b.type ?? '') * dir;
+  });
+
+  const lista = sortLista(tab === 'activas' ? activas : historial);
+
+  // Seleccionar profesional del dropdown
+  const seleccionarProfesional = (id: string) => {
+    const p = profesionales.find(u => u.id === id);
+    if (!p) { setForm({ ...form, profesionalCodigo: '', profesionalNombre: '', profesionalRol: '' }); return; }
+    setForm({
+      ...form,
+      profesionalRol: (p.rol === 'MEDICO' ? 'MEDICO' : 'PSICOLOGO') as 'MEDICO' | 'PSICOLOGO' | '',
+      profesionalCodigo: p.id,
+      profesionalNombre: `${p.nombre} ${p.apellido}`,
+    });
+  };
+
+  // Seleccionar estudiante del dropdown
+  const seleccionarEstudiante = (codigo: string) => {
+    const e = estudiantesLista.find(s => s.codigo === codigo);
+    setForm({ ...form, estudianteCodigo: codigo, estudianteNombre: e?.nombre ?? '' });
+  };
 
   // ── Formulario crear/editar ───────────────────────────────────────────────
   const abrirCrear = () => {
@@ -568,61 +633,44 @@ export default function ActividadesPage() {
             {/* Sección profesional + estudiante */}
             <div className="sm:col-span-2 border-t border-gray-200 pt-3">
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Asignación (opcional)</p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* Rol del profesional */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Profesional - dropdown */}
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">Profesional responsable</label>
                   <select
-                    value={form.profesionalRol}
-                    onChange={(e) => setForm({ ...form, profesionalRol: e.target.value as 'MEDICO' | 'PSICOLOGO' | '' })}
+                    value={form.profesionalCodigo}
+                    onChange={(e) => seleccionarProfesional(e.target.value)}
                     className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none"
                   >
                     <option value="">Sin asignar</option>
-                    <option value="MEDICO">Médico/a</option>
-                    <option value="PSICOLOGO">Psicólogo/a</option>
+                    {profesionales.map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre} {p.apellido} ({p.rol === 'MEDICO' ? 'Médico/a' : 'Psicólogo/a'})
+                      </option>
+                    ))}
                   </select>
                 </div>
-                {/* Código del profesional */}
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Código del profesional</label>
-                  <input
-                    value={form.profesionalCodigo}
-                    onChange={(e) => setForm({ ...form, profesionalCodigo: e.target.value })}
-                    disabled={!form.profesionalRol}
-                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400"
-                    placeholder="Código / cédula"
-                  />
-                </div>
-                {/* Nombre del profesional */}
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Nombre del profesional</label>
-                  <input
-                    value={form.profesionalNombre}
-                    onChange={(e) => setForm({ ...form, profesionalNombre: e.target.value })}
-                    disabled={!form.profesionalRol}
-                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400"
-                    placeholder="Nombre y apellido"
-                  />
-                </div>
-                {/* Código del estudiante */}
+                {/* Estudiante - dropdown */}
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">Estudiante específico</label>
-                  <input
+                  <select
                     value={form.estudianteCodigo}
-                    onChange={(e) => setForm({ ...form, estudianteCodigo: e.target.value })}
+                    onChange={(e) => seleccionarEstudiante(e.target.value)}
                     className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none"
-                    placeholder="Código del estudiante"
-                  />
-                </div>
-                {/* Nombre del estudiante */}
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Nombre del estudiante</label>
-                  <input
-                    value={form.estudianteNombre}
-                    onChange={(e) => setForm({ ...form, estudianteNombre: e.target.value })}
-                    className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none"
-                    placeholder="Nombre y apellido (opcional)"
-                  />
+                  >
+                    <option value="">Sin asignar</option>
+                    {estudiantesLista.map(e => (
+                      <option key={e.codigo} value={e.codigo}>{e.nombre} ({e.codigo})</option>
+                    ))}
+                  </select>
+                  {estudiantesLista.length === 0 && (
+                    <input
+                      value={form.estudianteCodigo}
+                      onChange={(e) => setForm({ ...form, estudianteCodigo: e.target.value })}
+                      className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none mt-1"
+                      placeholder="Código del estudiante"
+                    />
+                  )}
                 </div>
               </div>
               <p className="text-[11px] text-gray-400 mt-2">
@@ -647,16 +695,27 @@ export default function ActividadesPage() {
         </div>
       )}
 
-      {/* ── Tabs ──────────────────────────────────────────────────────────── */}
-      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit">
-        {(['activas', 'historial'] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
-              tab === t ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-            }`}>
-            {t === 'activas' ? `Activas (${activas.length})` : `Historial (${historial.length})`}
-          </button>
-        ))}
+      {/* ── Tabs y ordenamiento ───────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-center gap-3 justify-between">
+        <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit">
+          {(['activas', 'historial'] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)}
+              className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
+                tab === t ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              }`}>
+              {t === 'activas' ? `Activas (${activas.length})` : `Historial (${historial.length})`}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2 text-xs text-gray-500 items-center">
+          <span className="font-semibold">Ordenar por:</span>
+          {([['date', 'Fecha'], ['title', 'Nombre'], ['type', 'Tipo']] as [SortKey, string][]).map(([k, label]) => (
+            <button key={k} onClick={() => toggleSort(k)}
+              className={`flex items-center gap-0.5 hover:text-red-600 transition-colors ${sortKey === k ? 'text-red-600 font-semibold' : ''}`}>
+              {label}<SortIcon k={k} />
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ── Lista ─────────────────────────────────────────────────────────── */}

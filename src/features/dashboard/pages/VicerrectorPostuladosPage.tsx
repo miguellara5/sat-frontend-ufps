@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
   CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
-  MapPin, User,
+  Send, ChevronUp, ChevronDown, Stethoscope,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -28,7 +28,9 @@ const ROL_LABEL: Record<string, string> = {
   SISTEMA:  'Sistema',
 };
 
-type ModalType = 'agendar' | 'rechazar' | 'atendido';
+type ModalType = 'enviar' | 'rechazar' | 'atendido' | 'derivar';
+type SortDir = 'asc' | 'desc';
+type SortKey = 'studentName' | 'createdAt' | 'status';
 
 function formatDate(iso?: string): string {
   if (!iso) return '-';
@@ -45,14 +47,11 @@ export default function VicerrectorPostuladosPage() {
   const [selected,              setSelected]              = useState<PostulacionBackend | null>(null);
   const [modalType,             setModalType]             = useState<ModalType | null>(null);
   const [observacion,           setObservacion]           = useState('');
-  // Campos de cita
-  const [citaProfNombre,        setCitaProfNombre]        = useState('');
-  const [citaProfEmail,         setCitaProfEmail]         = useState('');
-  const [citaFecha,             setCitaFecha]             = useState('');
-  const [citaHora,              setCitaHora]              = useState('');
-  const [citaLugar,             setCitaLugar]             = useState('');
   const [obsError,              setObsError]              = useState('');
   const [actionLoading,         setActionLoading]         = useState(false);
+  // Ordenamiento
+  const [sortKey,  setSortKey]  = useState<SortKey>('createdAt');
+  const [sortDir,  setSortDir]  = useState<SortDir>('desc');
 
   useEffect(() => { loadPostulaciones(); }, []);
 
@@ -88,13 +87,25 @@ export default function VicerrectorPostuladosPage() {
     setSelected(null);
     setModalType(null);
     setObservacion('');
-    setCitaProfNombre('');
-    setCitaProfEmail('');
-    setCitaFecha('');
-    setCitaHora('');
-    setCitaLugar('');
     setObsError('');
   }
+
+  // Ordenar tabla
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortKey(key); setSortDir('asc'); }
+  };
+  const SortIcon = ({ k }: { k: SortKey }) =>
+    sortKey === k
+      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
+      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
+
+  const sortedLista = [...lista].sort((a, b) => {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    if (sortKey === 'studentName') return a.studentName.localeCompare(b.studentName) * dir;
+    if (sortKey === 'status') return a.status.localeCompare(b.status) * dir;
+    return ((a.createdAt ?? '') < (b.createdAt ?? '') ? -1 : 1) * dir;
+  });
 
   async function handleAction() {
     if (!selected || !modalType) return;
@@ -103,50 +114,46 @@ export default function VicerrectorPostuladosPage() {
       setObsError('El motivo del rechazo es obligatorio.');
       return;
     }
-    if (modalType === 'agendar' && !citaFecha) {
-      setObsError('La fecha de la cita es obligatoria.');
-      return;
-    }
 
     const estadoDestino: Record<ModalType, string> = {
-      agendar:  'NOTIFICADO_PARA_CITA',
+      enviar:   'EN_REVISION',
       rechazar: 'RECHAZADO',
       atendido: 'ATENDIDO',
+      derivar:  'EN_REVISION',   // crea nueva postulación a MEDICINA
     };
 
-    // Componer detalles de la cita en el campo notes para notificaciones y bitácora
-    let notesPayload: string | null = observacion.trim() || null;
-    if (modalType === 'agendar') {
-      const partes = [
-        citaFecha  && `Fecha: ${citaFecha}`,
-        citaHora   && `Hora: ${citaHora}`,
-        citaLugar.trim()           && `Lugar: ${citaLugar.trim()}`,
-        citaProfNombre.trim()      && `Profesional: ${citaProfNombre.trim()}`,
-        observacion.trim()         && `Notas: ${observacion.trim()}`,
-      ].filter(Boolean);
-      notesPayload = partes.join(' · ') || null;
-    }
+    const notesPayload: string | null = observacion.trim() || null;
 
     setActionLoading(true);
     try {
-      await followupApi.put(
-        API_ENDPOINTS.followup.postulacionEstado(selected.id),
-        {
-          estado: estadoDestino[modalType],
-          observacion: notesPayload,
-          profesionalEmail: citaProfEmail.trim() || null,
-        },
-      );
-      setPostulaciones((prev) => prev.map((p) =>
-        p.id === selected.id
-          ? { ...p, status: estadoDestino[modalType], notes: notesPayload ?? p.notes }
-          : p
-      ));
+      if (modalType === 'derivar') {
+        // Crear nueva postulación al servicio de medicina
+        await followupApi.post(API_ENDPOINTS.followup.applications, {
+          studentCode:   selected.studentCode,
+          studentName:   selected.studentName,
+          programCode:   selected.programCode,
+          applicantCode: selected.applicantCode,
+          applicantRole: 'VICERRECTOR',
+          reason:        notesPayload || `Derivado al médico desde vicerrectoría. Caso original: ${selected.reason}`,
+          servicio:      'MEDICINA',
+        });
+      } else {
+        await followupApi.put(
+          API_ENDPOINTS.followup.postulacionEstado(selected.id),
+          { estado: estadoDestino[modalType], observacion: notesPayload },
+        );
+        setPostulaciones((prev) => prev.map((p) =>
+          p.id === selected.id
+            ? { ...p, status: estadoDestino[modalType], notes: notesPayload ?? p.notes }
+            : p
+        ));
+      }
 
       const mensajes: Record<ModalType, string> = {
-        agendar:  'Cita agendada. El estudiante y el jefe de plan han sido notificados.',
+        enviar:   'Postulación enviada al profesional. Él/ella agendará la cita.',
         rechazar: 'Postulación rechazada.',
         atendido: 'Postulación marcada como atendida.',
+        derivar:  'Caso derivado al médico correctamente.',
       };
       toast.success(mensajes[modalType]);
       closeModal();
@@ -246,16 +253,22 @@ export default function VicerrectorPostuladosPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50/50">
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('studentName')}>
+                    Estudiante<SortIcon k="studentName" />
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Motivo</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Remitente</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Fecha</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('createdAt')}>
+                    Fecha<SortIcon k="createdAt" />
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('status')}>
+                    Estado<SortIcon k="status" />
+                  </th>
                   <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {lista.map((p) => {
+                {sortedLista.map((p) => {
                   const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.SIN_ATENDER;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
@@ -296,14 +309,14 @@ export default function VicerrectorPostuladosPage() {
                             Ver perfil
                           </Link>
                           {/* Acciones según estado */}
-                          {p.status === 'EN_REVISION' && (
+                          {(p.status === 'EN_REVISION' || p.status === 'SIN_ATENDER') && (
                             <>
                               <button
-                                onClick={() => openModal(p, 'agendar')}
+                                onClick={() => openModal(p, 'enviar')}
                                 className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition-colors"
                               >
-                                <CalendarCheck size={13} />
-                                Agendar cita
+                                <Send size={13} />
+                                Enviar al profesional
                               </button>
                               <button
                                 onClick={() => openModal(p, 'rechazar')}
@@ -323,6 +336,15 @@ export default function VicerrectorPostuladosPage() {
                               Marcar atendido
                             </button>
                           )}
+                          {(p.status === 'ATENDIDO' || p.status === 'NOTIFICADO_PARA_CITA') && (
+                            <button
+                              onClick={() => openModal(p, 'derivar')}
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 transition-colors"
+                            >
+                              <Stethoscope size={13} />
+                              Derivar al médico
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -339,9 +361,10 @@ export default function VicerrectorPostuladosPage() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
             <h3 className="font-bold text-lg text-gray-800">
-              {modalType === 'agendar'  && 'Agendar cita de seguimiento'}
+              {modalType === 'enviar'   && 'Enviar al profesional'}
               {modalType === 'rechazar' && 'Rechazar postulación'}
               {modalType === 'atendido' && 'Confirmar atención'}
+              {modalType === 'derivar'  && 'Derivar al médico'}
             </h3>
 
             {/* Info del estudiante */}
@@ -351,80 +374,21 @@ export default function VicerrectorPostuladosPage() {
               <p className="text-xs text-gray-600 mt-2">{selected.reason}</p>
             </div>
 
-            {modalType === 'agendar' && (
-              <div className="space-y-3">
-                <div className="bg-green-50 rounded-xl p-3 border border-green-100">
-                  <p className="text-xs text-green-700">
-                    Se notificará al estudiante, al jefe de plan y al profesional asignado.
-                  </p>
-                </div>
-
-                {/* Fecha y hora */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-medium text-gray-700 block mb-1">
-                      Fecha <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      value={citaFecha}
-                      onChange={(e) => { setCitaFecha(e.target.value); setObsError(''); }}
-                      min={new Date().toISOString().split('T')[0]}
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-gray-700 block mb-1">Hora</label>
-                    <input
-                      type="time"
-                      value={citaHora}
-                      onChange={(e) => setCitaHora(e.target.value)}
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
-                    />
-                  </div>
-                </div>
-
-                {/* Lugar */}
-                <div>
-                  <label className="text-xs font-medium text-gray-700 flex items-center gap-1 mb-1">
-                    <MapPin size={11} className="text-gray-400" /> Lugar
-                  </label>
-                  <input
-                    type="text"
-                    value={citaLugar}
-                    onChange={(e) => setCitaLugar(e.target.value)}
-                    placeholder="Ej: Bienestar Universitario, oficina 201"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
-                  />
-                </div>
-
-                {/* Profesional */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-medium text-gray-700 flex items-center gap-1 mb-1">
-                      <User size={11} className="text-gray-400" /> Profesional
-                    </label>
-                    <input
-                      type="text"
-                      value={citaProfNombre}
-                      onChange={(e) => setCitaProfNombre(e.target.value)}
-                      placeholder="Nombre del profesional"
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-gray-700 block mb-1">
-                      Correo profesional
-                    </label>
-                    <input
-                      type="email"
-                      value={citaProfEmail}
-                      onChange={(e) => setCitaProfEmail(e.target.value)}
-                      placeholder="profesional@ufps.edu.co"
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-300"
-                    />
-                  </div>
-                </div>
+            {modalType === 'enviar' && (
+              <div className="bg-green-50 rounded-xl p-3 border border-green-100">
+                <p className="text-xs text-green-700">
+                  La postulación pasará a estado <strong>En revisión</strong>.
+                  El profesional de bienestar se encargará de agendar la cita y notificar al estudiante.
+                </p>
+              </div>
+            )}
+            {modalType === 'derivar' && (
+              <div className="bg-blue-50 rounded-xl p-3 border border-blue-100">
+                <p className="text-xs text-blue-700 flex items-center gap-1.5">
+                  <Stethoscope size={13} />
+                  Se creará una nueva postulación al servicio de <strong>Medicina</strong>.
+                  El médico de bienestar recibirá el caso.
+                </p>
               </div>
             )}
 
@@ -477,13 +441,14 @@ export default function VicerrectorPostuladosPage() {
                     ? 'bg-red-600 hover:bg-red-700'
                     : modalType === 'atendido'
                     ? 'bg-blue-600 hover:bg-blue-700'
-                    : 'bg-green-600 hover:bg-green-700'
+                    : 'bg-green-600 hover:bg-green-700'   // enviar
                 }`}
               >
                 {actionLoading
                   ? 'Guardando...'
-                  : modalType === 'agendar'  ? 'Agendar cita'
+                  : modalType === 'enviar'   ? 'Enviar al profesional'
                   : modalType === 'rechazar' ? 'Rechazar'
+                  : modalType === 'derivar'  ? 'Derivar al médico'
                   : 'Confirmar atención'}
               </button>
             </div>

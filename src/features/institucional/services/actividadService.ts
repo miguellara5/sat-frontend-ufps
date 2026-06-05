@@ -143,3 +143,41 @@ export const actividadService = {
     });
   },
 };
+
+// ── Servicio de Citas (colección "citas" separada) ────────────────────────────
+
+export const citaService = {
+  crear: async (payload: CrearActividadPayload): Promise<Actividad> => {
+    const { data } = await followupApi.post<Actividad>(
+      API_ENDPOINTS.followup.citas,
+      { ...payload, type: 'MEETING' }
+    );
+    return data;
+  },
+
+  listar: async (): Promise<Actividad[]> => {
+    const { data } = await followupApi.get<Actividad[]>(
+      API_ENDPOINTS.followup.citas
+    );
+    return data;
+  },
+
+  actualizar: async (id: string, payload: ActualizarActividadPayload): Promise<void> => {
+    await followupApi.put(API_ENDPOINTS.followup.citaById(id), payload);
+  },
+
+  eliminar: async (id: string): Promise<void> => {
+    await followupApi.delete(API_ENDPOINTS.followup.citaById(id));
+  },
+
+  reprogramar: async (id: string, payload: ReprogramarActividadPayload): Promise<void> => {
+    await followupApi.put(API_ENDPOINTS.followup.citaReprogramar(id), {
+      newDate: payload.date,
+    });
+  },
+
+  getAsistentes: async (id: string): Promise<AsistenteActividad[]> => {
+    const { data } = await followupApi.get<string[]>(API_ENDPOINTS.followup.citaAsistentes(id));
+    return (data ?? []).map((codigo) => ({ codigoEstudiante: codigo }));
+  },
+};

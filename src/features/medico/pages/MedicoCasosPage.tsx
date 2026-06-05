@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Stethoscope, CheckCircle2, FileText, BookOpen,
-  RefreshCw, AlertCircle, Search,
+  RefreshCw, AlertCircle, Search, ChevronUp, ChevronDown,
 } from 'lucide-react';
 import { followupApi } from '../../../lib/axios';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
@@ -20,6 +20,8 @@ export default function MedicoCasosPage() {
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState('');
   const [busqueda, setBusqueda] = useState('');
+  const [sortKey,  setSortKey]  = useState<'studentName' | 'createdAt'>('createdAt');
+  const [sortDir,  setSortDir]  = useState<'asc' | 'desc'>('desc');
 
   useEffect(() => { void cargar(); }, []);
 
@@ -39,13 +41,25 @@ export default function MedicoCasosPage() {
     }
   }
 
-  const lista = busqueda.trim()
-    ? casos.filter(
-        (p) =>
-          p.studentName?.toLowerCase().includes(busqueda.toLowerCase()) ||
-          p.studentCode.includes(busqueda),
-      )
-    : casos;
+  const toggleSort = (key: 'studentName' | 'createdAt') => {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortKey(key); setSortDir('asc'); }
+  };
+  const SortIcon = ({ k }: { k: 'studentName' | 'createdAt' }) =>
+    sortKey === k
+      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
+      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
+
+  const lista = (busqueda.trim()
+    ? casos.filter(p =>
+        p.studentName?.toLowerCase().includes(busqueda.toLowerCase()) ||
+        p.studentCode.includes(busqueda))
+    : casos
+  ).sort((a, b) => {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    if (sortKey === 'studentName') return (a.studentName ?? '').localeCompare(b.studentName ?? '') * dir;
+    return ((a.createdAt ?? '') < (b.createdAt ?? '') ? -1 : 1) * dir;
+  });
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -66,12 +80,25 @@ export default function MedicoCasosPage() {
             className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
         </div>
-        <button
-          onClick={() => void cargar()}
-          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
-        >
-          <RefreshCw size={14} /> Actualizar
-        </button>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-gray-500 flex items-center gap-1">
+            Ordenar:
+            <button onClick={() => toggleSort('studentName')}
+              className={`ml-1 hover:text-blue-600 transition-colors ${sortKey === 'studentName' ? 'text-blue-600 font-semibold' : ''}`}>
+              Nombre<SortIcon k="studentName" />
+            </button>
+            <button onClick={() => toggleSort('createdAt')}
+              className={`ml-2 hover:text-blue-600 transition-colors ${sortKey === 'createdAt' ? 'text-blue-600 font-semibold' : ''}`}>
+              Fecha<SortIcon k="createdAt" />
+            </button>
+          </span>
+          <button
+            onClick={() => void cargar()}
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
+          >
+            <RefreshCw size={14} /> Actualizar
+          </button>
+        </div>
       </div>
 
       {/* Resumen */}

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, AlertTriangle, FileText, CheckCircle2, Clock, Stethoscope, Brain, Home } from 'lucide-react';
+import { BookOpen, AlertTriangle, FileText, CheckCircle2, Clock, Stethoscope, Brain, Home, Send, X } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { alertsApi, followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import type { EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
+
+// Feature flag: auto-postulación habilitada por variable de entorno VITE_SELF_POSTULATION_ENABLED
+const SELF_POSTULATION_ENABLED = import.meta.env.VITE_SELF_POSTULATION_ENABLED === 'true';
 
 // ── Tipos locales ─────────────────────────────────────────────────────────────
 
@@ -59,6 +62,12 @@ export const EstudianteDashboardPage = () => {
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,       setLoading]       = useState(true);
 
+  // Auto-postulación
+  const [showAutoPost,  setShowAutoPost]  = useState(false);
+  const [autoReason,    setAutoReason]    = useState('');
+  const [autoSending,   setAutoSending]   = useState(false);
+  const [autoMsg,       setAutoMsg]       = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
   useEffect(() => {
     if (!codigo) return;
 
@@ -92,6 +101,30 @@ export const EstudianteDashboardPage = () => {
   }, [codigo]);
 
   const riesgoConf = RIESGO_CONFIG[snapshot?.nivelRiesgo ?? 'VERDE'];
+
+  const handleAutoPostulacion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!autoReason.trim()) return;
+    setAutoSending(true); setAutoMsg(null);
+    try {
+      await followupApi.post(API_ENDPOINTS.followup.applications, {
+        studentCode:   codigo,
+        studentName:   user?.nombre ?? codigo,
+        programCode:   snapshot?.codigoPrograma ?? 'N/A',
+        applicantCode: codigo,
+        applicantRole: 'ESTUDIANTE',
+        reason:        autoReason.trim(),
+        servicio:      'PSICOLOGIA',
+      });
+      setAutoMsg({ type: 'ok', text: 'Tu solicitud de apoyo fue enviada correctamente. El equipo de bienestar se comunicará contigo.' });
+      setAutoReason('');
+      setShowAutoPost(false);
+    } catch {
+      setAutoMsg({ type: 'err', text: 'No se pudo enviar la solicitud. Intenta de nuevo más tarde.' });
+    } finally {
+      setAutoSending(false);
+    }
+  };
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
@@ -225,6 +258,67 @@ export const EstudianteDashboardPage = () => {
           </div>
         </div>
       </section>
+
+      {/* Auto-postulación (sólo si está habilitada por feature flag) */}
+      {SELF_POSTULATION_ENABLED && (
+        <section>
+          {autoMsg && (
+            <div className={`mb-3 p-3 rounded-xl text-sm flex items-center justify-between ${
+              autoMsg.type === 'ok'
+                ? 'bg-green-50 border border-green-200 text-green-700'
+                : 'bg-red-50 border border-red-200 text-red-700'
+            }`}>
+              {autoMsg.text}
+              <button onClick={() => setAutoMsg(null)}><X size={14} /></button>
+            </div>
+          )}
+          {!showAutoPost ? (
+            <button
+              onClick={() => setShowAutoPost(true)}
+              className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-2xl border-2 border-dashed border-red-200 text-red-600 hover:bg-red-50 transition-colors text-sm font-semibold"
+            >
+              <Send size={16} />
+              Solicitar apoyo de bienestar (auto-postulación)
+            </button>
+          ) : (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                  <Send size={16} className="text-red-600" />
+                  Solicitud de apoyo
+                </p>
+                <button onClick={() => setShowAutoPost(false)} className="text-gray-400 hover:text-gray-600">
+                  <X size={16} />
+                </button>
+              </div>
+              <p className="text-xs text-gray-500 mb-3">
+                Tu solicitud será enviada al equipo de bienestar universitario (psicología). Te contactarán para agendar una cita.
+              </p>
+              <form onSubmit={handleAutoPostulacion} className="space-y-3">
+                <textarea
+                  value={autoReason}
+                  onChange={(e) => setAutoReason(e.target.value)}
+                  rows={3}
+                  placeholder="Describe brevemente el motivo por el que solicitas apoyo..."
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none resize-none"
+                  required
+                />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowAutoPost(false)}
+                    className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">
+                    Cancelar
+                  </button>
+                  <button type="submit" disabled={autoSending || !autoReason.trim()}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl disabled:opacity-50">
+                    <Send size={14} />
+                    {autoSending ? 'Enviando...' : 'Enviar solicitud'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };
