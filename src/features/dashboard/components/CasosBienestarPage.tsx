@@ -305,9 +305,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     setLoading(true);
     setError('');
     (async () => {
-      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones, {
-        params: { servicio: 'PSICOLOGIA' },
-      });
+      const r = await followupApi.get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulaciones);
       return r.data.filter(p => p.status !== 'RECHAZADO');
     })()
       .then(setPostulaciones)
