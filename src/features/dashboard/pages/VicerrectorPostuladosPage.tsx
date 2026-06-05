@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
   CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
-  Send, ChevronUp, ChevronDown, Stethoscope,
+  Send, ChevronUp, ChevronDown,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -28,7 +28,7 @@ const ROL_LABEL: Record<string, string> = {
   SISTEMA:  'Sistema',
 };
 
-type ModalType = 'enviar' | 'rechazar' | 'atendido' | 'derivar';
+type ModalType = 'enviar' | 'rechazar' | 'atendido';
 type SortDir = 'asc' | 'desc';
 type SortKey = 'studentName' | 'createdAt' | 'status';
 
@@ -119,41 +119,26 @@ export default function VicerrectorPostuladosPage() {
       enviar:   'EN_REVISION',
       rechazar: 'RECHAZADO',
       atendido: 'ATENDIDO',
-      derivar:  'EN_REVISION',   // crea nueva postulación a MEDICINA
     };
 
     const notesPayload: string | null = observacion.trim() || null;
 
     setActionLoading(true);
     try {
-      if (modalType === 'derivar') {
-        // Crear nueva postulación al servicio de medicina
-        await followupApi.post(API_ENDPOINTS.followup.applications, {
-          studentCode:   selected.studentCode,
-          studentName:   selected.studentName,
-          programCode:   selected.programCode,
-          applicantCode: selected.applicantCode,
-          applicantRole: 'VICERRECTOR',
-          reason:        notesPayload || `Derivado al médico desde vicerrectoría. Caso original: ${selected.reason}`,
-          servicio:      'MEDICINA',
-        });
-      } else {
-        await followupApi.put(
-          API_ENDPOINTS.followup.postulacionEstado(selected.id),
-          { estado: estadoDestino[modalType], observacion: notesPayload },
-        );
-        setPostulaciones((prev) => prev.map((p) =>
-          p.id === selected.id
-            ? { ...p, status: estadoDestino[modalType], notes: notesPayload ?? p.notes }
-            : p
-        ));
-      }
+      await followupApi.put(
+        API_ENDPOINTS.followup.postulacionEstado(selected.id),
+        { estado: estadoDestino[modalType], observacion: notesPayload },
+      );
+      setPostulaciones((prev) => prev.map((p) =>
+        p.id === selected.id
+          ? { ...p, status: estadoDestino[modalType], notes: notesPayload ?? p.notes }
+          : p
+      ));
 
       const mensajes: Record<ModalType, string> = {
-        enviar:   'Postulación enviada al profesional. Él/ella agendará la cita.',
+        enviar:   'Postulación enviada a la psicóloga. Ella agendará la cita.',
         rechazar: 'Postulación rechazada.',
         atendido: 'Postulación marcada como atendida.',
-        derivar:  'Caso derivado al médico correctamente.',
       };
       toast.success(mensajes[modalType]);
       closeModal();
@@ -336,15 +321,6 @@ export default function VicerrectorPostuladosPage() {
                               Marcar atendido
                             </button>
                           )}
-                          {(p.status === 'ATENDIDO' || p.status === 'NOTIFICADO_PARA_CITA') && (
-                            <button
-                              onClick={() => openModal(p, 'derivar')}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 transition-colors"
-                            >
-                              <Stethoscope size={13} />
-                              Derivar al médico
-                            </button>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -361,10 +337,9 @@ export default function VicerrectorPostuladosPage() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
             <h3 className="font-bold text-lg text-gray-800">
-              {modalType === 'enviar'   && 'Enviar al profesional'}
+              {modalType === 'enviar'   && 'Enviar a la psicóloga'}
               {modalType === 'rechazar' && 'Rechazar postulación'}
               {modalType === 'atendido' && 'Confirmar atención'}
-              {modalType === 'derivar'  && 'Derivar al médico'}
             </h3>
 
             {/* Info del estudiante */}
@@ -378,16 +353,7 @@ export default function VicerrectorPostuladosPage() {
               <div className="bg-green-50 rounded-xl p-3 border border-green-100">
                 <p className="text-xs text-green-700">
                   La postulación pasará a estado <strong>En revisión</strong>.
-                  El profesional de bienestar se encargará de agendar la cita y notificar al estudiante.
-                </p>
-              </div>
-            )}
-            {modalType === 'derivar' && (
-              <div className="bg-blue-50 rounded-xl p-3 border border-blue-100">
-                <p className="text-xs text-blue-700 flex items-center gap-1.5">
-                  <Stethoscope size={13} />
-                  Se creará una nueva postulación al servicio de <strong>Medicina</strong>.
-                  El médico de bienestar recibirá el caso.
+                  La psicóloga de bienestar se encargará de agendar la cita y notificar al estudiante.
                 </p>
               </div>
             )}
@@ -446,9 +412,8 @@ export default function VicerrectorPostuladosPage() {
               >
                 {actionLoading
                   ? 'Guardando...'
-                  : modalType === 'enviar'   ? 'Enviar al profesional'
+                  : modalType === 'enviar'   ? 'Enviar a la psicóloga'
                   : modalType === 'rechazar' ? 'Rechazar'
-                  : modalType === 'derivar'  ? 'Derivar al médico'
                   : 'Confirmar atención'}
               </button>
             </div>

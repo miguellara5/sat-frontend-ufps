@@ -71,13 +71,38 @@ export default function CitasPage() {
   const [reprForm, setReprForm]         = useState<ReprogramarActividadPayload>({});
   const [guardandoRepr, setGuardandoRepr] = useState(false);
 
-  // Listas para dropdowns
+  const [conflictoCrear, setConflictoCrear] = useState('');
+  const [conflictoRepr,  setConflictoRepr]  = useState('');
+
   const [profesionales, setProfesionales] = useState<AdminUser[]>([]);
   const [estudiantes, setEstudiantes]     = useState<{ codigo: string; nombre: string }[]>([]);
 
-  // Ordenamiento
   const [sortKey, setSortKey]   = useState<SortKey>('date');
   const [sortDir, setSortDir]   = useState<SortDir>('desc');
+
+  const checkConflicto = (fecha: string, hora: string, excludeId?: string): string => {
+    if (!fecha) return '';
+    if (hora) {
+      const conflicto = reuniones.find(r =>
+        r.id !== excludeId && r.date === fecha && r.time === hora
+      );
+      if (conflicto) return `Conflicto: ya existe "${conflicto.title}" el ${fecha} a las ${hora}.`;
+    } else {
+      const conflicto = reuniones.find(r =>
+        r.id !== excludeId && r.date === fecha && !r.time
+      );
+      if (conflicto) return `Conflicto: ya existe "${conflicto.title}" el ${fecha}.`;
+    }
+    return '';
+  };
+
+  useEffect(() => {
+    setConflictoCrear(form.date ? checkConflicto(form.date, form.time) : '');
+  }, [form.date, form.time, reuniones]);
+
+  useEffect(() => {
+    setConflictoRepr(reprId && reprForm.date ? checkConflicto(reprForm.date, reprForm.time ?? '', reprId) : '');
+  }, [reprForm.date, reprForm.time, reprId, reuniones]);
 
   const cargar = async () => {
     setLoading(true);
@@ -155,6 +180,7 @@ export default function CitasPage() {
   // Crear cita
   const handleCrear = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (conflictoCrear) { setError(conflictoCrear); return; }
     setGuardando(true); setError(null);
     try {
       const payload: CrearActividadPayload = {
@@ -188,6 +214,7 @@ export default function CitasPage() {
   const handleReprogramar = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reprId) return;
+    if (conflictoRepr) { setError(conflictoRepr); return; }
     setGuardandoRepr(true); setError(null);
     try {
       await citaService.reprogramar(reprId, reprForm);
@@ -267,10 +294,15 @@ export default function CitasPage() {
                   className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none"
                   placeholder="Sala, virtual, campus…" />
               </div>
+              {conflictoRepr && (
+                <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
+                  <X size={13} className="shrink-0" />{conflictoRepr}
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setReprId(null)}
                   className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">Cancelar</button>
-                <button type="submit" disabled={guardandoRepr}
+                <button type="submit" disabled={guardandoRepr || !!conflictoRepr}
                   className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl disabled:opacity-50">
                   <Check size={14} />{guardandoRepr ? 'Guardando...' : 'Confirmar'}
                 </button>
@@ -306,14 +338,19 @@ export default function CitasPage() {
               <label className="block text-xs font-medium text-gray-600 mb-1">Fecha *</label>
               <input type="date" required value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none" />
+                className={`w-full border rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none ${conflictoCrear ? 'border-red-400' : 'border-gray-300'}`} />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Hora</label>
               <input type="time" value={form.time}
                 onChange={(e) => setForm({ ...form, time: e.target.value })}
-                className="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none" />
+                className={`w-full border rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-400 focus:outline-none ${conflictoCrear ? 'border-red-400' : 'border-gray-300'}`} />
             </div>
+            {conflictoCrear && (
+              <div className="sm:col-span-2 p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
+                <X size={13} className="shrink-0" />{conflictoCrear}
+              </div>
+            )}
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-gray-600 mb-1">Lugar</label>
               <input value={form.location}
