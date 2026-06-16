@@ -18,7 +18,7 @@ interface BitacoraEntry {
 const ROL_LABEL: Record<string, string> = {
   docente: 'Docente',
   psicologo: 'Psicólogo',
-  coordinador: 'Coordinador / Admin',
+  jefe_de_plan: 'Jefe de Plan',
 };
 
 function normalizeEntry(raw: BitacoraEntry) {

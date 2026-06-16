@@ -10,14 +10,9 @@ export const ROLES = {
   VICERRECTOR:  'VICERRECTOR',
 } as const;
 
-/** Roles legacy → rol canónico (migración; VICERRECTOR ya es rol propio). */
-const ALIAS_JEFE_DE_PLAN = new Set(['DIRECTOR', 'COORDINADOR']);
-
 export function normalizeRol(rol: string | undefined | null): string {
   if (!rol) return '';
-  const upper = rol.trim().toUpperCase();
-  if (ALIAS_JEFE_DE_PLAN.has(upper)) return ROLES.JEFE_DE_PLAN;
-  return upper;
+  return rol.trim().toUpperCase();
 }
 
 export function esJefeDePlan(rol: string | undefined | null): boolean {

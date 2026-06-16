@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar, Clock, CheckCircle2, XCircle, Plus,
-  BookOpen, X, AlertCircle, Stethoscope, FileText,
+  BookOpen, X, AlertCircle, FileText,
 } from 'lucide-react';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';

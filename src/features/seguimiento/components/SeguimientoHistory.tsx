@@ -35,7 +35,7 @@ interface EventoTimeline {
 const ROL_CFG: Record<string, { dot: string; border: string; tagBg: string; tagText: string; label: string }> = {
   docente:     { dot: 'bg-blue-500',   border: 'border-blue-200',   tagBg: 'bg-blue-50',   tagText: 'text-blue-700',   label: 'Docente' },
   psicologo:   { dot: 'bg-purple-500', border: 'border-purple-200', tagBg: 'bg-purple-50', tagText: 'text-purple-700', label: 'Psicólogo/a' },
-  coordinador: { dot: 'bg-emerald-500',border: 'border-emerald-200',tagBg: 'bg-emerald-50',tagText: 'text-emerald-700',label: 'Jefe de Plan' },
+  jefe_de_plan: { dot: 'bg-emerald-500',border: 'border-emerald-200',tagBg: 'bg-emerald-50',tagText: 'text-emerald-700',label: 'Jefe de Plan' },
   vicerrector: { dot: 'bg-indigo-500', border: 'border-indigo-200', tagBg: 'bg-indigo-50', tagText: 'text-indigo-700', label: 'Vicerrector/a' },
 };
 

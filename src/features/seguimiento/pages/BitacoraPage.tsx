@@ -20,16 +20,14 @@ interface BinnacleEntry {
   fechaRegistro?: string;
 }
 
-type EntryRole = 'docente' | 'psicologo' | 'coordinador' | 'vicerrector' | 'medico' | 'estudiante';
+type EntryRole = 'docente' | 'psicologo' | 'jefe_de_plan' | 'vicerrector' | 'medico' | 'estudiante';
 
 const SEED_ROLE_TO_ENTRY: Record<string, EntryRole> = {
   DOCENTE:      'docente',
   PSICOLOGO:    'psicologo',
-  JEFE_DE_PLAN: 'coordinador',
+  JEFE_DE_PLAN: 'jefe_de_plan',
   MEDICO:       'medico',
   ESTUDIANTE:   'estudiante',
-  // legacy en datos antiguos
-  COORDINADOR:  'coordinador',
   VICERRECTOR:  'vicerrector',
 };
 
@@ -52,7 +50,7 @@ function normalizeEntry(raw: any): BinnacleEntry {
 /** Rol del usuario autenticado → rol a enviar en la bitácora */
 const ROLE_MAP: Record<string, EntryRole> = {
   DOCENTE:      'docente',
-  JEFE_DE_PLAN: 'coordinador',
+  JEFE_DE_PLAN: 'jefe_de_plan',
   PSICOLOGO:    'psicologo',
   MEDICO:       'medico',
   ESTUDIANTE:   'estudiante',
@@ -61,8 +59,8 @@ const ROLE_MAP: Record<string, EntryRole> = {
 const ROLE_LABEL: Record<string, string> = {
   docente:      'Docente',
   psicologo:    'Psicólogo',
-  coordinador:  'Coordinador',
-  vicerrector:  'Jefe de plan (hist.)',
+  jefe_de_plan: 'Jefe de Plan',
+  vicerrector:  'Vicerrector',
   medico:       'Médico',
   estudiante:   'Estudiante',
 };
@@ -70,7 +68,7 @@ const ROLE_LABEL: Record<string, string> = {
 const ROLE_BADGE: Record<string, string> = {
   docente:      'bg-amber-100 text-amber-700',
   psicologo:    'bg-purple-100 text-purple-700',
-  coordinador:  'bg-blue-100 text-blue-700',
+  jefe_de_plan: 'bg-blue-100 text-blue-700',
   vicerrector:  'bg-indigo-100 text-indigo-700',
   medico:       'bg-teal-100 text-teal-700',
   estudiante:   'bg-slate-100 text-slate-700',
@@ -116,7 +114,7 @@ export const BitacoraPage = () => {
   const baseUrl = studentDetailPath(estudianteId, { ...routeCtx, materiaId });
   const backUrl = baseUrl;
 
-  const roleBackend: EntryRole = ROLE_MAP[user?.rol ?? ''] ?? 'coordinador';
+  const roleBackend: EntryRole = ROLE_MAP[user?.rol ?? ''] ?? 'jefe_de_plan';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
