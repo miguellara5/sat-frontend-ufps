@@ -102,7 +102,7 @@ export const JefePlanPostularEstudiantePage = () => {
         applicantEmail: user?.email ?? undefined,
         jefePlanEmail:  user?.email ?? undefined, // el jefe es quien postula directamente
       });
-      await postulacionService.actualizarEstado(creada.id, 'IN_REVIEW');
+      await postulacionService.actualizarEstado(creada.id, 'EN_REVISION');
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {
         student: estudiante.codigo,
         text: `Postulación registrada por director ${user?.username ?? ''}. Categoría: ${categoria}. Motivo: ${justificacion.trim()}. Enviada a revisión del Vicerrector.`,

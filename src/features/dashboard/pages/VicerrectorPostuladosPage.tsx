@@ -116,7 +116,7 @@ export default function VicerrectorPostuladosPage() {
     }
 
     const estadoDestino: Record<ModalType, string> = {
-      enviar:   'EN_REVISION',
+      enviar:   'NOTIFICADO_PARA_CITA',
       rechazar: 'RECHAZADO',
       atendido: 'ATENDIDO',
     };
@@ -352,7 +352,7 @@ export default function VicerrectorPostuladosPage() {
             {modalType === 'enviar' && (
               <div className="bg-green-50 rounded-xl p-3 border border-green-100">
                 <p className="text-xs text-green-700">
-                  La postulación pasará a estado <strong>En revisión</strong>.
+                  La postulación pasará a estado <strong>Notificado para cita</strong>.
                   La psicóloga de bienestar se encargará de agendar la cita y notificar al estudiante.
                 </p>
               </div>

@@ -62,14 +62,14 @@ export const PostulacionDetallePage = () => {
   const handleAprobar = async () => {
     setSubmitting(true);
     // Director mueve a EN_REVISION: indica que revisó y eleva al vicerrector
-    await postulacionService.actualizarEstado(postulacion.id, 'IN_REVIEW', observacion.trim() || undefined);
+    await postulacionService.actualizarEstado(postulacion.id, 'EN_REVISION', observacion.trim() || undefined);
     setResultado('aprobada');
     setSubmitting(false);
   };
 
   const handleRechazar = async () => {
     setSubmitting(true);
-    await postulacionService.actualizarEstado(postulacion.id, 'REJECTED', observacion.trim() || undefined);
+    await postulacionService.actualizarEstado(postulacion.id, 'RECHAZADO', observacion.trim() || undefined);
     setResultado('rechazada');
     setSubmitting(false);
     setModo('idle');

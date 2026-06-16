@@ -108,7 +108,7 @@ export const postulacionService = {
 
   /**
    * Actualiza el estado de una postulación.
-   * estados backend válidos: IN_REVIEW | APPOINTMENT_SCHEDULED | ATTENDED | REJECTED
+   * estados backend válidos: EN_REVISION | NOTIFICADO_PARA_CITA | ATENDIDO | RECHAZADO
    */
   async actualizarEstado(
     id: string,
