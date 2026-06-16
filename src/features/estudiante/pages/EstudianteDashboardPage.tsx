@@ -2,16 +2,15 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, AlertTriangle, FileText, CheckCircle2, Clock, Stethoscope, Brain, Home, Send, X } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
-import { alertsApi, followupApi } from '../../../lib/axios';
+import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import type { EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
+import { riesgoService } from '../../alerts/services/riesgoService';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
 
-// Feature flag: auto-postulación habilitada por variable de entorno VITE_SELF_POSTULATION_ENABLED
 const SELF_POSTULATION_ENABLED = import.meta.env.VITE_SELF_POSTULATION_ENABLED === 'true';
 
-// ── Tipos locales ─────────────────────────────────────────────────────────────
 
 interface BinnacleEntry {
   id?: string;
@@ -21,14 +20,12 @@ interface BinnacleEntry {
   fechaRegistro?: string;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 const RIESGO_CONFIG: Record<string, { label: string; bg: string; text: string; border: string }> = {
   VERDE:    { label: 'Sin riesgo',      bg: 'bg-green-50',  text: 'text-green-700',  border: 'border-green-200' },
   AMARILLO: { label: 'Riesgo leve',     bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200' },
   NARANJA:  { label: 'Riesgo moderado', bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
   ROJO:     { label: 'Riesgo crítico',  bg: 'bg-red-50',    text: 'text-red-700',    border: 'border-red-200' },
-  // AC012: estado más grave — el estudiante ya activó la matrícula condicional
   AC012:    { label: 'AC012 – Matrícula Condicional', bg: 'bg-gray-900', text: 'text-white', border: 'border-gray-700' },
 };
 
@@ -72,18 +69,14 @@ export const EstudianteDashboardPage = () => {
     if (!codigo) return;
 
     Promise.allSettled([
-      // Riesgo: traer todos y filtrar por codigo
-      alertsApi
-        .get<{ estudiantes: EstudianteRiesgoSnapshot[] } | EstudianteRiesgoSnapshot[]>(
-          API_ENDPOINTS.alerts.todos
-        )
+      riesgoService.todos()
         .then((r) => {
-          const lista = Array.isArray(r.data) ? r.data : (r.data as { estudiantes: EstudianteRiesgoSnapshot[] }).estudiantes ?? [];
+          const lista = r.estudiantes ?? [];
           const mine = lista.find((e) => e.codigoEstudiante === codigo || e.documento === codigo);
           if (mine) setSnapshot(mine);
-        }),
+        })
+        .catch(() => { /* sin riesgo disponible */ }),
 
-      // Bitácora
       followupApi
         .get<BinnacleEntry[]>(API_ENDPOINTS.followup.binnacleByStudent(codigo))
         .then((r) => {
@@ -91,7 +84,6 @@ export const EstudianteDashboardPage = () => {
           setBinnacle(entries.slice(0, 5));
         }),
 
-      // Postulaciones
       followupApi
         .get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulacionesEstudiante(codigo))
         .then((r) => {
