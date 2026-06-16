@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar, Clock, CheckCircle2, XCircle, Plus,
-  Brain, Home, CalendarCheck, BookOpen, X, AlertCircle,
+  Brain, Home, CalendarCheck, BookOpen, X, AlertCircle, Stethoscope,
 } from 'lucide-react';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
@@ -181,6 +181,97 @@ function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: Nue
   );
 }
 
+// ── Modal derivar al médico ───────────────────────────────────────────────────
+
+interface DerivarMedicoModalProps {
+  cita: PostulacionBackend;
+  psicologoCode: string;
+  onClose: () => void;
+  onDerivada: () => void;
+}
+
+function DerivarMedicoModal({ cita, psicologoCode, onClose, onDerivada }: DerivarMedicoModalProps) {
+  const [notas, setNotas]   = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError]   = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true); setError('');
+    try {
+      // Crear nueva postulación hacia MEDICINA
+      await followupApi.post(
+        API_ENDPOINTS.followup.applications,
+        {
+          studentCode:   cita.studentCode,
+          studentName:   cita.studentName,
+          programCode:   cita.programCode,
+          applicantCode: psicologoCode,
+          applicantRole: 'PSICOLOGO',
+          reason:        notas.trim() || `Derivado desde psicología. Caso original: ${cita.reason}`,
+          servicio:      'MEDICINA',
+        },
+      );
+      onDerivada();
+    } catch {
+      setError('No se pudo derivar el caso. Intenta de nuevo.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
+            <Stethoscope size={18} className="text-blue-600" />
+            Derivar al médico
+          </h3>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+        </div>
+
+        <div className="bg-gray-50 rounded-xl p-4 space-y-1">
+          <p className="font-semibold text-gray-800 text-sm">{cita.studentName}</p>
+          <p className="text-xs text-gray-500">{cita.studentCode} · {cita.programCode}</p>
+          <p className="text-xs text-gray-600 mt-1">{cita.reason}</p>
+        </div>
+
+        <div className="bg-blue-50 rounded-xl p-3 border border-blue-100">
+          <p className="text-xs text-blue-700">
+            Se creará una nueva postulación al servicio de <strong>Medicina</strong>.
+            El médico de bienestar recibirá el caso para su seguimiento.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div>
+            <label className="text-xs font-medium text-gray-600 block mb-1">
+              Motivo / notas de derivación
+            </label>
+            <textarea
+              value={notas} onChange={(e) => setNotas(e.target.value)}
+              rows={3}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              placeholder="Describe el motivo por el que se deriva al médico..."
+            />
+          </div>
+          {error && <p className="text-xs text-red-600">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose}
+              className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Cancelar</button>
+            <button type="submit" disabled={saving}
+              className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2">
+              <Stethoscope size={14} />
+              {saving ? 'Derivando...' : 'Derivar al médico'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 // ── Modal marcar atendida ─────────────────────────────────────────────────────
 
 interface AtenderModalProps {
@@ -261,8 +352,9 @@ export default function PsicologoCitasPage() {
   const [citas, setCitas]           = useState<PostulacionBackend[]>([]);
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState('');
-  const [showNueva, setShowNueva]   = useState(false);
+  const [showNueva,  setShowNueva]  = useState(false);
   const [atendiendo, setAtendiendo] = useState<PostulacionBackend | null>(null);
+  const [derivando,  setDerivando]  = useState<PostulacionBackend | null>(null);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -393,7 +485,7 @@ export default function PsicologoCitasPage() {
                       <BookOpen size={13} />
                       Bitácora
                     </button>
-                    {p.status === 'APPOINTMENT_SCHEDULED' && (
+                    {(p.status === 'NOTIFICADO_PARA_CITA' || p.status === 'APPOINTMENT_SCHEDULED') && (
                       <button
                         onClick={() => setAtendiendo(p)}
                         className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
@@ -402,6 +494,13 @@ export default function PsicologoCitasPage() {
                         Marcar atendida
                       </button>
                     )}
+                    <button
+                      onClick={() => setDerivando(p)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200 rounded-lg hover:bg-teal-100 transition-colors"
+                    >
+                      <Stethoscope size={13} />
+                      Derivar al médico
+                    </button>
                   </div>
                 </div>
               </div>
@@ -424,6 +523,14 @@ export default function PsicologoCitasPage() {
           cita={atendiendo}
           onClose={() => setAtendiendo(null)}
           onAtendida={() => { setAtendiendo(null); void cargar(); }}
+        />
+      )}
+      {derivando && (
+        <DerivarMedicoModal
+          cita={derivando}
+          psicologoCode={user?.username ?? ''}
+          onClose={() => setDerivando(null)}
+          onDerivada={() => { setDerivando(null); void cargar(); }}
         />
       )}
     </div>

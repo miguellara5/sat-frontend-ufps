@@ -65,7 +65,7 @@ export const SeguimientoFormPage = () => {
             >
               <option value="docente">Docente</option>
               <option value="psicologo">Psicólogo</option>
-              <option value="coordinador">Coordinador</option>
+              <option value="jefe_de_plan">Jefe de Plan</option>
             </select>
             {errors.rol && <p className="mt-1 text-xs text-red-500">{errors.rol.message}</p>}
           </div>

@@ -36,6 +36,13 @@ export const API_ENDPOINTS = {
     actividadDesactivar:   (id: string) => `/activities/${id}/deactivate`,
     actividadReprogramar:  (id: string) => `/activities/${id}/reschedule`,
     actividadAsistentes:   (id: string) => `/activities/${id}/attendees`,
+    // Citas (colección separada "citas")
+    citas: '/citas',
+    citaById:        (id: string) => `/citas/${id}`,
+    citaActivar:     (id: string) => `/citas/${id}/activate`,
+    citaDesactivar:  (id: string) => `/citas/${id}/deactivate`,
+    citaReprogramar: (id: string) => `/citas/${id}/reschedule`,
+    citaAsistentes:  (id: string) => `/citas/${id}/attendees`,
     // aliases en inglés apuntando a rutas en español (compatibilidad)
     applications: '/postulaciones',             // POST crear
     applicationsGet: '/postulaciones/all',       // GET listar (sub-ruta explícita)

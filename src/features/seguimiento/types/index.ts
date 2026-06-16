@@ -1,4 +1,4 @@
-export type RolSeguimiento = 'docente' | 'psicologo' | 'coordinador';
+export type RolSeguimiento = 'docente' | 'psicologo' | 'jefe_de_plan';
 
 export interface Seguimiento {
   id?: string;

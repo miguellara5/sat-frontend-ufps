@@ -36,6 +36,7 @@ const PsicologoHistoriaPsicologicaPage      = lazy(() => import('../features/psi
 const PsicologoHistoriaFamiliarPage         = lazy(() => import('../features/psicologo/pages/PsicologoHistoriaFamiliarPage'));
 const MedicoDashboardPage                   = lazy(() => import('../features/medico/pages/MedicoDashboardPage'));
 const MedicoCasosPage                       = lazy(() => import('../features/medico/pages/MedicoCasosPage'));
+const MedicoCitasPage                       = lazy(() => import('../features/medico/pages/MedicoCitasPage'));
 const MedicoBitacoraPage                    = lazy(() => import('../features/medico/pages/MedicoBitacoraPage'));
 const MedicoPostuladosPage                  = lazy(() => import('../features/medico/pages/MedicoPostuladosPage'));
 const MedicoHistoriaClinicaPage             = lazy(() => import('../features/medico/pages/MedicoHistoriaClinicaPage'));
@@ -184,10 +185,10 @@ export const AppRoutes = () => (
               <Route path="medico"                                          element={<MedicoDashboardPage />} />
               <Route path="medico/postulados"                               element={<MedicoPostuladosPage />} />
               <Route path="medico/casos"                                    element={<MedicoCasosPage />} />
+              <Route path="medico/citas"                                    element={<MedicoCitasPage />} />
               <Route path="medico/bitacora/:codigoEstudiante"               element={<MedicoBitacoraPage />} />
               <Route path="medico/historia-clinica"                         element={<MedicoHistoriaClinicaPage />} />
               <Route path="medico/historia-clinica/:codigoEstudiante"       element={<MedicoHistoriaClinicaPage />} />
-              <Route path="citas"                                           element={<CitasPage />} />
             </Route>
 
             <Route path="perfil" element={<PerfilPage />} />
