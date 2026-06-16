@@ -267,6 +267,21 @@ export default function MedicoPostuladosPage() {
 
                 <div className="flex items-center gap-3 flex-shrink-0 flex-wrap">
                   <EstadoBadge status={p.status} />
+                  {/* Agendar cita (derivado por psicóloga → EN_REVISION) */}
+                  {p.status === 'EN_REVISION' && (
+                    <button
+                      onClick={() => agendarCita(p.id)}
+                      disabled={actionLoading === p.id}
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+                    >
+                      {actionLoading === p.id ? (
+                        <Clock size={12} className="animate-spin" />
+                      ) : (
+                        <CalendarPlus size={12} />
+                      )}
+                      Agendar cita
+                    </button>
+                  )}
                   <button
                     onClick={() => navigate(`/medico/historia-clinica/${p.studentCode}`)}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-blue-200 text-blue-700 rounded-lg hover:bg-blue-50 transition-colors"
