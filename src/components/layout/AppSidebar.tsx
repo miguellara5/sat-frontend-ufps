@@ -43,7 +43,6 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
   MEDICO: [
     { to: '/medico',          label: 'Dashboard',   icon: LayoutDashboard },
     { to: '/medico/casos',    label: 'Mis casos',   icon: Stethoscope     },
-    { to: '/medico/citas',    label: 'Citas',       icon: Clock           },
     { to: '/sugerencias',     label: 'Sugerencias', icon: MessageSquare   },
     { to: '/perfil',          label: 'Mi perfil',   icon: UserCircle      },
   ],
