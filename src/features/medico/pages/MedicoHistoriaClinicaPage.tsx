@@ -390,7 +390,7 @@ export default function MedicoHistoriaClinicaPage() {
       )}
 
       {/* Sin historia registrada */}
-      {!loading && !modoForm && codigo && historia === null && !error && (
+      {!loading && !modoForm && codigo && !historia && !error && (
         <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-8 text-center space-y-3">
           <Stethoscope size={36} className="mx-auto text-gray-300" />
           <p className="text-sm text-gray-500">

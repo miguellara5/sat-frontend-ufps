@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Stethoscope, Clock, CheckCircle2, CalendarCheck, RefreshCw, AlertCircle, FileText,
+  Stethoscope, Clock, CheckCircle2, CalendarCheck, RefreshCw, AlertCircle, FileText, CalendarPlus,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -12,6 +12,11 @@ import type { PostulacionBackend } from '../../materias/services/postulacionServ
 // ── Config de estados ─────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
+  EN_REVISION: {
+    label: 'Derivado por psicóloga',
+    color: 'bg-amber-100 text-amber-700',
+    Icon: Clock,
+  },
   NOTIFICADO_PARA_CITA: {
     label: 'Cita agendada',
     color: 'bg-green-100 text-green-700',
@@ -92,7 +97,7 @@ export default function MedicoPostuladosPage() {
       );
       const medicas = r.data.filter(
         (p) =>
-          p.status === 'NOTIFICADO_PARA_CITA' || p.status === 'ATENDIDO',
+          p.status === 'EN_REVISION' || p.status === 'NOTIFICADO_PARA_CITA' || p.status === 'ATENDIDO',
       );
       setPostulaciones(medicas);
     } catch {
@@ -102,12 +107,28 @@ export default function MedicoPostuladosPage() {
     }
   }
 
+  async function agendarCita(id: string) {
+    setActionLoading(id);
+    try {
+      await followupApi.put(
+        API_ENDPOINTS.followup.postulacionEstado(id),
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: null },
+      );
+      toast.success('Cita agendada — el estudiante será notificado');
+      void cargar();
+    } catch {
+      toast.error('No se pudo agendar la cita. Intenta de nuevo.');
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
   async function marcarAtendido(id: string) {
     setActionLoading(id);
     try {
       await followupApi.put(
-        API_ENDPOINTS.followup.applicationStatus(id),
-        { status: 'ATENDIDO', observaciones: 'Atención médica realizada.' },
+        API_ENDPOINTS.followup.postulacionEstado(id),
+        { estado: 'ATENDIDO', observacion: 'Atención médica realizada.' },
       );
       toast.success('Caso marcado como atendido');
       void cargar();
@@ -118,10 +139,9 @@ export default function MedicoPostuladosPage() {
     }
   }
 
-  const pendientes = postulaciones.filter(
-    (p) => p.status === 'NOTIFICADO_PARA_CITA',
-  ).length;
-  const atendidos = postulaciones.filter((p) => p.status === 'ATENDIDO').length;
+  const derivados  = postulaciones.filter((p) => p.status === 'EN_REVISION').length;
+  const pendientes = postulaciones.filter((p) => p.status === 'NOTIFICADO_PARA_CITA').length;
+  const atendidos  = postulaciones.filter((p) => p.status === 'ATENDIDO').length;
 
   const lista = filtroEstado
     ? postulaciones.filter((p) => p.status === filtroEstado)
@@ -135,7 +155,13 @@ export default function MedicoPostuladosPage() {
       />
 
       {/* Tarjetas resumen */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <StatCard
+          label="Derivados por psicóloga"
+          value={derivados}
+          Icon={Clock}
+          color="bg-amber-50 text-amber-600"
+        />
         <StatCard
           label="Con cita agendada"
           value={pendientes}
@@ -160,7 +186,8 @@ export default function MedicoPostuladosPage() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex gap-2 flex-wrap">
           {[
-            { value: '', label: 'Todos' },
+            { value: '',                     label: 'Todos' },
+            { value: 'EN_REVISION',          label: 'Derivados' },
             { value: 'NOTIFICADO_PARA_CITA', label: 'Con cita' },
             { value: 'ATENDIDO',             label: 'Atendidos' },
           ].map((f) => (
