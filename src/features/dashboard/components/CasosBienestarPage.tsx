@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
   BookOpen, X, CalendarPlus, CalendarCheck,
-  MapPin, Video, AlarmClock, ChevronUp, ChevronDown,
+  MapPin, Video, AlarmClock, ChevronUp, ChevronDown, Stethoscope,
 } from 'lucide-react';
 import {
   postulacionService,
@@ -12,6 +12,8 @@ import {
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
+import { useAuthStore } from '../../../store/authStore';
+import { toast } from 'react-hot-toast';
 
 export interface CasosBienestarConfig {
   title: string;
@@ -20,9 +22,9 @@ export interface CasosBienestarConfig {
   binnacleRole: string;
   agendarBitacoraLabel: string;
   atenderBitacoraLabel: string;
+  canDeriveToMedico?: boolean;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
   SIN_ATENDER:          { label: 'Pendiente revisión',  color: 'bg-gray-100   text-gray-600',  Icon: Clock        },
@@ -39,7 +41,6 @@ function formatDate(iso?: string) {
   return new Date(iso).toLocaleDateString('es-CO', { dateStyle: 'medium' });
 }
 
-/** Parsea los detalles de reunión guardados en observacion. */
 function parseCita(obs?: string): string | null {
   if (!obs) return null;
   const idx = obs.indexOf(TAG_REUNION);
@@ -47,7 +48,6 @@ function parseCita(obs?: string): string | null {
   return obs.slice(idx + TAG_REUNION.length).trim();
 }
 
-/** Formatea los datos de la reunión en el string que se guarda. */
 function formatCita(fecha: string, hora: string, modalidad: 'Presencial' | 'Virtual', lugar: string): string {
   const fechaFormateada = new Date(`${fecha}T${hora}`).toLocaleDateString('es-CO', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
@@ -55,7 +55,6 @@ function formatCita(fecha: string, hora: string, modalidad: 'Presencial' | 'Virt
   return `${TAG_REUNION} ${fechaFormateada} a las ${hora} · ${modalidad}${lugar ? ` · ${lugar}` : ''}`;
 }
 
-// ── Modal: agendar reunión ─────────────────────────────────────────────────────
 
 interface AgendarModalProps {
   postulacion: PostulacionBackend;
@@ -292,6 +291,7 @@ interface CasosBienestarPageProps {
 
 export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
   const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
@@ -300,6 +300,7 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError,   setActionError]   = useState('');
+  const [derivandoId,   setDerivandoId]   = useState<string | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -394,6 +395,38 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
         x.id === p.id ? { ...x, status: 'EN_REVISION' } : x));
     } catch (err) {
       console.error('[CasosBienestarPage] Error al tomar caso:', err);
+    }
+  };
+
+  // ── Derivar al médico (crea postulación MEDICINA y la pone EN_REVISION) ──────
+
+  const handleDerivarMedico = async (p: PostulacionBackend) => {
+    if (derivandoId) return;
+    setDerivandoId(p.id);
+    try {
+      // 1. Crear nueva postulación de servicio MEDICINA
+      const { data: creada } = await followupApi.post<PostulacionBackend>(
+        API_ENDPOINTS.followup.applications,
+        {
+          studentCode:   p.studentCode,
+          studentName:   p.studentName,
+          programCode:   p.programCode,
+          applicantCode: user?.username ?? '',
+          applicantRole: 'PSICOLOGO',
+          reason:        `Derivado por psicóloga para valoración médica. Caso original: ${p.reason ?? ''}`,
+          servicio:      'MEDICINA',
+        },
+      );
+      // 2. Mover a EN_REVISION (SIN_ATENDER → EN_REVISION es válido)
+      await followupApi.put(
+        API_ENDPOINTS.followup.postulacionEstado(creada.id),
+        { estado: 'EN_REVISION', observacion: null },
+      );
+      toast.success('Caso derivado al médico correctamente.');
+    } catch {
+      toast.error('No se pudo derivar al médico. Intenta de nuevo.');
+    } finally {
+      setDerivandoId(null);
     }
   };
 
@@ -652,6 +685,21 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                             >
                               <CheckCircle2 size={13} />
                               Registrar atención
+                            </button>
+                          )}
+
+                          {/* Derivar al médico (solo psicólogo, para casos EN_REVISION o con cita) */}
+                          {config.canDeriveToMedico && (enRevision || pendiente) && (
+                            <button
+                              onClick={() => handleDerivarMedico(p)}
+                              disabled={derivandoId === p.id}
+                              title="Derivar al médico"
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 disabled:opacity-50 transition-colors"
+                            >
+                              {derivandoId === p.id
+                                ? <Clock size={13} className="animate-spin" />
+                                : <Stethoscope size={13} />}
+                              Derivar al médico
                             </button>
                           )}
 

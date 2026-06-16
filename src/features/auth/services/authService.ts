@@ -62,6 +62,7 @@ export const authService = {
       username: codigo.trim(),
       rol: 'ESTUDIANTE',
     });
+    useAuthStore.getState().updateUser({ username: codigo.trim() });
   },
 
   loginPersonal: async (correo: string, password: string): Promise<void> => {

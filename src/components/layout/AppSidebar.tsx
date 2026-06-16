@@ -41,11 +41,13 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/perfil',                         label: 'Mi perfil',         icon: UserCircle      },
   ],
   MEDICO: [
-    { to: '/medico',          label: 'Dashboard',   icon: LayoutDashboard },
-    { to: '/medico/casos',    label: 'Mis casos',   icon: Stethoscope     },
-    { to: '/medico/citas',    label: 'Citas',       icon: Clock           },
-    { to: '/sugerencias',     label: 'Sugerencias', icon: MessageSquare   },
-    { to: '/perfil',          label: 'Mi perfil',   icon: UserCircle      },
+    { to: '/medico',                  label: 'Dashboard',      icon: LayoutDashboard },
+    { to: '/medico/postulados',       label: 'Postulados',     icon: ClipboardList   },
+    { to: '/medico/citas',            label: 'Citas',          icon: Clock           },
+    { to: '/medico/casos',            label: 'Mis casos',      icon: Stethoscope     },
+    { to: '/medico/historia-clinica', label: 'Hist. clínica',  icon: FileText        },
+    { to: '/sugerencias',             label: 'Sugerencias',    icon: MessageSquare   },
+    { to: '/perfil',                  label: 'Mi perfil',      icon: UserCircle      },
   ],
   ESTUDIANTE: [
     { to: '/estudiante', label: 'Mi estado', icon: ShieldAlert },

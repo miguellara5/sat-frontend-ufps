@@ -6,7 +6,6 @@
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 
-// ── Tipos ─────────────────────────────────────────────────────────────────────
 
 export interface HistoriaClinica {
   id: string;
@@ -38,7 +37,6 @@ export type ActualizarHistoriaClinicaPayload = Omit<
   'studentCode' | 'medicoCode'
 >;
 
-// ── Servicio ──────────────────────────────────────────────────────────────────
 
 export const historiaClinicaService = {
   obtenerPorEstudiante: async (
@@ -48,7 +46,7 @@ export const historiaClinicaService = {
       const { data } = await followupApi.get<HistoriaClinica>(
         API_ENDPOINTS.followup.medicoHistoriaClinicaByStudent(studentCode),
       );
-      return data;
+      return data ?? null; // backend retorna 204 (sin body) cuando no existe → data es undefined
     } catch {
       return null;
     }

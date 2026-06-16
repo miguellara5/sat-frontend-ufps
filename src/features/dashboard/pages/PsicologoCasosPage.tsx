@@ -7,6 +7,7 @@ const PSICOLOGO_CASOS_CONFIG = {
   binnacleRole: 'psicologo',
   agendarBitacoraLabel: '[Reunión agendada por psicóloga]',
   atenderBitacoraLabel: '[Atención psicológica]',
+  canDeriveToMedico: true,
 };
 
 export default function PsicologoCasosPage() {

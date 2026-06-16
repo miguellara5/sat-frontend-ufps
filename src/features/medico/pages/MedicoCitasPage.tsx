@@ -48,7 +48,7 @@ function NuevaCitaModal({ medicoCode, medicoName, onClose, onCreada }: NuevaCita
     setSaving(true);
     setError('');
     try {
-      // 1. Crear postulación como MEDICO
+      // 1. Crear postulación como MEDICO (queda en SIN_ATENDER)
       const create = await followupApi.post<PostulacionBackend>(
         API_ENDPOINTS.followup.applications,
         {
@@ -62,13 +62,14 @@ function NuevaCitaModal({ medicoCode, medicoName, onClose, onCreada }: NuevaCita
           servicio:      'MEDICINA',
         },
       );
-      // 2. Marcar directamente como NOTIFICADO_PARA_CITA
+      const id = create.data.id;
+      await followupApi.put(API_ENDPOINTS.followup.postulacionEstado(id), { estado: 'EN_REVISION', observacion: null });
       const notes = fecha
         ? `Cita: ${fecha}${hora ? ` a las ${hora}` : ''}${lugar ? ` · ${lugar}` : ''}`
         : undefined;
       await followupApi.put(
-        API_ENDPOINTS.followup.postulacionEstado(create.data.id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes },
+        API_ENDPOINTS.followup.postulacionEstado(id),
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null },
       );
       onCreada();
     } catch {
