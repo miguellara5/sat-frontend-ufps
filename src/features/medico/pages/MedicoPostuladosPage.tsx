@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Stethoscope, Clock, CheckCircle2, CalendarCheck, RefreshCw, AlertCircle,
+  Stethoscope, Clock, CheckCircle2, CalendarCheck, RefreshCw, AlertCircle, FileText,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -72,6 +73,7 @@ function EstadoBadge({ status }: { status: string }) {
 // ── Página ────────────────────────────────────────────────────────────────────
 
 export default function MedicoPostuladosPage() {
+  const navigate = useNavigate();
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState('');
@@ -236,8 +238,14 @@ export default function MedicoPostuladosPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-3 flex-shrink-0">
+                <div className="flex items-center gap-3 flex-shrink-0 flex-wrap">
                   <EstadoBadge status={p.status} />
+                  <button
+                    onClick={() => navigate(`/medico/historia-clinica/${p.studentCode}`)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-blue-200 text-blue-700 rounded-lg hover:bg-blue-50 transition-colors"
+                  >
+                    <FileText size={12} /> Historia clínica
+                  </button>
                   {p.status === 'NOTIFICADO_PARA_CITA' && (
                     <button
                       onClick={() => marcarAtendido(p.id)}
