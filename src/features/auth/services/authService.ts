@@ -25,11 +25,14 @@ function extractUserFromToken(token: string): User | null {
   const roles = payload.roles as string[] | undefined;
   const rol = roles?.[0];
   if (!rol) return null;
+  // Si el claim no viene en el token (tokens antiguos), asumimos que sí tiene contraseña.
+  const hasPassword = payload.hasPassword !== false;
   return {
     id:       String(payload.sub ?? ''),
     username: String(payload.username ?? ''),
     rol:      normalizeRol(rol),
     nombre:   String(payload.nombre ?? ''),
+    requiresPasswordSetup: !hasPassword,
   };
 }
 
@@ -117,5 +120,18 @@ export const authService = {
     } finally {
       useAuthStore.getState().logout();
     }
+  },
+
+  /**
+   * Solicita el envío del correo de restablecimiento de contraseña.
+   * El backend nunca revela si el correo existe o no en el sistema.
+   */
+  forgotPassword: async (email: string): Promise<void> => {
+    await authApi.post(API_ENDPOINTS.auth.forgotPassword, { email: email.trim() });
+  },
+
+  /** Completa el restablecimiento de contraseña usando el token recibido por correo. */
+  resetPassword: async (token: string, newPassword: string): Promise<void> => {
+    await authApi.post(API_ENDPOINTS.auth.resetPassword, { token, newPassword });
   },
 };

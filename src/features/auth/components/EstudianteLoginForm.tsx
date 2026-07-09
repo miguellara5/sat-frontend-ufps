@@ -148,7 +148,7 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
       <div className="mt-5 p-4 rounded-xl border border-blue-200 bg-blue-50">
         <p className="text-xs text-blue-700 leading-relaxed">
           <span className="font-semibold">¿Es tu primera vez?</span> Si es la primera vez que ingresas al sistema, deberás hacerlo a través de{' '}
-          <span className="font-semibold">Iniciar sesión con Google</span> usando tu correo institucional. Después podrás crear tu contraseña desde tu perfil.
+          <span className="font-semibold">Iniciar sesión con Google</span> usando tu correo institucional. El sistema te pedirá crear una contraseña justo después de ese primer ingreso.
         </p>
       </div>
     </Card>

@@ -13,6 +13,8 @@ export const API_ENDPOINTS = {
     adminRoles:   '/auth/admin/roles',
     mePassword:   '/auth/me/password',
     me:           '/auth/me',
+    forgotPassword: '/auth/forgot-password',
+    resetPassword:  '/auth/reset-password',
   },
   alerts: {
     ac012Legacy: '/alertas/riesgo/estudiantes/ac012',

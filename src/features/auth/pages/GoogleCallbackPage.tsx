@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
+import { useAuthStore } from '../../../store/authStore';
 import { toast } from 'react-hot-toast';
 
 /**
@@ -52,8 +53,14 @@ export default function GoogleCallbackPage() {
     authService
       .loginWithGoogle(code!, REDIRECT_URI)
       .then(() => {
+        const requiresPasswordSetup = useAuthStore.getState().user?.requiresPasswordSetup;
+        if (requiresPasswordSetup) {
+          toast.success('¡Bienvenido! Primero crea tu contraseña.');
+          navigate('/crear-contrasena', { replace: true });
+          return;
+        }
         toast.success('¡Bienvenido al sistema SAT!');
-        navigate('/dashboard', { replace: true });
+        navigate('/', { replace: true });
       })
       .catch((err) => {
         const msg: string =

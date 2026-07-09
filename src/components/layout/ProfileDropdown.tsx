@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserCircle, LogOut } from 'lucide-react';
+import { UserCircle, LogOut, HelpCircle } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { useTourStore } from '../../store/tourStore';
 import { authService } from '../../features/auth/services/authService';
 
 interface ProfileDropdownProps {
@@ -12,6 +13,7 @@ export const ProfileDropdown = ({ onClose }: ProfileDropdownProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const startTour = useTourStore((state) => state.startTour);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -46,6 +48,14 @@ export const ProfileDropdown = ({ onClose }: ProfileDropdownProps) => {
       >
         <UserCircle size={16} className="text-gray-400" />
         Perfil
+      </button>
+
+      <button
+        onClick={() => { startTour(); onClose(); }}
+        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+      >
+        <HelpCircle size={16} className="text-gray-400" />
+        Ver tutorial
       </button>
 
       <button

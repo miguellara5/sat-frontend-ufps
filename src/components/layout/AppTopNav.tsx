@@ -4,55 +4,8 @@ import { Bell, UserCircle } from 'lucide-react';
 import { ProfileDropdown } from './ProfileDropdown';
 import { useAuthStore } from '../../store/authStore';
 import { normalizeRol } from '../../config/roles';
+import { NAV_POR_ROL } from '../../config/navByRole';
 import logoUFPS from '../../assets/Logo-vertical.png';
-
-interface NavItem {
-  to: string;
-  label: string;
-}
-
-const NAV_POR_ROL: Record<string, NavItem[]> = {
-  DOCENTE: [
-    { to: '/materias',    label: 'Materias'    },
-    { to: '/sugerencias', label: 'Sugerencias' },
-  ],
-  // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes · Sugerencias
-  JEFE_DE_PLAN: [
-    { to: '/director/inicio',        label: 'Inicio'      },
-    { to: '/director/materias',      label: 'Materias'    },
-    { to: '/director/postulaciones', label: 'Postulados'  },
-    { to: '/director/reportes',      label: 'Reportes'    },
-    { to: '/sugerencias',            label: 'Sugerencias' },
-  ],
-  PSICOLOGO: [
-    { to: '/dashboard',       label: 'Dashboard'   },
-    { to: '/psicologo/citas', label: 'Citas'       },
-    { to: '/psicologo/casos', label: 'Mis casos'   },
-    { to: '/sugerencias',     label: 'Sugerencias' },
-  ],
-  MEDICO: [
-    { to: '/medico',                  label: 'Dashboard'        },
-    { to: '/medico/postulados',       label: 'Postulados'       },
-    { to: '/medico/citas',            label: 'Citas'            },
-    { to: '/medico/casos',            label: 'Mis casos'        },
-    { to: '/medico/historia-clinica', label: 'Historia clínica' },
-    { to: '/sugerencias',             label: 'Sugerencias'      },
-  ],
-  VICERRECTOR: [
-    { to: '/facultades',            label: 'Inicio'      },
-    { to: '/postulados',            label: 'Postulados'  },
-    { to: '/admin/usuarios',        label: 'Usuarios'    },
-    { to: '/citas',                 label: 'Citas'       },
-    { to: '/actividades',           label: 'Actividades' },
-    { to: '/sugerencias',           label: 'Sugerencias' },
-  ],
-  ESTUDIANTE: [
-    { to: '/estudiante',                    label: 'Mi estado'       },
-    { to: '/estudiante/historia-clinica',   label: 'Hist. Médica'    },
-    { to: '/estudiante/historia-psicologica', label: 'Hist. Psicológica' },
-    { to: '/estudiante/historia-familiar',  label: 'Hist. Familiar'  },
-  ],
-};
 
 const HOME_POR_ROL: Record<string, string> = {
   DOCENTE:      '/materias',
@@ -91,7 +44,7 @@ export const AppTopNav = ({
   return (
     <header className="bg-white border-b border-gray-100 px-6 flex items-center justify-between shrink-0 h-14 relative shadow-none">
       <div className="flex items-center gap-6 h-full">
-        <Link to={homeHref} className="flex items-center gap-2.5 shrink-0">
+        <Link to={homeHref} data-tour="home-logo" className="flex items-center gap-2.5 shrink-0">
           <img src={logoUFPS} alt="UFPS" className="h-8 object-contain" />
           <span className="text-sm font-bold hidden sm:block" style={{ color: '#C0392B' }}>SAT</span>
         </Link>
@@ -107,6 +60,7 @@ export const AppTopNav = ({
               <Link
                 key={to}
                 to={to}
+                data-tour={`nav-${to}`}
                 className={`flex items-center h-full px-3 text-sm font-medium border-b-2 transition-colors ${
                   isActive
                     ? 'border-red-600 text-red-600'
@@ -124,6 +78,7 @@ export const AppTopNav = ({
       <div className="flex items-center gap-1">
         {showNotifications && onOpenNotif && (
           <button
+            data-tour="notifications"
             onClick={onOpenNotif}
             className="relative p-2 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
             aria-label="Notificaciones"
@@ -142,6 +97,7 @@ export const AppTopNav = ({
 
         <div className="relative">
           <button
+            data-tour="profile-menu"
             onClick={() => setProfileOpen(!profileOpen)}
             className="flex items-center gap-2 p-1.5 rounded-xl text-gray-500 hover:bg-gray-100 transition-colors"
             aria-label="Perfil"
