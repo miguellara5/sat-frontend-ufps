@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { KeyRound, Eye, EyeOff } from 'lucide-react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
-import { Link } from 'react-router-dom';
 import { InputField } from '../../../../components/ui/InputField';
 
 interface PasswordFieldProps {
@@ -9,7 +8,6 @@ interface PasswordFieldProps {
   error?: string;
   hasError?: boolean;
   onClearError?: () => void;
-  showForgotLink?: boolean;
   label?: string;
 }
 
@@ -18,7 +16,6 @@ export const PasswordField = ({
   error,
   hasError,
   onClearError,
-  showForgotLink = true,
   label = 'Contraseña',
 }: PasswordFieldProps) => {
   const [show, setShow] = useState(false);
@@ -33,13 +30,6 @@ export const PasswordField = ({
       placeholder="••••••••"
       hasError={hasError}
       error={error}
-      labelSuffix={
-        showForgotLink ? (
-          <Link to="/recuperar-contrasena" className="text-xs font-medium" style={{ color: '#C0392B' }}>
-            ¿Olvidó su contraseña?
-          </Link>
-        ) : undefined
-      }
       rightElement={
         <button
           type="button"
