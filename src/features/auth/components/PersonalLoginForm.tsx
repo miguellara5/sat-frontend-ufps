@@ -1,5 +1,5 @@
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuthStore } from '../../../store/authStore';
 import { Mail, LogIn, ChevronLeft } from 'lucide-react';
@@ -122,7 +122,16 @@ export const PersonalLoginForm = ({ onBack }: PersonalLoginFormProps) => {
           onClearError={clearError}
         />
 
-        <RememberMe registration={register('rememberMe')} />
+        <div className="flex items-center justify-between">
+          <RememberMe registration={register('rememberMe')} />
+          <Link
+            to="/recuperar-contrasena"
+            className="text-xs font-medium hover:underline"
+            style={{ color: '#C0392B' }}
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
 
         <Button
           type="submit"
