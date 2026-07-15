@@ -120,7 +120,7 @@ export default function CitasPage() {
     cargar();
     // Cargar profesionales (médicos y psicólogos)
     adminService.listarUsuarios()
-      .then((users) => setProfesionales(users.filter(u => u.rol === 'PSICOLOGO' || u.rol === 'MEDICO')))
+      .then((users) => setProfesionales(users.filter(u => u.roles.includes('PSICOLOGO') || u.roles.includes('MEDICO'))))
       .catch(() => {/* fallback silencioso */});
     // Cargar estudiantes de postulaciones
     postulacionService.listar()
@@ -165,7 +165,7 @@ export default function CitasPage() {
     if (!p) { setForm({ ...form, profesionalCodigo: '', profesionalNombre: '' }); return; }
     setForm({
       ...form,
-      profesionalRol: (p.rol === 'MEDICO' ? 'MEDICO' : 'PSICOLOGO') as 'MEDICO' | 'PSICOLOGO' | '',
+      profesionalRol: (p.roles.includes('MEDICO') ? 'MEDICO' : 'PSICOLOGO') as 'MEDICO' | 'PSICOLOGO' | '',
       profesionalCodigo: p.id,
       profesionalNombre: `${p.nombre} ${p.apellido}`,
     });
