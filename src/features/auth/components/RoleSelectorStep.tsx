@@ -6,6 +6,7 @@ interface RolOption {
   id: Rol;
   label: string;
   description: string;
+  roles?: string;
   Icon: React.ElementType;
 }
 
@@ -20,6 +21,7 @@ const roles: RolOption[] = [
     id: 'personal',
     label: 'Docente / Administrativo',
     description: 'Accede con tu correo institucional',
+    roles: 'Docente, Jefe de Plan, Psicólogo, Médico y Vicerrector',
     Icon: Users,
   },
 ];
@@ -34,7 +36,7 @@ export const RoleSelectorStep = ({ onSelect }: RoleSelectorStepProps) => (
       ¿Cómo desea ingresar?
     </p>
     <div className="space-y-3">
-      {roles.map(({ id, label, description, Icon }) => (
+      {roles.map(({ id, label, description, roles: rolesIncluidos, Icon }) => (
         <button
           key={id}
           type="button"
@@ -54,7 +56,12 @@ export const RoleSelectorStep = ({ onSelect }: RoleSelectorStepProps) => (
             <p className="text-sm font-semibold text-gray-800 group-hover:text-red-700 transition-colors">
               {label}
             </p>
-            <p className="text-xs text-gray-400 mt-0.5 truncate">{description}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{description}</p>
+            {rolesIncluidos && (
+              <p className="text-[11px] text-gray-300 mt-0.5 truncate" title={rolesIncluidos}>
+                {rolesIncluidos}
+              </p>
+            )}
           </div>
           <ChevronRight
             size={18}
