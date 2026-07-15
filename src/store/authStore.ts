@@ -5,6 +5,7 @@ export interface User {
   nombre?: string;
   username: string;
   rol: string;
+  roles?: string[];
   email?: string;
   /** true si el usuario aún no tiene contraseña propia (p.ej. primer login con Google). */
   requiresPasswordSetup?: boolean;

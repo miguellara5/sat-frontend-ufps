@@ -22,15 +22,15 @@ function parseJwt(token: string) {
 function extractUserFromToken(token: string): User | null {
   const payload = parseJwt(token);
   if (!payload) return null;
-  const roles = payload.roles as string[] | undefined;
-  const rol = roles?.[0];
+  const rolesRaw = payload.roles as string[] | undefined;
+  const rol = rolesRaw?.[0];
   if (!rol) return null;
-  // Si el claim no viene en el token (tokens antiguos), asumimos que sí tiene contraseña.
   const hasPassword = payload.hasPassword !== false;
   return {
     id:       String(payload.sub ?? ''),
     username: String(payload.username ?? ''),
     rol:      normalizeRol(rol),
+    roles:    rolesRaw.map(normalizeRol),
     nombre:   String(payload.nombre ?? ''),
     requiresPasswordSetup: !hasPassword,
   };
