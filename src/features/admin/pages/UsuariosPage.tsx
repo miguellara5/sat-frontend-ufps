@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Users, Plus, Search, ShieldCheck, ShieldOff,
-  Key, Trash2, ChevronDown, X, CheckCircle2,
+  Key, Trash2, ChevronDown, X, CheckCircle2, Check,
 } from 'lucide-react';
 import { adminService, type AdminUser, type CrearUsuarioPayload } from '../services/adminService';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
@@ -14,9 +14,86 @@ const ROL_COLOR: Record<string, string> = {
   PSICOLOGO:    'bg-teal-100   text-teal-700',
   MEDICO:       'bg-green-100  text-green-700',
   ESTUDIANTE:   'bg-gray-100   text-gray-600',
+  VICERRECTOR:  'bg-purple-100 text-purple-700',
 };
 
-const ROLES_DEFAULT = ['DOCENTE', 'JEFE_DE_PLAN', 'PSICOLOGO', 'MEDICO', 'ESTUDIANTE'];
+const ROLES_DEFAULT = ['DOCENTE', 'JEFE_DE_PLAN', 'PSICOLOGO', 'MEDICO', 'ESTUDIANTE', 'VICERRECTOR'];
+
+function RoleChip({ rol }: { rol: string }) {
+  return (
+    <span className={`inline-flex text-xs font-semibold px-2.5 py-1 rounded-full ${ROL_COLOR[rol] ?? 'bg-gray-100 text-gray-700'}`}>
+      {rol}
+    </span>
+  );
+}
+
+// ── Selector múltiple de roles (una persona puede tener varios) ───────────────
+
+interface RolesMultiSelectProps {
+  allRoles: string[];
+  selected: string[];
+  onChange: (roles: string[]) => void;
+  compact?: boolean;
+}
+
+function RolesMultiSelect({ allRoles, selected, onChange, compact }: RolesMultiSelectProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  const toggle = (rol: string) => {
+    const next = selected.includes(rol)
+      ? selected.filter((r) => r !== rol)
+      : [...selected, rol];
+    onChange(next);
+  };
+
+  return (
+    <div className="relative inline-block" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={compact
+          ? 'flex flex-wrap items-center gap-1 pl-1 pr-6 py-1 rounded-full border border-transparent hover:border-gray-200 cursor-pointer text-left relative min-w-[90px]'
+          : 'w-full flex flex-wrap items-center gap-1.5 min-h-[42px] border border-gray-200 rounded-xl px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 bg-white text-left relative'}
+      >
+        {selected.length === 0 && (
+          <span className="text-xs text-gray-400">Selecciona roles…</span>
+        )}
+        {selected.map((r) => <RoleChip key={r} rol={r} />)}
+        <ChevronDown size={compact ? 11 : 14} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
+      </button>
+
+      {open && (
+        <div className="absolute z-20 mt-1 w-56 bg-white rounded-xl border border-gray-200 shadow-lg py-1 max-h-64 overflow-auto">
+          {allRoles.map((r) => {
+            const checked = selected.includes(r);
+            return (
+              <button
+                type="button"
+                key={r}
+                onClick={() => toggle(r)}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 text-left"
+              >
+                <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${checked ? 'bg-red-600 border-red-600' : 'border-gray-300'}`}>
+                  {checked && <Check size={11} className="text-white" />}
+                </span>
+                {r}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ── Formulario de creación ────────────────────────────────────────────────────
 
@@ -28,16 +105,20 @@ interface CrearFormProps {
 
 function CrearUsuarioForm({ roles, onCreado, onCancelar }: CrearFormProps) {
   const [form, setForm] = useState<CrearUsuarioPayload>({
-    nombre: '', apellido: '', correo: '', password: '', rol: roles[0] ?? 'DOCENTE',
+    nombre: '', apellido: '', correo: '', password: '', roles: [],
   });
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
 
-  const handle = (k: keyof CrearUsuarioPayload, v: string) =>
+  const handle = (k: 'nombre' | 'apellido' | 'correo' | 'password' | 'codigoSia' | 'carrera', v: string) =>
     setForm((prev) => ({ ...prev, [k]: v }));
+
+  const esEstudiante = form.roles.includes('ESTUDIANTE');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (form.roles.length === 0) { setError('Selecciona al menos un rol.'); return; }
+    if (esEstudiante && !form.codigoSia?.trim()) { setError('El código SIA es obligatorio para el rol Estudiante.'); return; }
     setLoading(true);
     setError('');
     try {
@@ -83,25 +164,42 @@ function CrearUsuarioForm({ roles, onCreado, onCancelar }: CrearFormProps) {
               className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300" />
           </label>
 
-          <div className="grid grid-cols-2 gap-4">
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Contraseña inicial</span>
-              <input required type="password" value={form.password} minLength={8}
-                onChange={(e) => handle('password', e.target.value)}
-                placeholder="Mínimo 8 caracteres"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300" />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Rol</span>
-              <div className="relative">
-                <select value={form.rol} onChange={(e) => handle('rol', e.target.value)}
-                  className="w-full appearance-none border border-gray-200 rounded-xl px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 bg-white">
-                  {roles.map((r) => <option key={r}>{r}</option>)}
-                </select>
-                <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-              </div>
-            </label>
-          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Contraseña inicial</span>
+            <input required type="password" value={form.password} minLength={8}
+              onChange={(e) => handle('password', e.target.value)}
+              placeholder="Mínimo 8 caracteres"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300" />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              Roles <span className="normal-case text-gray-400">(puede tener más de uno, ej. Docente y Estudiante)</span>
+            </span>
+            <RolesMultiSelect
+              allRoles={roles}
+              selected={form.roles}
+              onChange={(next) => setForm((prev) => ({ ...prev, roles: next }))}
+            />
+          </label>
+
+          {esEstudiante && (
+            <div className="grid grid-cols-2 gap-4 bg-gray-50 rounded-xl p-3">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Código SIA</span>
+                <input required value={form.codigoSia ?? ''}
+                  onChange={(e) => handle('codigoSia', e.target.value)}
+                  placeholder="1066000001"
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 bg-white" />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Carrera</span>
+                <input value={form.carrera ?? ''}
+                  onChange={(e) => handle('carrera', e.target.value)}
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 bg-white" />
+              </label>
+            </div>
+          )}
 
           {error && <p className="text-xs text-red-600">{error}</p>}
 
@@ -222,13 +320,14 @@ export default function UsuariosPage() {
     } catch { showToast('Error al cambiar el estado.'); }
   };
 
-  const handleRolChange = async (id: string, nuevoRol: string) => {
+  const handleRolesChange = async (id: string, nuevosRoles: string[]) => {
+    if (nuevosRoles.length === 0) { showToast('Debe tener al menos un rol.'); return; }
     try {
-      await adminService.cambiarRol(id, nuevoRol);
+      await adminService.cambiarRoles(id, nuevosRoles);
       setUsuarios((prev) => prev.map((u) =>
-        u.id === id ? { ...u, rol: nuevoRol } : u));
-      showToast('Rol actualizado.');
-    } catch { showToast('Error al cambiar el rol.'); }
+        u.id === id ? { ...u, roles: nuevosRoles } : u));
+      showToast('Roles actualizados.');
+    } catch { showToast('Error al cambiar los roles.'); }
   };
 
   const handleEliminar = async (id: string, correo: string) => {
@@ -246,7 +345,7 @@ export default function UsuariosPage() {
       u.nombre.toLowerCase().includes(q) ||
       u.apellido.toLowerCase().includes(q) ||
       u.correo.toLowerCase().includes(q);
-    const matchRol = !filtroRol || u.rol === filtroRol;
+    const matchRol = !filtroRol || u.roles.includes(filtroRol);
     return matchSearch && matchRol;
   });
 
@@ -347,7 +446,7 @@ export default function UsuariosPage() {
                 <tr className="bg-gray-50 border-b border-gray-100">
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Usuario</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Correo</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Rol</th>
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Roles</th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
                   <th className="text-right px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
                 </tr>
@@ -373,17 +472,14 @@ export default function UsuariosPage() {
                     {/* Correo */}
                     <td className="px-5 py-3.5 text-sm text-gray-600">{u.correo}</td>
 
-                    {/* Rol editable */}
+                    {/* Roles editables (varios a la vez) */}
                     <td className="px-5 py-3.5">
-                      <div className="relative inline-block">
-                        <select
-                          value={u.rol}
-                          onChange={(e) => handleRolChange(u.id, e.target.value)}
-                          className={`appearance-none text-xs font-semibold px-2.5 py-1 pr-6 rounded-full border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-red-200 ${ROL_COLOR[u.rol] ?? 'bg-gray-100 text-gray-700'}`}>
-                          {roles.map((r) => <option key={r} value={r}>{r}</option>)}
-                        </select>
-                        <ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
-                      </div>
+                      <RolesMultiSelect
+                        allRoles={roles}
+                        selected={u.roles}
+                        onChange={(next) => handleRolesChange(u.id, next)}
+                        compact
+                      />
                     </td>
 
                     {/* Estado */}

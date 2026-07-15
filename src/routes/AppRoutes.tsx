@@ -41,6 +41,9 @@ const MedicoBitacoraPage                    = lazy(() => import('../features/med
 const MedicoPostuladosPage                  = lazy(() => import('../features/medico/pages/MedicoPostuladosPage'));
 const MedicoHistoriaClinicaPage             = lazy(() => import('../features/medico/pages/MedicoHistoriaClinicaPage'));
 const GoogleCallbackPage                    = lazy(() => import('../features/auth/pages/GoogleCallbackPage'));
+const ForgotPasswordPage                    = lazy(() => import('../features/auth/pages/ForgotPasswordPage'));
+const ResetPasswordPage                     = lazy(() => import('../features/auth/pages/ResetPasswordPage'));
+const CrearContrasenaPage                   = lazy(() => import('../features/auth/pages/CrearContrasenaPage'));
 const UsuariosPage                          = lazy(() => import('../features/admin/pages/UsuariosPage'));
 const SugerenciasPage                       = lazy(() => import('../features/institucional/pages/SugerenciasPage'));
 const ActividadesPage                       = lazy(() => import('../features/institucional/pages/ActividadesPage'));
@@ -72,9 +75,20 @@ export const AppRoutes = () => (
 
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginRoute />} />
+            <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
           </Route>
 
           <Route path="/login/estudiante/google-callback" element={<GoogleCallbackPage />} />
+
+          <Route
+            path="/crear-contrasena"
+            element={
+              <PrivateRoute>
+                <CrearContrasenaPage />
+              </PrivateRoute>
+            }
+          />
 
           <Route
             element={

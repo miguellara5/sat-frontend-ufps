@@ -9,8 +9,12 @@ export interface AdminUser {
   nombre: string;
   apellido: string;
   correo: string;
-  rol: string;
+  /** Una misma persona puede tener varios roles a la vez (ej. Docente y Estudiante). */
+  roles: string[];
   estado: boolean;
+  codigoSia?: string | null;
+  carrera?: string | null;
+  semestre?: number | null;
 }
 
 export interface CrearUsuarioPayload {
@@ -18,7 +22,10 @@ export interface CrearUsuarioPayload {
   apellido: string;
   correo: string;
   password: string;
-  rol: string;
+  roles: string[];
+  codigoSia?: string;
+  carrera?: string;
+  semestre?: number;
 }
 
 export const adminService = {
@@ -41,8 +48,8 @@ export const adminService = {
     await authApi.patch(`/auth/admin/usuarios/${id}/estado`);
   },
 
-  async cambiarRol(id: string, rol: string): Promise<void> {
-    await authApi.patch(`/auth/admin/usuarios/${id}/rol`, { rol });
+  async cambiarRoles(id: string, roles: string[]): Promise<void> {
+    await authApi.patch(`/auth/admin/usuarios/${id}/rol`, { roles });
   },
 
   async cambiarPassword(id: string, password: string): Promise<void> {

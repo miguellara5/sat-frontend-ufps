@@ -8,7 +8,6 @@ interface PasswordFieldProps {
   error?: string;
   hasError?: boolean;
   onClearError?: () => void;
-  showForgotLink?: boolean;
   label?: string;
 }
 
@@ -17,7 +16,6 @@ export const PasswordField = ({
   error,
   hasError,
   onClearError,
-  showForgotLink = true,
   label = 'Contraseña',
 }: PasswordFieldProps) => {
   const [show, setShow] = useState(false);
@@ -32,13 +30,6 @@ export const PasswordField = ({
       placeholder="••••••••"
       hasError={hasError}
       error={error}
-      labelSuffix={
-        showForgotLink ? (
-          <a href="#" className="text-xs font-medium" style={{ color: '#C0392B' }}>
-            ¿Olvidó su contraseña?
-          </a>
-        ) : undefined
-      }
       rightElement={
         <button
           type="button"

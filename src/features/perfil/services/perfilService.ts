@@ -2,18 +2,31 @@ import { authApi } from '../../../lib/axios';
 import { useAuthStore } from '../../../store/authStore';
 
 export interface ChangePasswordPayload {
-  currentPassword: string;
+  /** Vacío/omitido cuando el usuario todavía no tiene contraseña (primer login con Google). */
+  currentPassword?: string;
   newPassword: string;
+}
+
+interface ChangePasswordApiResponse {
+  accessToken: string;
+  expiresIn: number;
+  sessionExpiresAt?: number;
 }
 
 export const perfilService = {
   /**
-   * Cambia la contraseña del usuario autenticado.
-   * Endpoint esperado: PUT /api/auth/me/password
-   * Si no existe en el backend actual, lanza error controlado para mostrarlo en la UI.
+   * Cambia (o establece por primera vez) la contraseña del usuario autenticado.
+   * Endpoint: PATCH /api/auth/me/password
+   * El backend re-emite un nuevo par de tokens (la sesión anterior queda invalidada
+   * por seguridad), así que la sesión local se actualiza con la respuesta.
    */
   changePassword: async (payload: ChangePasswordPayload): Promise<void> => {
-    await authApi.patch('/auth/me/password', payload);
+    const response = await authApi.patch<ChangePasswordApiResponse>('/auth/me/password', payload);
+    const { accessToken, expiresIn, sessionExpiresAt } = response.data;
+    if (accessToken) {
+      useAuthStore.getState().setToken(accessToken, expiresIn, sessionExpiresAt);
+      useAuthStore.getState().updateUser({ requiresPasswordSetup: false });
+    }
   },
 
   /**
