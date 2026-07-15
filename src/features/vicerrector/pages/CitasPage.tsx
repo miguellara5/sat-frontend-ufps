@@ -374,7 +374,7 @@ export default function CitasPage() {
                     <option value="">Sin asignar</option>
                     {profesionales.map(p => (
                       <option key={p.id} value={p.id}>
-                        {p.nombre} {p.apellido} ({p.rol === 'MEDICO' ? 'Médico/a' : 'Psicólogo/a'})
+                        {p.nombre} {p.apellido} ({p.roles.includes('MEDICO') ? 'Médico/a' : 'Psicólogo/a'})
                       </option>
                     ))}
                   </select>
