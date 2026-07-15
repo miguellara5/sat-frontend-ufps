@@ -10,7 +10,10 @@ import { followupApi } from '../../../lib/axios';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { PostulacionesStatCard } from '../../postulaciones/components/PostulacionesStatCard';
+import { Pagination } from '../../../components/ui/Pagination';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
+
+const PAGE_SIZE = 10;
 
 // ── Config estados ────────────────────────────────────────────────────────────
 
@@ -52,6 +55,8 @@ export default function VicerrectorPostuladosPage() {
   // Ordenamiento
   const [sortKey,  setSortKey]  = useState<SortKey>('createdAt');
   const [sortDir,  setSortDir]  = useState<SortDir>('desc');
+  const [page,     setPage]     = useState(1);
+  const [prevFiltroEstado, setPrevFiltroEstado] = useState(filtroEstado);
 
   useEffect(() => { loadPostulaciones(); }, []);
 
@@ -106,6 +111,15 @@ export default function VicerrectorPostuladosPage() {
     if (sortKey === 'status') return a.status.localeCompare(b.status) * dir;
     return ((a.createdAt ?? '') < (b.createdAt ?? '') ? -1 : 1) * dir;
   });
+
+  if (filtroEstado !== prevFiltroEstado) {
+    setPrevFiltroEstado(filtroEstado);
+    if (page !== 1) setPage(1);
+  }
+
+  const totalPages = Math.max(1, Math.ceil(sortedLista.length / PAGE_SIZE));
+  const paginaSegura = Math.min(page, totalPages);
+  const paginado = sortedLista.slice((paginaSegura - 1) * PAGE_SIZE, paginaSegura * PAGE_SIZE);
 
   async function handleAction() {
     if (!selected || !modalType) return;
@@ -253,7 +267,7 @@ export default function VicerrectorPostuladosPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {sortedLista.map((p) => {
+                {paginado.map((p) => {
                   const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.SIN_ATENDER;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
@@ -329,6 +343,15 @@ export default function VicerrectorPostuladosPage() {
               </tbody>
             </table>
           </div>
+        )}
+
+        {!loading && !error && lista.length > 0 && (
+          <Pagination
+            page={paginaSegura}
+            totalItems={sortedLista.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         )}
       </div>
 

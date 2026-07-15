@@ -9,6 +9,7 @@ interface PasswordFieldProps {
   hasError?: boolean;
   onClearError?: () => void;
   label?: string;
+  autoComplete?: string;
 }
 
 export const PasswordField = ({
@@ -17,6 +18,7 @@ export const PasswordField = ({
   hasError,
   onClearError,
   label = 'Contraseña',
+  autoComplete = 'current-password',
 }: PasswordFieldProps) => {
   const [show, setShow] = useState(false);
   const { ref, onChange: regOnChange, ...restReg } = registration;
@@ -28,6 +30,7 @@ export const PasswordField = ({
       icon={<KeyRound size={18} />}
       type={show ? 'text' : 'password'}
       placeholder="••••••••"
+      autoComplete={autoComplete}
       hasError={hasError}
       error={error}
       rightElement={

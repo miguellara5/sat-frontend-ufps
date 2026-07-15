@@ -9,7 +9,10 @@ import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import { estudiantePerfilPath, postulacionesListPath } from '../../shared/utils/rolePaths';
+import { Pagination } from '../../../components/ui/Pagination';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
+
+const PAGE_SIZE = 10;
 
 // ── Config estados ────────────────────────────────────────────────────────────
 
@@ -60,6 +63,8 @@ export const PostulacionesListPage = () => {
   const [observacion,   setObservacion]   = useState('');
   const [obsError,      setObsError]      = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [prevFiltroEstado, setPrevFiltroEstado] = useState(filtroEstado);
 
   useEffect(() => { loadPostulaciones(); }, []);
 
@@ -84,6 +89,15 @@ export const PostulacionesListPage = () => {
   const lista = filtroEstado
     ? postulaciones.filter((p) => p.status === filtroEstado)
     : postulaciones;
+
+  if (filtroEstado !== prevFiltroEstado) {
+    setPrevFiltroEstado(filtroEstado);
+    if (page !== 1) setPage(1);
+  }
+
+  const totalPages = Math.max(1, Math.ceil(lista.length / PAGE_SIZE));
+  const paginaSegura = Math.min(page, totalPages);
+  const paginado = lista.slice((paginaSegura - 1) * PAGE_SIZE, paginaSegura * PAGE_SIZE);
 
   function openModal(p: PostulacionBackend, type: ModalType) {
     setSelected(p);
@@ -244,7 +258,7 @@ export const PostulacionesListPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {lista.map((p) => {
+                {paginado.map((p) => {
                   const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.SIN_ATENDER;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
@@ -310,6 +324,15 @@ export const PostulacionesListPage = () => {
               </tbody>
             </table>
           </div>
+        )}
+
+        {!loading && !error && lista.length > 0 && (
+          <Pagination
+            page={paginaSegura}
+            totalItems={lista.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         )}
       </div>
 

@@ -58,7 +58,7 @@ export const RoleSelectorStep = ({ onSelect }: RoleSelectorStepProps) => (
             </p>
             <p className="text-xs text-gray-400 mt-0.5">{description}</p>
             {rolesIncluidos && (
-              <p className="text-[11px] text-gray-300 mt-0.5 truncate" title={rolesIncluidos}>
+              <p className="text-[11px] text-gray-300 mt-0.5 leading-snug">
                 {rolesIncluidos}
               </p>
             )}

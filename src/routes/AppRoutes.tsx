@@ -6,7 +6,7 @@ import RootLayout from '../layouts/RootLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { useAuthStore } from '../store/authStore';
-import { LoadingState } from '../components/feedback/LoadingState';
+import { FullPageLoader } from '../components/feedback/FullPageLoader';
 import { esJefeDePlan } from '../config/roles';
 import { SessionGuard } from '../components/SessionGuard';
 
@@ -49,6 +49,7 @@ const SugerenciasPage                       = lazy(() => import('../features/ins
 const ActividadesPage                       = lazy(() => import('../features/institucional/pages/ActividadesPage'));
 const CitasPage                             = lazy(() => import('../features/vicerrector/pages/CitasPage'));
 const EstudianteDashboardPage               = lazy(() => import('../features/estudiante/pages/EstudianteDashboardPage'));
+const ManualUsuarioPage                     = lazy(() => import('../features/ayuda/pages/ManualUsuarioPage'));
 
 const LoginRoute = () => {
   const token = useAuthStore((state) => state.token);
@@ -69,7 +70,7 @@ const HomeRedirect = () => {
 export const AppRoutes = () => (
   <BrowserRouter>
     <SessionGuard />
-    <Suspense fallback={<LoadingState message="Cargando..." />}>
+    <Suspense fallback={<FullPageLoader />}>
       <Routes>
         <Route element={<RootLayout />}>
 
@@ -206,6 +207,7 @@ export const AppRoutes = () => (
             </Route>
 
             <Route path="perfil" element={<PerfilPage />} />
+            <Route path="ayuda"  element={<ManualUsuarioPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { useNavigate, Link } from 'react-router-dom';
 import { useState } from 'react';
-import { CreditCard, User, LogIn, ChevronLeft } from 'lucide-react';
+import { CreditCard, User, LogIn, ChevronLeft, Info } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { authService } from '../services/authService';
 import { Alert }              from '../../../components/ui/Alert';
@@ -78,7 +78,7 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-1 text-xs font-medium text-gray-400 hover:text-gray-600 transition-colors mb-6"
+        className="-ml-2 mb-4 flex items-center gap-1 text-xs font-medium text-gray-400 hover:text-gray-600 transition-colors px-2 py-2 rounded-lg hover:bg-gray-50"
       >
         <ChevronLeft size={15} />
         Cambiar rol
@@ -106,6 +106,7 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
           label="Código"
           icon={<CreditCard size={18} />}
           placeholder="1234567"
+          autoComplete="username"
           hasError={fieldError}
           error={errors.codigo?.message}
           {...register('codigo', { required: 'El código es obligatorio' })}
@@ -115,7 +116,8 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
         <InputField
           label="Documento"
           icon={<User size={18} />}
-          placeholder="1234567890"
+          placeholder="Sin puntos ni espacios"
+          autoComplete="off"
           hasError={fieldError}
           error={errors.documento?.message}
           {...register('documento', { required: 'El documento es obligatorio' })}
@@ -127,6 +129,7 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
           error={errors.password?.message}
           hasError={fieldError}
           onClearError={clearError}
+          autoComplete="current-password"
         />
 
         <div className="flex items-center justify-between">
@@ -154,10 +157,10 @@ export const EstudianteLoginForm = ({ onBack }: EstudianteLoginFormProps) => {
 
       <GoogleLoginButton onClick={handleGoogleLogin} />
 
-      <div className="mt-5 p-4 rounded-xl border border-blue-200 bg-blue-50">
-        <p className="text-xs text-blue-700 leading-relaxed">
-          <span className="font-semibold">¿Es tu primera vez?</span> Si es la primera vez que ingresas al sistema, deberás hacerlo a través de{' '}
-          <span className="font-semibold">Iniciar sesión con Google</span> usando tu correo institucional. El sistema te pedirá crear una contraseña justo después de ese primer ingreso.
+      <div className="mt-5 flex items-start gap-2 p-3 rounded-xl border border-blue-200 bg-blue-50">
+        <Info size={14} className="text-blue-500 shrink-0 mt-0.5" />
+        <p className="text-xs text-blue-700 leading-snug">
+          <span className="font-semibold">¿Primera vez?</span> Ingresa con Google usando tu correo institucional; te pediremos crear tu contraseña justo después.
         </p>
       </div>
     </Card>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserCircle, LogOut, HelpCircle } from 'lucide-react';
+import { UserCircle, LogOut, HelpCircle, BookOpen } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useTourStore } from '../../store/tourStore';
 import { authService } from '../../features/auth/services/authService';
@@ -56,6 +56,14 @@ export const ProfileDropdown = ({ onClose }: ProfileDropdownProps) => {
       >
         <HelpCircle size={16} className="text-gray-400" />
         Ver tutorial
+      </button>
+
+      <button
+        onClick={() => { navigate('/ayuda'); onClose(); }}
+        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+      >
+        <BookOpen size={16} className="text-gray-400" />
+        Manual de usuario
       </button>
 
       <button

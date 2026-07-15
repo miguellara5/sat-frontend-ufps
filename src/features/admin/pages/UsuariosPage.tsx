@@ -5,6 +5,9 @@ import {
 } from 'lucide-react';
 import { adminService, type AdminUser, type CrearUsuarioPayload } from '../services/adminService';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
+import { Pagination } from '../../../components/ui/Pagination';
+
+const PAGE_SIZE = 10;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -291,6 +294,8 @@ export default function UsuariosPage() {
   const [showForm,  setShowForm]  = useState(false);
   const [toast,     setToast]     = useState('');
   const [passModal, setPassModal] = useState<{ id: string; correo: string } | null>(null);
+  const [page,      setPage]      = useState(1);
+  const [prevFiltroKey, setPrevFiltroKey] = useState(`${search}|${filtroRol}`);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -348,6 +353,16 @@ export default function UsuariosPage() {
     const matchRol = !filtroRol || u.roles.includes(filtroRol);
     return matchSearch && matchRol;
   });
+
+  const filtroKey = `${search}|${filtroRol}`;
+  if (filtroKey !== prevFiltroKey) {
+    setPrevFiltroKey(filtroKey);
+    if (page !== 1) setPage(1);
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtrado.length / PAGE_SIZE));
+  const paginaSegura = Math.min(page, totalPages);
+  const paginado = filtrado.slice((paginaSegura - 1) * PAGE_SIZE, paginaSegura * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -452,7 +467,7 @@ export default function UsuariosPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtrado.map((u, idx) => (
+                {paginado.map((u, idx) => (
                   <tr key={u.id} className={`${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'} hover:bg-gray-100/60 transition-colors border-b border-gray-50 last:border-0`}>
                     {/* Nombre */}
                     <td className="px-5 py-3.5">
@@ -518,6 +533,15 @@ export default function UsuariosPage() {
               </tbody>
             </table>
           </div>
+        )}
+
+        {!loading && !error && filtrado.length > 0 && (
+          <Pagination
+            page={paginaSegura}
+            totalItems={filtrado.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>
