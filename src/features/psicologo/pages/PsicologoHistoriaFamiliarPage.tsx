@@ -10,6 +10,7 @@ import {
   type HistoriaFamiliar,
   type CrearHistoriaFamiliarPayload,
 } from '../services/historiaFamiliarService';
+import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Formulario (crear / editar) ───────────────────────────────────────────────
 
@@ -275,7 +276,7 @@ export default function PsicologoHistoriaFamiliarPage() {
       {/* Carga */}
       {loading && (
         <div className="flex justify-center py-12">
-          <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-orange-500 animate-spin" />
+          <Spinner size={32} colorClass="border-t-orange-500" />
         </div>
       )}
 

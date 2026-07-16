@@ -5,7 +5,18 @@
  */
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
-import type { Postulacion, EstadoPostulacion } from '../types';
+import type { Postulacion, EstadoPostulacion, CategoriaRiesgo } from '../types';
+
+const CATEGORIAS_VALIDAS: CategoriaRiesgo[] = ['Académico', 'Económico', 'Individual', 'Institucional'];
+
+/** Extrae la categoría embebida como prefijo "[Categoria] ..." en el motivo, si existe. */
+function parseCategoriaYJustificacion(reason: string): { categoria: CategoriaRiesgo; justificacion: string } {
+  const match = reason?.match(/^\[(.+?)\]\s*/);
+  const candidata = match?.[1] as CategoriaRiesgo | undefined;
+  const categoria = candidata && CATEGORIAS_VALIDAS.includes(candidata) ? candidata : 'Académico';
+  const justificacion = match ? reason.slice(match[0].length) : reason;
+  return { categoria, justificacion };
+}
 
 // ── Tipos del backend (Application CQRS) ────────────────────────────────────
 
@@ -34,6 +45,7 @@ function toEstadoFrontend(status: string): EstadoPostulacion {
 
 /** Convierte una PostulacionBackend a Postulacion (formato frontend). */
 function toPostulacion(b: PostulacionBackend): Postulacion {
+  const { categoria, justificacion } = parseCategoriaYJustificacion(b.reason);
   return {
     id:                  b.id,
     estudianteId:        b.studentCode,
@@ -46,8 +58,8 @@ function toPostulacion(b: PostulacionBackend): Postulacion {
     docenteUsername:     b.applicantCode,
     docenteNombre:       b.applicantCode,
     carrera:             b.programCode,
-    categoria:           'Académico',
-    justificacion:       b.reason,
+    categoria,
+    justificacion,
     estado:              toEstadoFrontend(b.status),
     fechaPostulacion:    b.createdAt ? new Date(b.createdAt).getTime() : Date.now(),
     fechaResolucion:     b.updatedAt ? new Date(b.updatedAt).getTime() : undefined,

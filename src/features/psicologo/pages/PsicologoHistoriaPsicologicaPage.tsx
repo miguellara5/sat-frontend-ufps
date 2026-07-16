@@ -13,6 +13,7 @@ import {
   type HistoriaPsicologica,
   type MotivoConsulta,
 } from '../services/historiaPsicologicaService';
+import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Campo reutilizable (definido fuera del formulario para evitar pérdida de foco) ──
 
@@ -365,7 +366,7 @@ export default function PsicologoHistoriaPsicologicaPage() {
       {/* Resultado */}
       {loading && (
         <div className="flex justify-center py-12">
-          <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-purple-600 animate-spin" />
+          <Spinner size={32} colorClass="border-t-purple-600" />
         </div>
       )}
 

@@ -5,6 +5,7 @@ import type { EstudianteMateria, NivelRiesgo } from '../types';
 import type { PostulacionBackend } from '../services/postulacionService';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 
 type SortField = 'codigo' | 'nombre';
 type SortDir   = 'asc' | 'desc';
@@ -119,8 +120,10 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
     setPage(1);
   };
 
+  const debouncedSearch = useDebouncedValue(search, 250);
+
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
+    const q = debouncedSearch.toLowerCase().trim();
     return estudiantes.filter((e) => {
       const matchSearch = !q ||
         e.codigo.includes(q) ||
@@ -133,7 +136,7 @@ export const EstudiantesTable = ({ estudiantes, materiaId }: EstudiantesTablePro
       );
       return matchSearch && matchFiltro;
     });
-  }, [estudiantes, search, filtros]);
+  }, [estudiantes, debouncedSearch, filtros]);
 
   const sorted = useMemo(() => {
     if (!sortField) return filtered;

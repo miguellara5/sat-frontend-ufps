@@ -12,6 +12,7 @@ import type { Seguimiento }             from '../types';
 import type { Postulacion }             from '../../materias/types';
 import type { HistoriaPsicologica }     from '../../psicologo/services/historiaPsicologicaService';
 import type { HistoriaClinica }         from '../../medico/services/historiaClinicaService';
+import { Spinner } from '../../../components/ui/Spinner';
 
 
 type TipoEvento = 'bitacora' | 'postulacion' | 'psicologo' | 'medico';
@@ -223,7 +224,7 @@ export const SeguimientoHistory = ({ codigoEstudiante }: SeguimientoHistoryProps
       <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
         <h3 className="text-base font-semibold text-gray-800 mb-4">Historial de seguimiento</h3>
         <div className="flex items-center justify-center py-10 gap-3 text-gray-400">
-          <div className="w-5 h-5 rounded-full border-2 border-gray-300 border-t-blue-500 animate-spin" />
+          <Spinner size={20} thicknessClass="border-2" trackColorClass="border-gray-300" colorClass="border-t-blue-500" />
           <span className="text-sm">Cargando historial…</span>
         </div>
       </div>

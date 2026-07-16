@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
   CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
-  Send, ChevronUp, ChevronDown,
+  Send,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -12,6 +12,8 @@ import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { PostulacionesStatCard } from '../../postulaciones/components/PostulacionesStatCard';
 import { Pagination } from '../../../components/ui/Pagination';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import { Spinner } from '../../../components/ui/Spinner';
+import { SortIcon } from '../../../components/ui/SortIcon';
 
 const PAGE_SIZE = 10;
 
@@ -77,9 +79,11 @@ export default function VicerrectorPostuladosPage() {
   const citaAgendada = postulaciones.filter((p) => p.status === 'NOTIFICADO_PARA_CITA').length;
   const atendidos    = postulaciones.filter((p) => p.status === 'ATENDIDO').length;
 
-  const lista = filtroEstado
-    ? postulaciones.filter((p) => p.status === filtroEstado)
-    : postulaciones;
+  const lista = useMemo(() => (
+    filtroEstado
+      ? postulaciones.filter((p) => p.status === filtroEstado)
+      : postulaciones
+  ), [postulaciones, filtroEstado]);
 
   function openModal(p: PostulacionBackend, type: ModalType) {
     setSelected(p);
@@ -100,17 +104,13 @@ export default function VicerrectorPostuladosPage() {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortKey(key); setSortDir('asc'); }
   };
-  const SortIcon = ({ k }: { k: SortKey }) =>
-    sortKey === k
-      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
-      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
 
-  const sortedLista = [...lista].sort((a, b) => {
+  const sortedLista = useMemo(() => [...lista].sort((a, b) => {
     const dir = sortDir === 'asc' ? 1 : -1;
     if (sortKey === 'studentName') return a.studentName.localeCompare(b.studentName) * dir;
     if (sortKey === 'status') return a.status.localeCompare(b.status) * dir;
     return ((a.createdAt ?? '') < (b.createdAt ?? '') ? -1 : 1) * dir;
-  });
+  }), [lista, sortKey, sortDir]);
 
   if (filtroEstado !== prevFiltroEstado) {
     setPrevFiltroEstado(filtroEstado);
@@ -219,7 +219,7 @@ export default function VicerrectorPostuladosPage() {
 
         {loading && (
           <div className="flex justify-center py-16">
-            <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+            <Spinner size={40} />
           </div>
         )}
 
@@ -253,17 +253,18 @@ export default function VicerrectorPostuladosPage() {
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50/50">
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('studentName')}>
-                    Estudiante<SortIcon k="studentName" />
+                    Estudiante<SortIcon active={sortKey === 'studentName'} dir={sortDir} />
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Motivo</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Remitente</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('createdAt')}>
-                    Fecha<SortIcon k="createdAt" />
+                    Fecha<SortIcon active={sortKey === 'createdAt'} dir={sortDir} />
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('status')}>
-                    Estado<SortIcon k="status" />
+                    Estado<SortIcon active={sortKey === 'status'} dir={sortDir} />
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide w-px whitespace-nowrap">Perfil</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -298,28 +299,19 @@ export default function VicerrectorPostuladosPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
-                          {/* Ver Perfil - siempre visible */}
-                          <Link
-                            to={`/facultades/estudiante/${p.studentCode}`}
-                            state={{ codigo: p.studentCode, nombres: p.studentName, from: '/postulados' }}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors"
-                          >
-                            <UserCircle size={13} />
-                            Ver perfil
-                          </Link>
                           {/* Acciones según estado */}
                           {(p.status === 'EN_REVISION' || p.status === 'SIN_ATENDER') && (
                             <>
                               <button
                                 onClick={() => openModal(p, 'enviar')}
-                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition-colors"
+                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition-colors whitespace-nowrap"
                               >
                                 <Send size={13} />
                                 Enviar al profesional
                               </button>
                               <button
                                 onClick={() => openModal(p, 'rechazar')}
-                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
+                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors whitespace-nowrap"
                               >
                                 <Ban size={13} />
                                 Rechazar
@@ -329,12 +321,24 @@ export default function VicerrectorPostuladosPage() {
                           {p.status === 'NOTIFICADO_PARA_CITA' && (
                             <button
                               onClick={() => openModal(p, 'atendido')}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors"
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors whitespace-nowrap"
                             >
                               <CheckCircle2 size={13} />
                               Marcar atendido
                             </button>
                           )}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 w-px">
+                        <div className="flex justify-end">
+                          <Link
+                            to={`/facultades/estudiante/${p.studentCode}`}
+                            state={{ codigo: p.studentCode, nombres: p.studentName, from: '/postulados' }}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors whitespace-nowrap"
+                          >
+                            <UserCircle size={13} />
+                            Ver perfil
+                          </Link>
                         </div>
                       </td>
                     </tr>

@@ -1,19 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, BarChart3, ListChecks, Calendar, ChevronUp, ChevronDown } from 'lucide-react';
+import { Download, BarChart3, ListChecks, Calendar } from 'lucide-react';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
 import { NOMBRE_PROGRAMA_JEFE, COD_PROGRAMA_JEFE, PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../config/programaJefeDePlan';
 import { abrirVistaImprimibleListado } from '../utils/imprimirListadoHTML';
 import { Badge } from '../../../components/ui/Badge';
+import { SortIcon } from '../../../components/ui/SortIcon';
 
-// ── Tipos ordenamiento ────────────────────────────────────────────────────────
 type SortDir = 'asc' | 'desc';
 type SortKey = 'fecha' | 'estudiante' | 'estado' | 'categoria';
 
-// ── Conteos de riesgo (usados para las tarjetas de resumen) ───────────────────
 function conteosRiesgo(total: number, postulaciones: { estado: string }[]) {
-  // Con datos reales no tenemos nivel de riesgo por postulación, así que mostramos
-  // resumen de estados de postulaciones en lugar de niveles de riesgo académico.
   return {
     total,
     leve:     postulaciones.filter((e) => e.estado === 'PENDIENTE').length,
@@ -32,13 +29,11 @@ export const JefePlanReportesPage = () => {
   const postulaciones       = usePostulacionesStore((s) => s.postulaciones);
   const cargarPostulaciones = usePostulacionesStore((s) => s.cargar);
 
-  // Hidrata desde la API al montar
   useEffect(() => {
-    cargarPostulaciones(COD_PROGRAMA_JEFE);
+    cargarPostulaciones();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Filtra solo postulaciones del programa de este jefe de plan
   const postulacionesPrograma = useMemo(
     () => postulaciones.filter((p) =>
       p.carrera === NOMBRE_PROGRAMA_JEFE || p.carrera === COD_PROGRAMA_JEFE
@@ -56,22 +51,15 @@ export const JefePlanReportesPage = () => {
     };
   }, [postulacionesPrograma]);
 
-  // Conteos para las tarjetas (basados en estados reales)
   const countsRiesgo = useMemo(
     () => conteosRiesgo(postulacionesPrograma.length, postulacionesPrograma.map(p => ({ estado: p.estado }))),
     [postulacionesPrograma]
   );
 
-  // Filtrado por estado y ordenamiento
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortKey(key); setSortDir('asc'); }
   };
-
-  const SortIcon = ({ k }: { k: SortKey }) =>
-    sortKey === k
-      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
-      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
 
   const filtradas = useMemo(() => {
     const base = filtroEstado
@@ -224,17 +212,16 @@ export const JefePlanReportesPage = () => {
                 <thead>
                   <tr className="bg-gray-50 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                     <th className="px-6 py-3 cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('estudiante')}>
-                      Estudiante<SortIcon k="estudiante" />
+                      Estudiante<SortIcon active={sortKey === 'estudiante'} dir={sortDir} />
                     </th>
-                    <th className="px-6 py-3">Materia</th>
                     <th className="px-6 py-3 cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('estado')}>
-                      Estado<SortIcon k="estado" />
+                      Estado<SortIcon active={sortKey === 'estado'} dir={sortDir} />
                     </th>
                     <th className="px-6 py-3 cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('categoria')}>
-                      Categoría<SortIcon k="categoria" />
+                      Categoría<SortIcon active={sortKey === 'categoria'} dir={sortDir} />
                     </th>
                     <th className="px-6 py-3 cursor-pointer select-none hover:text-gray-700" onClick={() => toggleSort('fecha')}>
-                      Fecha<SortIcon k="fecha" />
+                      Fecha<SortIcon active={sortKey === 'fecha'} dir={sortDir} />
                     </th>
                   </tr>
                 </thead>
@@ -244,9 +231,6 @@ export const JefePlanReportesPage = () => {
                       <td className="px-6 py-3.5 text-gray-800">
                         {p.estudianteApellidos}, {p.estudianteNombres}
                         <span className="block text-xs text-gray-400 font-mono">{p.estudianteCodigo}</span>
-                      </td>
-                      <td className="px-6 py-3.5 text-gray-600">
-                        {p.materiaNombre ? `${p.materiaNombre}${p.materiaGrupo ? ' · ' + p.materiaGrupo : ''}` : <span className="text-gray-400 italic">—</span>}
                       </td>
                       <td className="px-6 py-3.5">
                         {p.estado === 'PENDIENTE' && <Badge color="amber">{p.estado}</Badge>}

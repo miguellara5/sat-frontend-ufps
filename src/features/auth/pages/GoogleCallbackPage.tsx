@@ -3,11 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { useAuthStore } from '../../../store/authStore';
 import { toast } from 'react-hot-toast';
+import { Spinner } from '../../../components/ui/Spinner';
 
-/**
- * URI de redirección - debe coincidir EXACTAMENTE con la registrada
- * en Google Cloud Console y con la que se usó al iniciar el flujo OAuth.
- */
 const REDIRECT_URI = `${window.location.origin}/login/estudiante/google-callback`;
 
 type State =
@@ -72,7 +69,7 @@ export default function GoogleCallbackPage() {
   if (state.status === 'loading') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-white">
-        <div className="w-14 h-14 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+        <Spinner size={56} />
         <p className="text-gray-500 font-medium text-sm">Verificando tu cuenta institucional…</p>
       </div>
     );

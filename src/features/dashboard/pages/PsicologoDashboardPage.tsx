@@ -5,6 +5,7 @@ import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { alertsApi, followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import { Spinner } from '../../../components/ui/Spinner';
 
 interface EstudianteAC012 {
   codigo: string;
@@ -110,7 +111,7 @@ export const PsicologoDashboardPage = () => {
         </div>
         {loading ? (
           <div className="flex justify-center py-10">
-            <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+            <Spinner size={32} />
           </div>
         ) : ac012.length === 0 ? (
           <p className="px-6 py-10 text-sm text-center text-gray-400">Sin datos disponibles.</p>

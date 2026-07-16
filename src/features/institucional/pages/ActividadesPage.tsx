@@ -3,8 +3,8 @@ import {
   Calendar, Plus, Pencil, Trash2, X, Check,
   Power, PowerOff, Clock, MapPin, Users, Download,
   UserCheck, AlertTriangle, Globe, BookOpen, Stethoscope, Brain, GraduationCap,
-  ChevronUp, ChevronDown,
 } from 'lucide-react';
+import { SortIcon } from '../../../components/ui/SortIcon';
 import {
   actividadService,
   type Actividad,
@@ -18,6 +18,7 @@ import {
 import { adminService, type AdminUser } from '../../admin/services/adminService';
 import { postulacionService } from '../../materias/services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
+import { Spinner } from '../../../components/ui/Spinner';
 
 type SortDir = 'asc' | 'desc';
 type SortKey = 'date' | 'title' | 'type';
@@ -196,10 +197,6 @@ export default function ActividadesPage() {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortKey(key); setSortDir('asc'); }
   };
-  const SortIcon = ({ k }: { k: SortKey }) =>
-    sortKey === k
-      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
-      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
 
   const sortLista = (arr: Actividad[]) => [...arr].sort((a, b) => {
     const dir = sortDir === 'asc' ? 1 : -1;
@@ -712,7 +709,7 @@ export default function ActividadesPage() {
           {([['date', 'Fecha'], ['title', 'Nombre'], ['type', 'Tipo']] as [SortKey, string][]).map(([k, label]) => (
             <button key={k} onClick={() => toggleSort(k)}
               className={`flex items-center gap-0.5 hover:text-red-600 transition-colors ${sortKey === k ? 'text-red-600 font-semibold' : ''}`}>
-              {label}<SortIcon k={k} />
+              {label}<SortIcon active={sortKey === k} dir={sortDir} />
             </button>
           ))}
         </div>
@@ -721,7 +718,7 @@ export default function ActividadesPage() {
       {/* ── Lista ─────────────────────────────────────────────────────────── */}
       {loading ? (
         <div className="flex items-center justify-center h-40 text-gray-400 text-sm gap-2">
-          <div className="w-5 h-5 rounded-full border-2 border-gray-300 border-t-red-500 animate-spin" />
+          <Spinner size={20} thicknessClass="border-2" trackColorClass="border-gray-300" colorClass="border-t-red-500" />
           Cargando actividades...
         </div>
       ) : lista.length === 0 ? (

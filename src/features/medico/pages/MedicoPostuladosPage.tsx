@@ -8,6 +8,7 @@ import { followupApi } from '../../../lib/axios';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Config de estados ─────────────────────────────────────────────────────────
 
@@ -215,7 +216,7 @@ export default function MedicoPostuladosPage() {
       {/* Estado de carga / error */}
       {loading && (
         <div className="flex justify-center py-16">
-          <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-blue-600 animate-spin" />
+          <Spinner size={32} colorClass="border-t-blue-600" />
         </div>
       )}
       {error && !loading && (

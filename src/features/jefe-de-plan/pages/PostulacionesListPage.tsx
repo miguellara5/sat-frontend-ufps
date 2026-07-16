@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
@@ -11,6 +11,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { estudiantePerfilPath, postulacionesListPath } from '../../shared/utils/rolePaths';
 import { Pagination } from '../../../components/ui/Pagination';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import { Spinner } from '../../../components/ui/Spinner';
 
 const PAGE_SIZE = 10;
 
@@ -86,9 +87,11 @@ export const PostulacionesListPage = () => {
   const enRevision = postulaciones.filter((p) => p.status === 'EN_REVISION').length;
   const rechazados = postulaciones.filter((p) => p.status === 'RECHAZADO').length;
 
-  const lista = filtroEstado
-    ? postulaciones.filter((p) => p.status === filtroEstado)
-    : postulaciones;
+  const lista = useMemo(() => (
+    filtroEstado
+      ? postulaciones.filter((p) => p.status === filtroEstado)
+      : postulaciones
+  ), [postulaciones, filtroEstado]);
 
   if (filtroEstado !== prevFiltroEstado) {
     setPrevFiltroEstado(filtroEstado);
@@ -219,7 +222,7 @@ export const PostulacionesListPage = () => {
 
         {loading && (
           <div className="flex justify-center py-16">
-            <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+            <Spinner size={40} />
           </div>
         )}
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, type ElementType } from 'react';
-import { Calendar, Plus, Clock, MapPin, X, Check, Users, Pencil, Stethoscope, Brain, GraduationCap, ChevronUp, ChevronDown } from 'lucide-react';
+import { Calendar, Plus, Clock, MapPin, X, Check, Users, Pencil, Stethoscope, Brain, GraduationCap } from 'lucide-react';
+import { SortIcon } from '../../../components/ui/SortIcon';
 import {
   citaService,
   type Actividad,
@@ -9,6 +10,7 @@ import {
 import { adminService, type AdminUser } from '../../admin/services/adminService';
 import { postulacionService } from '../../materias/services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
+import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -150,10 +152,6 @@ export default function CitasPage() {
     else { setSortKey(key); setSortDir('asc'); }
   };
 
-  const SortIcon = ({ k }: { k: SortKey }) =>
-    sortKey === k
-      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
-      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
 
   const proximas = reuniones.filter(esProxima);
   const pasadas  = reuniones.filter((r) => !esProxima(r));
@@ -435,7 +433,7 @@ export default function CitasPage() {
           {([['date', 'Fecha'], ['title', 'Título'], ['creatorName', 'Creador']] as [SortKey, string][]).map(([k, label]) => (
             <button key={k} onClick={() => toggleSort(k)}
               className={`flex items-center gap-0.5 hover:text-blue-600 transition-colors ${sortKey === k ? 'text-blue-600 font-semibold' : ''}`}>
-              {label}<SortIcon k={k} />
+              {label}<SortIcon active={sortKey === k} dir={sortDir} />
             </button>
           ))}
         </div>
@@ -444,7 +442,7 @@ export default function CitasPage() {
       {/* Lista */}
       {loading ? (
         <div className="flex items-center justify-center h-40 text-gray-400 text-sm gap-2">
-          <div className="w-5 h-5 rounded-full border-2 border-gray-300 border-t-blue-500 animate-spin" />
+          <Spinner size={20} thicknessClass="border-2" trackColorClass="border-gray-300" colorClass="border-t-blue-500" />
           Cargando citas...
         </div>
       ) : lista.length === 0 ? (

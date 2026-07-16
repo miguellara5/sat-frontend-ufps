@@ -3,6 +3,7 @@ import { BookOpen, Clock } from 'lucide-react';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
+import { Spinner } from '../../../components/ui/Spinner';
 
 interface BitacoraEntry {
   id?: string;
@@ -67,7 +68,7 @@ export function BienestarBitacoraPage({
 
       {loading && (
         <div className="flex justify-center py-12">
-          <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+          <Spinner size={32} />
         </div>
       )}
 

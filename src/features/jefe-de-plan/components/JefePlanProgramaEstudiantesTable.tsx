@@ -5,6 +5,7 @@ import type { EstudianteMateria, Materia, NivelRiesgo } from '../../materias/typ
 import { abrirVistaImprimibleListado } from '../utils/imprimirListadoHTML';
 import { NOMBRE_PROGRAMA_JEFE } from '../config/programaJefeDePlan';
 import { materiaNombre } from '../utils/listadoPrograma';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 
 type SortField = 'codigo' | 'nombre' | 'materia';
 type SortDir   = 'asc' | 'desc';
@@ -66,6 +67,7 @@ const ActionIconButton = ({ tooltip, onClick, hoverClass, children }: ActionIcon
     <button
       type="button"
       onClick={onClick}
+      aria-label={tooltip}
       className={`p-1.5 rounded-lg text-gray-400 transition-colors ${hoverClass}`}
     >
       {children}
@@ -114,8 +116,10 @@ export const JefePlanProgramaEstudiantesTable = ({
     setPage(1);
   };
 
+  const debouncedSearch = useDebouncedValue(search, 250);
+
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
+    const q = debouncedSearch.toLowerCase().trim();
     return estudiantes.filter((e) => {
       const matchSearch = !q ||
         e.codigo.includes(q) ||
@@ -129,7 +133,7 @@ export const JefePlanProgramaEstudiantesTable = ({
       );
       return matchSearch && matchFiltro;
     });
-  }, [estudiantes, search, filtros, materias]);
+  }, [estudiantes, debouncedSearch, filtros, materias]);
 
   const sorted = useMemo(() => {
     if (!sortField) return filtered;

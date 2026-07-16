@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Eye, UserPlus, ChevronLeft, ChevronRight, ArrowUp, ArrowDown } from 'lucide-react';
 import type { EstudianteMateria, NivelRiesgo } from '../../materias/types';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 
 type SortField = 'codigo' | 'nombre';
 type SortDir   = 'asc' | 'desc';
@@ -49,6 +50,7 @@ const ActionIconButton = ({ tooltip, onClick, hoverClass, children }: ActionIcon
     <button
       type="button"
       onClick={onClick}
+      aria-label={tooltip}
       className={`p-1.5 rounded-lg text-gray-400 transition-colors ${hoverClass}`}
     >
       {children}
@@ -114,8 +116,10 @@ export const JefePlanEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
     setPage(1);
   };
 
+  const debouncedSearch = useDebouncedValue(search, 250);
+
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
+    const q = debouncedSearch.toLowerCase().trim();
     return estudiantes.filter((e) => {
       const matchSearch = !q ||
         e.codigo.includes(q) ||
@@ -125,7 +129,7 @@ export const JefePlanEstudiantesTable = ({ estudiantes, materiaId }: Props) => {
       const matchFiltro = filtros.size === 0 || filtros.has(e.nivelRiesgo as NonNullable<NivelRiesgo>);
       return matchSearch && matchFiltro;
     });
-  }, [estudiantes, search, filtros]);
+  }, [estudiantes, debouncedSearch, filtros]);
 
   const sorted = useMemo(() => {
     if (!sortField) return filtered;

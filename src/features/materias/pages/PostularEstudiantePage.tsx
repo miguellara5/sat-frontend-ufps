@@ -97,10 +97,11 @@ export const PostularEstudiantePage = () => {
     const motivo = `[${categoria}] ${justificacion.trim()}`;
 
     try {
+      const codPrograma = estudiante.codPrograma ?? materiaId.split('-')[0];
       await postulacionService.crear({
         studentCode:    estudiante.codigo,
         studentName:    `${estudiante.nombres} ${estudiante.apellidos}`,
-        programCode:    estudiante.carrera ?? 'INGENIERÍA DE SISTEMAS',
+        programCode:    codPrograma,
         applicantCode:  user?.username ?? 'docente',
         applicantRole:  user?.rol ?? 'DOCENTE',
         reason:         motivo,

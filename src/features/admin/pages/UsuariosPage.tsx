@@ -1,11 +1,15 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   Users, Plus, Search, ShieldCheck, ShieldOff,
-  Key, Trash2, ChevronDown, X, CheckCircle2, Check,
+  Key, Trash2, ChevronDown, X, Check,
 } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import { adminService, type AdminUser, type CrearUsuarioPayload } from '../services/adminService';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Pagination } from '../../../components/ui/Pagination';
+import { Spinner } from '../../../components/ui/Spinner';
+import { ConfirmModal } from '../../../components/ui/ConfirmModal';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 
 const PAGE_SIZE = 10;
 
@@ -292,8 +296,9 @@ export default function UsuariosPage() {
   const [search,    setSearch]    = useState('');
   const [filtroRol, setFiltroRol] = useState('');
   const [showForm,  setShowForm]  = useState(false);
-  const [toast,     setToast]     = useState('');
   const [passModal, setPassModal] = useState<{ id: string; correo: string } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; correo: string } | null>(null);
+  const [deleting,  setDeleting]  = useState(false);
   const [page,      setPage]      = useState(1);
   const [prevFiltroKey, setPrevFiltroKey] = useState(`${search}|${filtroRol}`);
 
@@ -311,48 +316,52 @@ export default function UsuariosPage() {
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3000);
-  };
-
   const handleToggle = async (id: string) => {
     try {
       await adminService.toggleEstado(id);
       setUsuarios((prev) => prev.map((u) =>
         u.id === id ? { ...u, estado: !u.estado } : u));
-      showToast('Estado actualizado.');
-    } catch { showToast('Error al cambiar el estado.'); }
+      toast.success('Estado actualizado.');
+    } catch { toast.error('Error al cambiar el estado.'); }
   };
 
   const handleRolesChange = async (id: string, nuevosRoles: string[]) => {
-    if (nuevosRoles.length === 0) { showToast('Debe tener al menos un rol.'); return; }
+    if (nuevosRoles.length === 0) { toast.error('Debe tener al menos un rol.'); return; }
     try {
       await adminService.cambiarRoles(id, nuevosRoles);
       setUsuarios((prev) => prev.map((u) =>
         u.id === id ? { ...u, roles: nuevosRoles } : u));
-      showToast('Roles actualizados.');
-    } catch { showToast('Error al cambiar los roles.'); }
+      toast.success('Roles actualizados.');
+    } catch { toast.error('Error al cambiar los roles.'); }
   };
 
-  const handleEliminar = async (id: string, correo: string) => {
-    if (!window.confirm(`¿Eliminar al usuario ${correo}? Esta acción no se puede deshacer.`)) return;
+  const handleEliminar = (id: string, correo: string) => {
+    setConfirmDelete({ id, correo });
+  };
+
+  const confirmarEliminar = async () => {
+    if (!confirmDelete) return;
+    setDeleting(true);
     try {
-      await adminService.eliminarUsuario(id);
-      setUsuarios((prev) => prev.filter((u) => u.id !== id));
-      showToast('Usuario eliminado.');
-    } catch { showToast('Error al eliminar el usuario.'); }
+      await adminService.eliminarUsuario(confirmDelete.id);
+      setUsuarios((prev) => prev.filter((u) => u.id !== confirmDelete.id));
+      toast.success('Usuario eliminado.');
+      setConfirmDelete(null);
+    } catch { toast.error('Error al eliminar el usuario.'); }
+    finally { setDeleting(false); }
   };
 
-  const filtrado = usuarios.filter((u) => {
-    const q = search.toLowerCase();
+  const debouncedSearch = useDebouncedValue(search, 250);
+
+  const filtrado = useMemo(() => usuarios.filter((u) => {
+    const q = debouncedSearch.toLowerCase();
     const matchSearch = !q ||
       u.nombre.toLowerCase().includes(q) ||
       u.apellido.toLowerCase().includes(q) ||
       u.correo.toLowerCase().includes(q);
     const matchRol = !filtroRol || u.roles.includes(filtroRol);
     return matchSearch && matchRol;
-  });
+  }), [usuarios, debouncedSearch, filtroRol]);
 
   const filtroKey = `${search}|${filtroRol}`;
   if (filtroKey !== prevFiltroKey) {
@@ -366,19 +375,11 @@ export default function UsuariosPage() {
 
   return (
     <div className="space-y-6">
-      {/* Toast */}
-      {toast && (
-        <div className="fixed top-6 right-6 z-50 flex items-center gap-2 bg-gray-800 text-white text-sm px-4 py-3 rounded-xl shadow-lg animate-fade-in">
-          <CheckCircle2 size={16} className="text-green-400" />
-          {toast}
-        </div>
-      )}
-
       {/* Modales */}
       {showForm && (
         <CrearUsuarioForm
           roles={roles}
-          onCreado={(u) => { setUsuarios((prev) => [u, ...prev]); setShowForm(false); showToast('Usuario creado correctamente.'); }}
+          onCreado={(u) => { setUsuarios((prev) => [u, ...prev]); setShowForm(false); toast.success('Usuario creado correctamente.'); }}
           onCancelar={() => setShowForm(false)}
         />
       )}
@@ -386,10 +387,20 @@ export default function UsuariosPage() {
         <CambiarPassModal
           userId={passModal.id}
           correo={passModal.correo}
-          onDone={() => { setPassModal(null); showToast('Contraseña actualizada.'); }}
+          onDone={() => { setPassModal(null); toast.success('Contraseña actualizada.'); }}
           onCancelar={() => setPassModal(null)}
         />
       )}
+      <ConfirmModal
+        open={!!confirmDelete}
+        title="Eliminar usuario"
+        message={<>¿Eliminar al usuario <strong>{confirmDelete?.correo}</strong>? Esta acción no se puede deshacer.</>}
+        confirmLabel="Eliminar"
+        danger
+        loading={deleting}
+        onConfirm={confirmarEliminar}
+        onCancel={() => setConfirmDelete(null)}
+      />
 
       <RolePageHeader
         title="Gestión de usuarios"
@@ -434,7 +445,7 @@ export default function UsuariosPage() {
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {loading && (
           <div className="flex justify-center py-16">
-            <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+            <Spinner size={40} />
           </div>
         )}
 
@@ -511,18 +522,21 @@ export default function UsuariosPage() {
                         <button
                           onClick={() => handleToggle(u.id)}
                           title={u.estado ? 'Desactivar usuario' : 'Activar usuario'}
+                          aria-label={u.estado ? 'Desactivar usuario' : 'Activar usuario'}
                           className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors">
                           {u.estado ? <ShieldOff size={16} /> : <ShieldCheck size={16} />}
                         </button>
                         <button
                           onClick={() => setPassModal({ id: u.id, correo: u.correo })}
                           title="Cambiar contraseña"
+                          aria-label="Cambiar contraseña"
                           className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors">
                           <Key size={16} />
                         </button>
                         <button
                           onClick={() => handleEliminar(u.id, u.correo)}
                           title="Eliminar usuario"
+                          aria-label="Eliminar usuario"
                           className="p-2 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors">
                           <Trash2 size={16} />
                         </button>

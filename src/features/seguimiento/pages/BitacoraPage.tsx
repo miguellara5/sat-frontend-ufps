@@ -9,6 +9,7 @@ import type { NivelRiesgo } from '../../materias/types';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
+import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -224,7 +225,7 @@ export const BitacoraPage = () => {
             {/* Cargando */}
             {loading && (
               <div className="py-12 flex justify-center">
-                <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+                <Spinner size={32} />
               </div>
             )}
 

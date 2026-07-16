@@ -9,6 +9,7 @@ import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { useAuthStore } from '../../../store/authStore';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -418,7 +419,7 @@ export default function PsicologoCitasPage() {
       {/* Estado carga */}
       {loading && (
         <div className="flex justify-center py-16">
-          <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+          <Spinner size={32} />
         </div>
       )}
 

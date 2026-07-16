@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
   BookOpen, X, CalendarPlus, CalendarCheck,
-  MapPin, Video, AlarmClock, ChevronUp, ChevronDown, Stethoscope,
+  MapPin, Video, AlarmClock, Stethoscope,
 } from 'lucide-react';
 import {
   postulacionService,
@@ -14,6 +14,11 @@ import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { useAuthStore } from '../../../store/authStore';
 import { toast } from 'react-hot-toast';
+import { Spinner } from '../../../components/ui/Spinner';
+import { SortIcon } from '../../../components/ui/SortIcon';
+import { Pagination } from '../../../components/ui/Pagination';
+
+const PAGE_SIZE = 8;
 
 export interface CasosBienestarConfig {
   title: string;
@@ -214,7 +219,6 @@ function AgendarModal({ postulacion, onConfirm, onClose, loading, error }: Agend
   );
 }
 
-// ── Modal: registrar atención ─────────────────────────────────────────────────
 
 interface AtenderModalProps {
   postulacion: PostulacionBackend;
@@ -281,7 +285,6 @@ function AtenderModal({ postulacion, onConfirm, onClose, loading, error }: Atend
   );
 }
 
-// ── Página ────────────────────────────────────────────────────────────────────
 
 type ModalMode = 'agendar' | 'atender' | null;
 
@@ -362,7 +365,6 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     }
   };
 
-  // ── Registrar atención ───────────────────────────────────────────────────────
 
   const handleAtender = async (obs: string) => {
     if (!selected) return;
@@ -386,7 +388,6 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
     }
   };
 
-  // ── Tomar caso (SIN_ATENDER → EN_REVISION) ───────────────────────────────────
 
   const handleTomarCaso = async (p: PostulacionBackend) => {
     try {
@@ -444,16 +445,12 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
 
   const [sortKey, setSortKey] = useState<'studentName' | 'createdAt' | 'status'>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [page, setPage] = useState(1);
 
   const toggleSort = (key: 'studentName' | 'createdAt' | 'status') => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortKey(key); setSortDir('asc'); }
   };
-  const SortIcon = ({ k }: { k: 'studentName' | 'createdAt' | 'status' }) =>
-    sortKey === k
-      ? (sortDir === 'asc' ? <ChevronUp size={12} className="inline ml-0.5" /> : <ChevronDown size={12} className="inline ml-0.5" />)
-      : <ChevronUp size={12} className="inline ml-0.5 opacity-30" />;
-
   const lista = (filtro ? postulaciones.filter(p => p.status === filtro) : postulaciones)
     .sort((a, b) => {
       const dir = sortDir === 'asc' ? 1 : -1;
@@ -461,6 +458,12 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
       if (sortKey === 'status') return a.status.localeCompare(b.status) * dir;
       return ((a.createdAt ?? '') < (b.createdAt ?? '') ? -1 : 1) * dir;
     });
+
+  useEffect(() => { setPage(1); }, [filtro]);
+
+  const totalPages = Math.max(1, Math.ceil(lista.length / PAGE_SIZE));
+  const paginaSegura = Math.min(page, totalPages);
+  const paginado = lista.slice((paginaSegura - 1) * PAGE_SIZE, paginaSegura * PAGE_SIZE);
 
   const countNuevos    = postulaciones.filter(p => p.status === 'SIN_ATENDER').length;
   const countRevision  = postulaciones.filter(p => p.status === 'EN_REVISION').length;
@@ -536,22 +539,11 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
         ))}
       </div>
 
-      {/* Ordenamiento */}
-      <div className="flex gap-2 text-xs text-gray-500 items-center">
-        <span className="font-semibold">Ordenar por:</span>
-        {([['studentName', 'Estudiante'], ['status', 'Estado'], ['createdAt', 'Fecha']] as ['studentName' | 'createdAt' | 'status', string][]).map(([k, label]) => (
-          <button key={k} onClick={() => toggleSort(k)}
-            className={`flex items-center gap-0.5 hover:text-red-600 transition-colors ${sortKey === k ? 'text-red-600 font-semibold' : ''}`}>
-            {label}<SortIcon k={k} />
-          </button>
-        ))}
-      </div>
-
       {/* Tabla */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {loading && (
           <div className="flex justify-center py-16">
-            <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+            <Spinner size={40} />
           </div>
         )}
 
@@ -580,15 +572,30 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
             <table className="w-full">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Motivo</th>
+                  <th
+                    className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700"
+                    onClick={() => toggleSort('studentName')}
+                  >
+                    Estudiante<SortIcon active={sortKey === 'studentName'} dir={sortDir} />
+                  </th>
+                  <th
+                    className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700"
+                    onClick={() => toggleSort('createdAt')}
+                  >
+                    Motivo<SortIcon active={sortKey === 'createdAt'} dir={sortDir} />
+                  </th>
                   <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Reunión</th>
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
+                  <th
+                    className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide cursor-pointer select-none hover:text-gray-700"
+                    onClick={() => toggleSort('status')}
+                  >
+                    Estado<SortIcon active={sortKey === 'status'} dir={sortDir} />
+                  </th>
                   <th className="text-right px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
                 </tr>
               </thead>
               <tbody>
-                {lista.map((p, idx) => {
+                {paginado.map((p, idx) => {
                   const cfg            = ESTADO_CFG[p.status] ?? ESTADO_CFG['SIN_ATENDER'];
                   const pendiente      = p.status === 'NOTIFICADO_PARA_CITA';
                   const enRevision     = p.status === 'EN_REVISION';
@@ -641,60 +648,56 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                       </td>
 
                       {/* Acciones */}
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="px-5 py-3.5 align-middle">
+                        <div className="flex flex-col gap-1.5 w-[150px] ml-auto">
 
-                          {/* Tomar caso (SIN_ATENDER → EN_REVISION) */}
                           {sinAtender && (
                             <button
                               onClick={() => handleTomarCaso(p)}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
+                              className="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
                             >
                               <Clock size={13} />
                               Tomar caso
                             </button>
                           )}
 
-                          {/* Agendar reunión (EN_REVISION o NOTIFICADO sin fecha) */}
                           {(enRevision || (pendiente && !reunionAgendada)) && (
                             <button
                               onClick={() => openModal(p, 'agendar')}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
+                              className="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
                             >
                               <CalendarPlus size={13} />
                               Agendar reunión
                             </button>
                           )}
 
-                          {/* Reagendar (si ya hay reunión pero no fue atendida) */}
                           {pendiente && reunionAgendada && (
                             <button
                               onClick={() => openModal(p, 'agendar')}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors"
+                              className="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors"
                             >
                               <CalendarPlus size={13} />
                               Reagendar
                             </button>
                           )}
 
-                          {/* Registrar atención (NOTIFICADO_PARA_CITA) */}
                           {pendiente && (
                             <button
                               onClick={() => openModal(p, 'atender')}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors"
+                              className="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors"
                             >
                               <CheckCircle2 size={13} />
                               Registrar atención
                             </button>
                           )}
 
-                          {/* Derivar al médico (solo psicólogo, para casos EN_REVISION o con cita) */}
+                          {/* Acciones secundarias: mismo formato de botón con texto que las principales,
+                              solo que en estilo neutro/outline para marcarlas como secundarias */}
                           {config.canDeriveToMedico && (enRevision || pendiente) && (
                             <button
                               onClick={() => handleDerivarMedico(p)}
                               disabled={derivandoId === p.id}
-                              title="Derivar al médico"
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 disabled:opacity-50 transition-colors"
+                              className="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100 disabled:opacity-50 transition-colors"
                             >
                               {derivandoId === p.id
                                 ? <Clock size={13} className="animate-spin" />
@@ -702,14 +705,12 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                               Derivar al médico
                             </button>
                           )}
-
-                          {/* Bitácora */}
                           <button
                             onClick={() => navigate(config.bitacoraPath(p.studentCode))}
-                            title="Ver bitácora"
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                            className="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors"
                           >
-                            <BookOpen size={16} />
+                            <BookOpen size={13} />
+                            Ver bitácora
                           </button>
                         </div>
                       </td>
@@ -719,6 +720,15 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
               </tbody>
             </table>
           </div>
+        )}
+
+        {!loading && !error && lista.length > 0 && (
+          <Pagination
+            page={paginaSegura}
+            totalItems={lista.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>

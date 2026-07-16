@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users, AlertTriangle, RefreshCw,
@@ -13,6 +13,8 @@ import {
 } from '../../alerts/services/riesgoService';
 import { useAuthStore } from '../../../store/authStore';
 import { esJefeDePlan } from '../../../config/roles';
+import { Spinner } from '../../../components/ui/Spinner';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 
 // ── Semáforo Card (usado en PsicologoDashboard si se necesita) ─────────────────
 
@@ -183,19 +185,21 @@ function InstitucionalDashboard() {
       ? estudiantesPeriodo.filter((e) => e.esAc012).length
       : estudiantesPeriodo.filter((e) => !e.esAc012 && e.nivelRiesgo === key).length;
 
-  const filtrados = (() => {
+  const busquedaDebounced = useDebouncedValue(busqueda, 250);
+
+  const filtrados = useMemo(() => {
     let lista = estudiantesPeriodo;
     if (filtroNivel === 'AC012') lista = lista.filter((e) => e.esAc012);
     // Al filtrar por nivel de riesgo, excluir AC012 (tienen su propia categoría)
     else if (filtroNivel)        lista = lista.filter((e) => !e.esAc012 && e.nivelRiesgo === filtroNivel);
-    if (busqueda.trim()) {
-      const q = busqueda.toLowerCase();
+    if (busquedaDebounced.trim()) {
+      const q = busquedaDebounced.toLowerCase();
       lista = lista.filter((e) =>
         `${e.nombre} ${e.apellido}`.toLowerCase().includes(q) || e.codigoEstudiante.toLowerCase().includes(q),
       );
     }
     return lista;
-  })();
+  }, [estudiantesPeriodo, filtroNivel, busquedaDebounced]);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -234,7 +238,7 @@ function InstitucionalDashboard() {
       {/* Loader inicial */}
       {loading ? (
         <div className="flex justify-center py-20">
-          <div className="w-10 h-10 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" />
+          <Spinner size={40} />
         </div>
       ) : (
         <>
@@ -343,7 +347,7 @@ function InstitucionalDashboard() {
                   {filtroNivel && <button onClick={() => setFiltroNivel('')} className="ml-1 text-xs font-normal normal-case text-red-500 hover:underline">(ver todos)</button>}
                 </h2>
                 {loadingEstudiantes ? (
-                  <div className="flex justify-center py-12"><div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-red-600 animate-spin" /></div>
+                  <div className="flex justify-center py-12"><Spinner size={32} /></div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {SEMAFORO_CFG.map((cfg) => {
@@ -501,21 +505,23 @@ function PsicologoDashboard() {
       ? estudiantes.filter((e) => e.esAc012).length
       : estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === key).length;
 
-  const filtrados = (() => {
+  const busquedaDebounced = useDebouncedValue(busqueda, 250);
+
+  const filtrados = useMemo(() => {
     let lista = filtroNivel === 'AC012'
       ? estudiantes.filter((e) => e.esAc012)
       : filtroNivel
         // Al filtrar por nivel de riesgo, excluir AC012
         ? estudiantes.filter((e) => !e.esAc012 && e.nivelRiesgo === filtroNivel)
         : estudiantes.filter((e) => e.nivelRiesgo !== 'VERDE');
-    if (busqueda.trim()) {
-      const q = busqueda.toLowerCase();
+    if (busquedaDebounced.trim()) {
+      const q = busquedaDebounced.toLowerCase();
       lista = lista.filter((e) =>
         `${e.nombre} ${e.apellido}`.toLowerCase().includes(q) || e.codigoEstudiante.toLowerCase().includes(q),
       );
     }
     return lista;
-  })();
+  }, [estudiantes, filtroNivel, busquedaDebounced]);
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -596,7 +602,7 @@ function PsicologoDashboard() {
 
         {loading ? (
           <div className="flex justify-center py-14">
-            <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-teal-600 animate-spin" />
+            <Spinner size={32} colorClass="border-t-teal-600" />
           </div>
         ) : filtrados.length === 0 ? (
           <div className="py-14 text-center text-gray-400 text-sm flex flex-col items-center gap-3">

@@ -5,6 +5,7 @@ import type { EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoServi
 import type { NivelRiesgo } from '../../materias/types';
 import { abrirVistaImprimibleListado } from '../utils/imprimirListadoHTML';
 import { NOMBRE_PROGRAMA_JEFE } from '../config/programaJefeDePlan';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
@@ -45,6 +46,8 @@ export const JefePlanRiesgoEstudiantesTable = ({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
+  const debouncedSearch = useDebouncedValue(search, 250);
+
   const filtered = useMemo(() => {
     let lista = filtroNivel
       ? estudiantes.filter((e) =>
@@ -52,7 +55,7 @@ export const JefePlanRiesgoEstudiantesTable = ({
         )
       : estudiantes;
 
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     if (q) {
       lista = lista.filter(
         (e) =>
@@ -61,7 +64,7 @@ export const JefePlanRiesgoEstudiantesTable = ({
       );
     }
     return lista;
-  }, [estudiantes, filtroNivel, search]);
+  }, [estudiantes, filtroNivel, debouncedSearch]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);

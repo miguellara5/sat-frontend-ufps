@@ -11,6 +11,7 @@ import {
   type CrearHistoriaClinicaPayload,
   type ActualizarHistoriaClinicaPayload,
 } from '../services/historiaClinicaService';
+import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Campos del formulario ─────────────────────────────────────────────────────
 
@@ -346,7 +347,7 @@ export default function MedicoHistoriaClinicaPage() {
       {/* Cargando */}
       {loading && (
         <div className="flex justify-center py-12">
-          <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-blue-600 animate-spin" />
+          <Spinner size={32} colorClass="border-t-blue-600" />
         </div>
       )}
 

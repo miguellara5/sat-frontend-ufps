@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import type { RiesgoListResponse } from '../../alerts/services/riesgoService';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 
 type EstudianteRow = RiesgoListResponse['estudiantes'][number];
 
@@ -42,8 +43,10 @@ export const VicerrectorEstudiantesTable = ({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
+  const debouncedSearch = useDebouncedValue(search, 250);
+
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim();
+    const q = debouncedSearch.toLowerCase().trim();
     if (!q) return estudiantes;
     return estudiantes.filter(
       (e) =>
@@ -52,7 +55,7 @@ export const VicerrectorEstudiantesTable = ({
         e.apellido.toLowerCase().includes(q) ||
         (e.nombrePrograma ?? e.programa).toLowerCase().includes(q),
     );
-  }, [estudiantes, search]);
+  }, [estudiantes, debouncedSearch]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
