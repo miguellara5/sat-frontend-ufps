@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Users, Plus, Search, ShieldCheck, ShieldOff,
   Key, Trash2, ChevronDown, X, Check,
@@ -9,6 +9,7 @@ import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Pagination } from '../../../components/ui/Pagination';
 import { Spinner } from '../../../components/ui/Spinner';
 import { ConfirmModal } from '../../../components/ui/ConfirmModal';
+import { Popover } from '../../../components/ui/Popover';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 
 const PAGE_SIZE = 10;
@@ -44,17 +45,6 @@ interface RolesMultiSelectProps {
 }
 
 function RolesMultiSelect({ allRoles, selected, onChange, compact }: RolesMultiSelectProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onClickOutside);
-    return () => document.removeEventListener('mousedown', onClickOutside);
-  }, []);
-
   const toggle = (rol: string) => {
     const next = selected.includes(rol)
       ? selected.filter((r) => r !== rol)
@@ -63,42 +53,45 @@ function RolesMultiSelect({ allRoles, selected, onChange, compact }: RolesMultiS
   };
 
   return (
-    <div className="relative inline-block" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={compact
-          ? 'flex flex-wrap items-center gap-1 pl-1 pr-6 py-1 rounded-full border border-transparent hover:border-gray-200 cursor-pointer text-left relative min-w-[90px]'
-          : 'w-full flex flex-wrap items-center gap-1.5 min-h-[42px] border border-gray-200 rounded-xl px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 bg-white text-left relative'}
-      >
-        {selected.length === 0 && (
-          <span className="text-xs text-gray-400">Selecciona roles…</span>
-        )}
-        {selected.map((r) => <RoleChip key={r} rol={r} />)}
-        <ChevronDown size={compact ? 11 : 14} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
-      </button>
-
-      {open && (
-        <div className="absolute z-20 mt-1 w-56 bg-white rounded-xl border border-gray-200 shadow-lg py-1 max-h-64 overflow-auto">
-          {allRoles.map((r) => {
-            const checked = selected.includes(r);
-            return (
-              <button
-                type="button"
-                key={r}
-                onClick={() => toggle(r)}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 text-left"
-              >
-                <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${checked ? 'bg-red-600 border-red-600' : 'border-gray-300'}`}>
-                  {checked && <Check size={11} className="text-white" />}
-                </span>
-                {r}
-              </button>
-            );
-          })}
-        </div>
+    <Popover
+      className={compact ? 'inline-block' : 'w-full'}
+      matchTriggerWidth={!compact}
+      contentClassName={compact ? 'w-56' : 'min-w-[14rem]'}
+      trigger={({ open }) => (
+        <button
+          type="button"
+          className={compact
+            ? 'flex flex-wrap items-center gap-1 pl-1 pr-6 py-1 rounded-full border border-transparent hover:border-gray-200 cursor-pointer text-left relative min-w-[90px]'
+            : 'w-full flex flex-wrap items-center gap-1.5 min-h-[42px] border border-gray-200 rounded-xl px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 bg-white text-left relative'}
+        >
+          {selected.length === 0 && (
+            <span className="text-xs text-gray-400">Selecciona roles…</span>
+          )}
+          {selected.map((r) => <RoleChip key={r} rol={r} />)}
+          <ChevronDown
+            size={compact ? 11 : 14}
+            className={`absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-60 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
       )}
-    </div>
+    >
+      {allRoles.map((r) => {
+        const checked = selected.includes(r);
+        return (
+          <button
+            type="button"
+            key={r}
+            onClick={() => toggle(r)}
+            className="w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 text-left transition-colors cursor-pointer"
+          >
+            <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${checked ? 'bg-red-600 border-red-600' : 'border-gray-300'}`}>
+              {checked && <Check size={11} className="text-white" />}
+            </span>
+            <span className="text-gray-700">{r}</span>
+          </button>
+        );
+      })}
+    </Popover>
   );
 }
 

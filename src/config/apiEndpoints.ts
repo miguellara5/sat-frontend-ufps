@@ -4,7 +4,8 @@
  */
 export const API_ENDPOINTS = {
   auth: {
-    login:        '/v1/auth/login',
+    loginStudent:        '/v1/auth/login/student',
+    loginStaff:        '/v1/auth/login/staff',
     refresh:      '/v1/auth/refresh',
     logout:       '/v1/auth/logout',
     validate:     '/v1/auth/validate',

@@ -55,10 +55,10 @@ function applySession(
 
 export const authService = {
 
-  loginEstudiante: async (codigo: string, _documento: string, password: string): Promise<void> => {
+  loginEstudiante: async (codigo: string, documento: string, password: string): Promise<void> => {
     const response = await authApi.post<TokenApiResponse>(
-      API_ENDPOINTS.auth.login,
-      { username: codigo.trim(), password },
+      API_ENDPOINTS.auth.loginStudent,
+      { codigo: codigo.trim(), documento: documento.trim(), password },
     );
     const { accessToken, expiresIn, sessionExpiresAt } = response.data;
     applySession(accessToken, expiresIn, sessionExpiresAt, {
@@ -70,8 +70,8 @@ export const authService = {
 
   loginPersonal: async (correo: string, password: string): Promise<void> => {
     const response = await authApi.post<TokenApiResponse>(
-      API_ENDPOINTS.auth.login,
-      { username: correo.trim(), password },
+      API_ENDPOINTS.auth.loginStaff,
+      { email: correo.trim(), password },
     );
     const { accessToken, expiresIn, sessionExpiresAt } = response.data;
     applySession(accessToken, expiresIn, sessionExpiresAt, {
