@@ -78,4 +78,9 @@ export const API_ENDPOINTS = {
     programaSemestreCursos: (programa: string, semestre: string) =>
       `/sia/programas/${programa}/semestres/${semestre}/cursos`,
   },
-} as const
+  reports: {
+    catalog: '/v1/reports/catalog',
+    byType: (type: string) => `/v1/reports/${type}`,
+    export: (type: string) => `/v1/reports/${type}/export`,
+  },
+} as const;

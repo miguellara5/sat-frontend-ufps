@@ -114,5 +114,6 @@ export const alertsApi   = createClient(API_BASE);
 export const studentApi  = createClient(API_BASE);
 export const followupApi = createClient(API_BASE);
 export const siaApi      = createClient(API_BASE);
+export const reportApi   = createClient(API_BASE);
 
 export const api = authApi;
