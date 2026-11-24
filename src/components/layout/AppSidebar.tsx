@@ -12,12 +12,18 @@ import logoUFPS from '../../assets/Logo-vertical.png';
 type NavItem = { to: string; label: string; icon: React.ElementType };
 
 const NAV_POR_ROL: Record<string, NavItem[]> = {
+  DOCENTE: [
+    { to: '/materias',    label: 'Materias',    icon: GraduationCap },
+    { to: '/reportes',    label: 'Reportes',    icon: FileText      },
+    { to: '/sugerencias', label: 'Sugerencias', icon: MessageSquare },
+    { to: '/perfil',      label: 'Mi perfil',   icon: UserCircle    },
+  ],
   // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes · Sugerencias
   JEFE_DE_PLAN: [
     { to: '/director/inicio',        label: 'Inicio',       icon: LayoutDashboard },
     { to: '/director/materias',      label: 'Materias',     icon: GraduationCap   },
     { to: '/director/postulaciones', label: 'Postulados',   icon: ClipboardList   },
-    { to: '/director/reportes',      label: 'Reportes',     icon: FileText        },
+    { to: '/reportes',               label: 'Reportes',     icon: FileText        },
     { to: '/sugerencias',            label: 'Sugerencias',  icon: MessageSquare   },
     { to: '/perfil',                 label: 'Mi perfil',    icon: UserCircle      },
   ],
@@ -28,6 +34,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/admin/usuarios',        label: 'Usuarios',     icon: Users           },
     { to: '/citas',                 label: 'Citas',        icon: Clock           },
     { to: '/actividades',           label: 'Actividades',  icon: Calendar        },
+    { to: '/reportes',              label: 'Reportes',     icon: FileText        },
     { to: '/sugerencias',           label: 'Sugerencias',  icon: MessageSquare   },
     { to: '/perfil',                label: 'Mi perfil',    icon: UserCircle      },
   ],
@@ -35,6 +42,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/dashboard',                      label: 'Dashboard',         icon: LayoutDashboard },
     { to: '/psicologo/citas',                label: 'Citas',             icon: Calendar        },
     { to: '/psicologo/casos',                label: 'Mis casos',         icon: Stethoscope     },
+    { to: '/reportes',                       label: 'Reportes',          icon: FileText        },
     { to: '/psicologo/historia-psicologica', label: 'Hist. Psicológica', icon: Brain           },
     { to: '/psicologo/historia-familiar',    label: 'Hist. Familiar',    icon: Home            },
     { to: '/sugerencias',                    label: 'Sugerencias',       icon: MessageSquare   },
@@ -45,6 +53,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/medico/postulados',       label: 'Postulados',     icon: ClipboardList   },
     { to: '/medico/citas',            label: 'Citas',          icon: Clock           },
     { to: '/medico/casos',            label: 'Mis casos',      icon: Stethoscope     },
+    { to: '/reportes',                label: 'Reportes',       icon: FileText        },
     { to: '/medico/historia-clinica', label: 'Hist. clínica',  icon: FileText        },
     { to: '/sugerencias',             label: 'Sugerencias',    icon: MessageSquare   },
     { to: '/perfil',                  label: 'Mi perfil',      icon: UserCircle      },

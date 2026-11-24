@@ -26,7 +26,8 @@ const PostulacionesListPage       = lazy(() => import('../features/jefe-de-plan/
 const PostulacionDetallePage               = lazy(() => import('../features/jefe-de-plan/pages/PostulacionDetallePage'));
 const JefePlanPostularEstudiantePage       = lazy(() => import('../features/jefe-de-plan/pages/JefePlanPostularEstudiantePage'));
 const JefePlanHomePage                      = lazy(() => import('../features/jefe-de-plan/pages/JefePlanHomePage'));
-const JefePlanReportesPage                  = lazy(() => import('../features/jefe-de-plan/pages/JefePlanReportesPage'));
+const ReportesDashboardPage                 = lazy(() => import('../features/reportes/pages/ReportesDashboardPage'));
+const ReportViewerPage                      = lazy(() => import('../features/reportes/pages/ReportViewerPage'));
 const DashboardPage                         = lazy(() => import('../features/dashboard/pages/DashboardPage'));
 const VicerrectorPostuladosPage             = lazy(() => import('../features/dashboard/pages/VicerrectorPostuladosPage'));
 const PsicologoCasosPage                    = lazy(() => import('../features/dashboard/pages/PsicologoCasosPage'));
@@ -115,7 +116,7 @@ export const AppRoutes = () => (
             {/* ── JEFE_DE_PLAN: Inicio · Materias · Postulados · Reportes ── */}
             <Route element={<RoleRoute roles={['JEFE_DE_PLAN']} />}>
               <Route path="director/inicio"   element={<JefePlanHomePage />} />
-              <Route path="director/reportes" element={<JefePlanReportesPage />} />
+              <Route path="director/reportes" element={<Navigate to="/reportes" replace />} />
               <Route path="director"          element={<Navigate to="/director/inicio" replace />} />
               <Route path="director/materias">
                 <Route index element={<JefePlanMateriasListPage />} />
@@ -170,6 +171,12 @@ export const AppRoutes = () => (
               <Route path="vicerrector/estudiante/:estudianteId/perfil-academico"  element={<PerfilAcademicoPage />} />
               <Route path="vicerrector/estudiante/:estudianteId/riesgos"           element={<RiesgosPage />} />
               <Route path="vicerrector/estudiante/:estudianteId/bitacora"          element={<BitacoraPage />} />
+            </Route>
+
+            {/* ── Reportes: todos los roles institucionales ─────────────── */}
+            <Route element={<RoleRoute roles={['DOCENTE', 'JEFE_DE_PLAN', 'PSICOLOGO', 'MEDICO', 'VICERRECTOR']} />}>
+              <Route path="reportes" element={<ReportesDashboardPage />} />
+              <Route path="reportes/:reportId" element={<ReportViewerPage />} />
             </Route>
 
             {/* ── Sugerencias: todos los roles institucionales ──────────── */}

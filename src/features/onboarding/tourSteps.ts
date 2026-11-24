@@ -8,6 +8,7 @@ const ROUTE_DESCRIPTIONS: Record<string, string> = {
   '/director/materias': 'Consulta las materias y estudiantes de tu programa.',
   '/director/postulaciones': 'Revisa y gestiona las postulaciones de seguimiento de estudiantes.',
   '/director/reportes': 'Genera reportes institucionales de tu programa.',
+  '/reportes': 'Módulo de reportes e indicadores SAT: consulta métricas consolidadas, filtra información y exporta en PDF o Excel.',
   '/dashboard': 'Vista general de los casos y estudiantes en seguimiento psicológico.',
   '/psicologo/citas': 'Agenda y consulta las citas de seguimiento programadas.',
   '/psicologo/casos': 'Consulta los casos de estudiantes que tienes a cargo.',

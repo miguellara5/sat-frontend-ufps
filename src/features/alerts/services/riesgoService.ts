@@ -50,6 +50,15 @@ export interface FacultadSia {
   programas: { codigo: string; nombre: string }[];
 }
 
+export interface PeriodoSia {
+  id: string;
+  nombre: string;
+  esActual: boolean;
+  ano?: number;
+  semestre?: number;
+  estado?: string;
+}
+
 export interface MateriaRiesgoSia {
   codigo:          string;
   nombre:          string;
@@ -104,6 +113,27 @@ const FACULTAD_MAP: Record<string, { id: string; nombre: string }> = {
   '2121': { id: 'FING', nombre: 'Facultad de Ingenierías' },
 };
 
+const FALLBACK_FACULTADES: FacultadSia[] = [
+  {
+    id: 'FING',
+    nombre: 'Facultad de Ingenierías',
+    programas: [
+      { codigo: '2118', nombre: 'Ingeniería de Sistemas' },
+      { codigo: '2119', nombre: 'Ingeniería Electrónica' },
+      { codigo: '2120', nombre: 'Ingeniería Industrial' },
+      { codigo: '2121', nombre: 'Ingeniería de Minas' },
+    ],
+  },
+  {
+    id: 'FCEA',
+    nombre: 'Facultad de Ciencias Económicas y Administrativas',
+    programas: [
+      { codigo: '2116', nombre: 'Administración de Empresas' },
+      { codigo: '2117', nombre: 'Contaduría Pública' },
+    ],
+  },
+];
+
 function buildFacultadesFromProgramas(programas: { codigo: string; nombre: string }[]): FacultadSia[] {
   const map = new Map<string, FacultadSia>();
   for (const prog of programas) {
@@ -134,7 +164,7 @@ export const riesgoService = {
       return r.data.map((p) => p.codigo);
     } catch (err) {
       console.warn('riesgoService.getProgramas: no disponible', err);
-      return [];
+      return ['2118', '2119', '2120', '2121', '2116', '2117'];
     }
   },
 
@@ -149,11 +179,28 @@ export const riesgoService = {
     // 2. Fallback: derivar facultades de la lista de programas
     try {
       const r = await siaApi.get<{ codigo: string; nombre: string }[]>(API_ENDPOINTS.sia.programas);
-      return buildFacultadesFromProgramas(r.data ?? []);
+      const derived = buildFacultadesFromProgramas(r.data ?? []);
+      if (derived.length > 0) return derived;
     } catch (err) {
       console.warn('riesgoService.getFacultades: no disponible', err);
-      return [];
     }
+    return FALLBACK_FACULTADES;
+  },
+
+  async getPeriodos(): Promise<PeriodoSia[]> {
+    try {
+      const r = await siaApi.get<PeriodoSia[]>(API_ENDPOINTS.sia.periodos);
+      if (r.data && r.data.length > 0) return r.data;
+    } catch (err) {
+      console.warn('riesgoService.getPeriodos: no disponible, usando fallback', err);
+    }
+    return [
+      { id: '2026-I', nombre: '2026-I (Actual)', esActual: true },
+      { id: '2025-II', nombre: '2025-II', esActual: false },
+      { id: '2025-I', nombre: '2025-I', esActual: false },
+      { id: '2024-II', nombre: '2024-II', esActual: false },
+      { id: '2024-I', nombre: '2024-I', esActual: false },
+    ];
   },
 
   async getMateriasRiesgo(
