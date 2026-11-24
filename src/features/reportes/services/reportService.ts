@@ -64,10 +64,7 @@ export const reportService = {
         error
       );
 
-      if (
-        reportType.toLowerCase() === 'risk_summary' ||
-        reportType.toLowerCase() === 'r2'
-      ) {
+      if (reportType.toLowerCase() === 'risk_summary') {
         return buildMockRiskSummaryReport(params);
       }
 
@@ -133,7 +130,7 @@ export const reportService = {
       );
       // Fallback offline: generar blob descriptivo legible
       const mockReport =
-        reportType.toLowerCase() === 'risk_summary' || reportType.toLowerCase() === 'r2'
+        reportType.toLowerCase() === 'risk_summary'
           ? buildMockRiskSummaryReport(params)
           : MOCK_REPORTS_BY_ID[reportType] ?? MOCK_DASHBOARD_REPORT;
       const content = `SAT UFPS - REPORTE EXPORTADO\n${mockReport.title}\n${mockReport.subtitle}\nGenerado: ${new Date().toLocaleString()}\nFormato: ${format.toUpperCase()}\n`;
