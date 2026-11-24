@@ -1,14 +1,10 @@
-import type { ReportMetadata, ReportData } from '../types/reportTypes';
+import type {
+  ReportMetadata,
+  ReportData,
+  ReportFilterParams,
+} from '../types/reportTypes';
 
 export const MOCK_REPORT_CATALOG: ReportMetadata[] = [
-  {
-    id: 'dashboard',
-    title: 'Dashboard de riesgo institucional',
-    description: 'Métricas y KPIs consolidados de riesgo institucional, distribución, bitácora y postulaciones a nivel universitario.',
-    category: 'INSTITUCIONAL',
-    supportedFormats: ['json', 'xls', 'pdf'],
-    availableFilters: ['period', 'faculty', 'program', 'riskLevel'],
-  },
   {
     id: 'risk_students',
     title: 'Listado de Priorización de Riesgo Académico',
@@ -285,112 +281,242 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
   ],
 };
 
-export const MOCK_RISK_SUMMARY_REPORT: ReportData = {
-  title: 'R2 · Resumen de riesgo por programa y período',
-  subtitle: 'Distribución y porcentaje de riesgo por programa · Período 2026-I',
-  generatedAt: new Date().toISOString(),
-  filters: [
-    { label: 'Período', value: '2026-I' },
-    { label: 'Facultad', value: 'Todas' },
-    { label: 'Programa', value: 'Todos' },
-  ],
-  widgets: [
-    {
-      widgetId: 'program_risk_chart',
-      title: 'Distribución acumulada por programa académico',
-      type: 'bar_chart',
-      orientation: 'horizontal',
-      stacked: true,
-      categories: [
-        'Ingeniería de Sistemas',
-        'Ingeniería Electrónica',
-        'Ingeniería Industrial',
-        'Administración de Empresas',
-        'Contaduría Pública',
-      ],
-      series: [
-        { name: 'Sin Riesgo', data: [180, 120, 140, 110, 80], color: '#16a34a' },
-        { name: 'Riesgo Leve', data: [65, 45, 55, 50, 45], color: '#eab308' },
-        { name: 'Riesgo Moderado', data: [40, 30, 35, 25, 20], color: '#f97316' },
-        { name: 'Riesgo Crítico', data: [20, 15, 18, 12, 10], color: '#dc2626' },
-        { name: 'AC012', data: [8, 5, 6, 4, 4], color: '#111827' },
-      ],
-    },
-    {
-      widgetId: 'program_risk_summary_table',
-      title: 'Resumen consolidado por programa académico',
-      type: 'table',
-      columns: [
-        { id: 'programa', header: 'Programa', align: 'left' },
-        { id: 'total', header: 'Total Est.', align: 'center' },
-        { id: 'verde', header: 'Sin riesgo', align: 'right' },
-        { id: 'amarillo', header: 'Leve', align: 'right' },
-        { id: 'naranja', header: 'Moderado', align: 'right' },
-        { id: 'rojo', header: 'Crítico', align: 'right' },
-        { id: 'ac012', header: 'AC012', align: 'right' },
-        { id: 'promedio', header: 'Promedio', align: 'right' },
-        { id: 'riesgoAlto', header: '% Alto Riesgo', align: 'right' },
-      ],
-      rows: [
-        {
-          programa: 'Ingeniería de Sistemas',
-          total: 313,
-          verde: '58%',
-          amarillo: '21%',
-          naranja: '13%',
-          rojo: '6%',
-          ac012: '2%',
-          promedio: '3.6',
-          riesgoAlto: '19%',
-        },
-        {
-          programa: 'Ingeniería Electrónica',
-          total: 215,
-          verde: '56%',
-          amarillo: '21%',
-          naranja: '14%',
-          rojo: '7%',
-          ac012: '2%',
-          promedio: '3.5',
-          riesgoAlto: '21%',
-        },
-        {
-          programa: 'Ingeniería Industrial',
-          total: 254,
-          verde: '55%',
-          amarillo: '22%',
-          naranja: '14%',
-          rojo: '7%',
-          ac012: '2%',
-          promedio: '3.5',
-          riesgoAlto: '21%',
-        },
-        {
-          programa: 'Administración de Empresas',
-          total: 201,
-          verde: '55%',
-          amarillo: '25%',
-          naranja: '12%',
-          rojo: '6%',
-          ac012: '2%',
-          promedio: '3.7',
-          riesgoAlto: '18%',
-        },
-        {
-          programa: 'Contaduría Pública',
-          total: 159,
-          verde: '50%',
-          amarillo: '28%',
-          naranja: '13%',
-          rojo: '6%',
-          ac012: '3%',
-          promedio: '3.4',
-          riesgoAlto: '19%',
-        },
-      ],
-    },
-  ],
+interface ProgramSeedData {
+  code: string;
+  name: string;
+  facultyId: string;
+  facultyName: string;
+  total: number;
+  verde: number;
+  amarillo: number;
+  naranja: number;
+  rojo: number;
+  ac012: number;
+  promedio: string;
+}
+
+const PROGRAM_SEEDS: ProgramSeedData[] = [
+  {
+    code: '2118',
+    name: 'Ingeniería de Sistemas',
+    facultyId: 'FING',
+    facultyName: 'Facultad de Ingenierías',
+    total: 313,
+    verde: 180,
+    amarillo: 65,
+    naranja: 40,
+    rojo: 20,
+    ac012: 8,
+    promedio: '3.6',
+  },
+  {
+    code: '2119',
+    name: 'Ingeniería Electrónica',
+    facultyId: 'FING',
+    facultyName: 'Facultad de Ingenierías',
+    total: 215,
+    verde: 120,
+    amarillo: 45,
+    naranja: 30,
+    rojo: 15,
+    ac012: 5,
+    promedio: '3.5',
+  },
+  {
+    code: '2120',
+    name: 'Ingeniería Industrial',
+    facultyId: 'FING',
+    facultyName: 'Facultad de Ingenierías',
+    total: 254,
+    verde: 140,
+    amarillo: 55,
+    naranja: 35,
+    rojo: 18,
+    ac012: 6,
+    promedio: '3.5',
+  },
+  {
+    code: '2121',
+    name: 'Ingeniería de Minas',
+    facultyId: 'FING',
+    facultyName: 'Facultad de Ingenierías',
+    total: 180,
+    verde: 95,
+    amarillo: 40,
+    naranja: 25,
+    rojo: 15,
+    ac012: 5,
+    promedio: '3.4',
+  },
+  {
+    code: '2116',
+    name: 'Administración de Empresas',
+    facultyId: 'FCEA',
+    facultyName: 'Facultad de Ciencias Económicas y Administrativas',
+    total: 201,
+    verde: 110,
+    amarillo: 50,
+    naranja: 25,
+    rojo: 12,
+    ac012: 4,
+    promedio: '3.7',
+  },
+  {
+    code: '2117',
+    name: 'Contaduría Pública',
+    facultyId: 'FCEA',
+    facultyName: 'Facultad de Ciencias Económicas y Administrativas',
+    total: 159,
+    verde: 80,
+    amarillo: 45,
+    naranja: 20,
+    rojo: 10,
+    ac012: 4,
+    promedio: '3.4',
+  },
+];
+
+export const buildMockRiskSummaryReport = (params?: ReportFilterParams): ReportData => {
+  const period = params?.period ?? '2026-I';
+  const facultyParam = params?.faculty ?? 'ALL';
+  const programParam = params?.program ?? 'ALL';
+
+  let filtered = [...PROGRAM_SEEDS];
+
+  // Filtro por facultad
+  if (facultyParam && facultyParam !== 'ALL' && facultyParam !== 'TODAS') {
+    const cleanFac = facultyParam.toUpperCase();
+    filtered = filtered.filter((p) => {
+      if (cleanFac === 'FING' || cleanFac.includes('INGENIER')) {
+        return p.facultyId === 'FING';
+      }
+      if (cleanFac === 'FCEA' || cleanFac.includes('ECONOM') || cleanFac.includes('EMPRESAR')) {
+        return p.facultyId === 'FCEA';
+      }
+      return p.facultyId === cleanFac || p.facultyName.toUpperCase().includes(cleanFac);
+    });
+  }
+
+  // Filtro por programa
+  if (programParam && programParam !== 'ALL' && programParam !== 'TODOS') {
+    const cleanProg = programParam.toLowerCase();
+    filtered = filtered.filter((p) => {
+      const matchLegacy =
+        (cleanProg === '115' && p.code === '2118') ||
+        (cleanProg === '116' && p.code === '2119') ||
+        (cleanProg === '119' && p.code === '2120') ||
+        (cleanProg === '120' && p.code === '2116') ||
+        (cleanProg === '121' && p.code === '2117');
+      return p.code === cleanProg || p.name.toLowerCase().includes(cleanProg) || matchLegacy;
+    });
+  }
+
+  // Modificador histórico para períodos anteriores para reflejar datos dinámicos
+  const periodMultiplier = period.includes('2025-II')
+    ? 0.92
+    : period.includes('2025-I')
+    ? 0.88
+    : period.includes('2024')
+    ? 0.82
+    : 1.0;
+
+  const categories = filtered.map((p) => p.name);
+  const verdeData = filtered.map((p) => Math.round(p.verde * periodMultiplier));
+  const amarilloData = filtered.map((p) => Math.round(p.amarillo * periodMultiplier));
+  const naranjaData = filtered.map((p) => Math.round(p.naranja * periodMultiplier));
+  const rojoData = filtered.map((p) => Math.round(p.rojo * periodMultiplier));
+  const ac012Data = filtered.map((p) => Math.round(p.ac012 * periodMultiplier));
+
+  const rows = filtered.map((p, idx) => {
+    const verde = verdeData[idx];
+    const amarillo = amarilloData[idx];
+    const naranja = naranjaData[idx];
+    const rojo = rojoData[idx];
+    const ac012 = ac012Data[idx];
+    const total = verde + amarillo + naranja + rojo + ac012;
+    const altoRiesgoPct = total > 0 ? Math.round(((naranja + rojo) * 100) / total) : 0;
+
+    return {
+      programa: p.name,
+      total,
+      verde: total > 0 ? `${Math.round((verde * 100) / total)}%` : '0%',
+      amarillo: total > 0 ? `${Math.round((amarillo * 100) / total)}%` : '0%',
+      naranja: total > 0 ? `${Math.round((naranja * 100) / total)}%` : '0%',
+      rojo: total > 0 ? `${Math.round((rojo * 100) / total)}%` : '0%',
+      ac012: total > 0 ? `${Math.round((ac012 * 100) / total)}%` : '0%',
+      promedio: p.promedio,
+      riesgoAlto: `${altoRiesgoPct}%`,
+    };
+  });
+
+  const facultyLabel =
+    facultyParam === 'FING' || facultyParam.toUpperCase().includes('INGENIER')
+      ? 'Facultad de Ingenierías'
+      : facultyParam === 'FCEA' || facultyParam.toUpperCase().includes('EMPRESAR') || facultyParam.toUpperCase().includes('ECONOM')
+      ? 'Facultad de Ciencias Económicas y Administrativas'
+      : facultyParam === 'ALL'
+      ? 'Todas'
+      : facultyParam;
+
+  const programLabel =
+    programParam === 'ALL'
+      ? 'Todos'
+      : filtered.length === 1
+      ? filtered[0].name
+      : programParam;
+
+  let subtitle = `Distribución y porcentaje de riesgo por programa · Período ${period}`;
+  if (facultyLabel !== 'Todas') {
+    subtitle += ` · Facultad: ${facultyLabel}`;
+  }
+
+  return {
+    title: 'R2 · Resumen de riesgo por programa y período',
+    subtitle,
+    generatedAt: new Date().toISOString(),
+    filters: [
+      { label: 'Período', value: period },
+      { label: 'Facultad', value: facultyLabel },
+      { label: 'Programa', value: programLabel },
+    ],
+    widgets: [
+      {
+        widgetId: 'program_risk_chart',
+        title: 'Distribución acumulada por programa académico',
+        type: 'bar_chart',
+        orientation: 'horizontal',
+        stacked: true,
+        categories,
+        series: [
+          { name: 'Sin Riesgo', data: verdeData, color: '#16a34a' },
+          { name: 'Riesgo Leve', data: amarilloData, color: '#eab308' },
+          { name: 'Riesgo Moderado', data: naranjaData, color: '#f97316' },
+          { name: 'Riesgo Crítico', data: rojoData, color: '#dc2626' },
+          { name: 'AC012', data: ac012Data, color: '#111827' },
+        ],
+      },
+      {
+        widgetId: 'program_risk_summary_table',
+        title: 'Resumen consolidado por programa académico',
+        type: 'table',
+        columns: [
+          { id: 'programa', header: 'Programa', align: 'left' },
+          { id: 'total', header: 'Total Est.', align: 'center' },
+          { id: 'verde', header: 'Sin riesgo', align: 'right' },
+          { id: 'amarillo', header: 'Leve', align: 'right' },
+          { id: 'naranja', header: 'Moderado', align: 'right' },
+          { id: 'rojo', header: 'Crítico', align: 'right' },
+          { id: 'ac012', header: 'AC012', align: 'right' },
+          { id: 'promedio', header: 'Promedio', align: 'right' },
+          { id: 'riesgoAlto', header: '% Alto Riesgo', align: 'right' },
+        ],
+        rows,
+      },
+    ],
+  };
 };
+
+export const MOCK_RISK_SUMMARY_REPORT: ReportData = buildMockRiskSummaryReport();
 
 export const MOCK_STUDENT_TIMELINE_REPORT: ReportData = {
   title: 'R6 · Trazabilidad de actividades de seguimiento',

@@ -157,8 +157,6 @@ export const ReportViewerPage = () => {
                   {metadata.category}
                 </span>
               )}
-              <span className="text-xs text-gray-400">·</span>
-              <span className="text-xs text-gray-400 font-mono">ID: {reportId}</span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">

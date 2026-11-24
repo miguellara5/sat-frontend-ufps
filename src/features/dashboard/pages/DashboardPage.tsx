@@ -110,6 +110,7 @@ function InstitucionalDashboard() {
   const [nav, setNav]                               = useState<NavInstitucional>({ tipo: 'facultades' });
   const [snapshotsTodos, setSnapshotsTodos]         = useState<EstudianteRiesgoSnapshot[]>([]);
   const [facultades, setFacultades]                 = useState<FacultadSia[]>([]);
+  const [periodos, setPeriodos]                     = useState<{ id: string; label: string; actual: boolean }[]>(PERIODOS_LISTA);
   const [estudiantesPeriodo, setEstudiantesPeriodo] = useState<EstudianteRiesgoSnapshot[]>([]);
   const [loading, setLoading]                       = useState(true);
   const [syncing, setSyncing]                       = useState(false);
@@ -122,11 +123,23 @@ function InstitucionalDashboard() {
     const init = async () => {
       setLoading(true);
       try {
-        const [facs, programas] = await Promise.all([
+        const [facs, programas, pers] = await Promise.all([
           riesgoService.getFacultades(),
           riesgoService.getProgramas(),
+          riesgoService.getPeriodos(),
         ]);
-        if (!cancelled) setFacultades(facs);
+        if (!cancelled) {
+          setFacultades(facs);
+          if (pers && pers.length > 0) {
+            setPeriodos(
+              pers.map((p) => ({
+                id: p.id,
+                label: p.nombre,
+                actual: p.esActual,
+              })),
+            );
+          }
+        }
         await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
         const r = await riesgoService.todos(PERIODO_ACTUAL);
         if (!cancelled && r) setSnapshotsTodos(r.estudiantes);
@@ -317,7 +330,7 @@ function InstitucionalDashboard() {
                 <Clock size={14} className="text-red-500" /> Período académico - {nav.programaNombre}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {PERIODOS_LISTA.map((p) => (
+                {periodos.map((p) => (
                   <button key={p.id}
                     onClick={() => irAEstudiantes(nav.facultadId, nav.facultadNombre, nav.programaId, nav.programaNombre, p.id)}
                     className="bg-white border border-gray-100 rounded-xl p-5 text-left shadow-sm hover:shadow-md hover:border-red-200 transition-all group flex items-center gap-4"

@@ -78,10 +78,6 @@ export const ReportCard = ({ report }: Props) => {
       </div>
 
       <div className="mt-6 pt-3 border-t border-gray-100 flex items-center justify-between">
-        <span className="text-xs font-semibold text-gray-400 flex items-center gap-1.5">
-          <FileText size={15} /> ID: {report.id}
-        </span>
-
         <Link
           to={`/reportes/${report.id}`}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 hover:text-red-700 group transition-colors"

@@ -10,6 +10,7 @@ import {
   MOCK_REPORT_CATALOG,
   MOCK_REPORTS_BY_ID,
   MOCK_DASHBOARD_REPORT,
+  buildMockRiskSummaryReport,
 } from '../mocks/mockReportsData';
 import toast from 'react-hot-toast';
 
@@ -62,6 +63,14 @@ export const reportService = {
         `Fallo al obtener reporte [${reportType}], usando mock fallback:`,
         error
       );
+
+      if (
+        reportType.toLowerCase() === 'risk_summary' ||
+        reportType.toLowerCase() === 'r2'
+      ) {
+        return buildMockRiskSummaryReport(params);
+      }
+
       const mockReport =
         MOCK_REPORTS_BY_ID[reportType] ??
         MOCK_REPORTS_BY_ID[reportType.toLowerCase()] ??
@@ -123,7 +132,10 @@ export const reportService = {
         error
       );
       // Fallback offline: generar blob descriptivo legible
-      const mockReport = MOCK_REPORTS_BY_ID[reportType] ?? MOCK_DASHBOARD_REPORT;
+      const mockReport =
+        reportType.toLowerCase() === 'risk_summary' || reportType.toLowerCase() === 'r2'
+          ? buildMockRiskSummaryReport(params)
+          : MOCK_REPORTS_BY_ID[reportType] ?? MOCK_DASHBOARD_REPORT;
       const content = `SAT UFPS - REPORTE EXPORTADO\n${mockReport.title}\n${mockReport.subtitle}\nGenerado: ${new Date().toLocaleString()}\nFormato: ${format.toUpperCase()}\n`;
       const blob = new Blob([content], {
         type:

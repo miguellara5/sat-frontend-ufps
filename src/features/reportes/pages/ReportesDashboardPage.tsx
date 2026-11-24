@@ -8,6 +8,7 @@ import type {
 } from '../types/reportTypes';
 import { reportService } from '../services/reportService';
 import { ReportCard } from '../components/ReportCard';
+import { ReportExportButtons } from '../components/ReportExportButtons';
 import { NumericCardWidget } from '../components/widgets/NumericCardWidget';
 import { DonutChartWidget } from '../components/widgets/DonutChartWidget';
 import { BarChartWidget } from '../components/widgets/BarChartWidget';
@@ -69,18 +70,23 @@ export const ReportesDashboardPage = () => {
     };
   }, []);
 
-  // Categorías presentes en el catálogo
+  // Reportes disponibles (el dashboard institucional se presenta como vista principal, no como reporte del catálogo)
+  const availableReports = useMemo(() => {
+    return catalog.filter((rep) => rep.id.toLowerCase() !== 'dashboard');
+  }, [catalog]);
+
+  // Categorías presentes en los reportes disponibles
   const categories = useMemo(() => {
     const set = new Set<string>();
-    catalog.forEach((item) => {
+    availableReports.forEach((item) => {
       if (item.category) set.add(item.category);
     });
     return ['TODOS', ...Array.from(set)];
-  }, [catalog]);
+  }, [availableReports]);
 
   // Filtrado de tarjetas de reporte
   const filteredCatalog = useMemo(() => {
-    return catalog.filter((rep) => {
+    return availableReports.filter((rep) => {
       const matchesCategory =
         selectedCategory === 'TODOS' || rep.category === selectedCategory;
       const matchesSearch =
@@ -90,7 +96,7 @@ export const ReportesDashboardPage = () => {
         rep.id.toLowerCase().includes(searchTerm.toLowerCase());
       return matchesCategory && matchesSearch;
     });
-  }, [catalog, selectedCategory, searchTerm]);
+  }, [availableReports, selectedCategory, searchTerm]);
 
   // Separar widgets del dashboard para la vista superior
   const kpiWidgets = useMemo(() => {
@@ -131,16 +137,6 @@ export const ReportesDashboardPage = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b border-gray-200">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span
-              className="text-xs font-bold tracking-wider uppercase px-2 py-0.5 rounded-md bg-red-100 text-red-700"
-              style={{ color: '#C0392B', backgroundColor: '#FADBD8' }}
-            >
-              Módulo de Reportes
-            </span>
-            <span className="text-xs text-gray-400">·</span>
-            <span className="text-xs text-gray-500 font-medium">Gateway Service (:8090)</span>
-          </div>
           <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
             Reportes e Indicadores SAT
           </h1>
@@ -162,16 +158,21 @@ export const ReportesDashboardPage = () => {
 
       {/* Seccion 1: Métricas y KPIs Consolidados */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2">
             <LayoutDashboard size={18} style={{ color: '#C0392B' }} />
             <h2 className="text-lg font-bold text-gray-800">
               Dashboard Institucional · Métricas Clave
             </h2>
+            <span className="text-xs text-gray-400 font-normal ml-1">
+              · Período 2026-I
+            </span>
           </div>
-          <span className="text-xs text-gray-400">
-            Período 2026-I
-          </span>
+
+          <ReportExportButtons
+            reportType="dashboard"
+            supportedFormats={['pdf', 'xls']}
+          />
         </div>
 
         {/* KPI Cards Grid */}

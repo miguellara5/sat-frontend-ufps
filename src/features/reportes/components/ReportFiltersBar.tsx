@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReportFilterParams } from '../types/reportTypes';
+import {
+  riesgoService,
+  type FacultadSia,
+  type PeriodoSia,
+} from '../../alerts/services/riesgoService';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Filter, RotateCcw, Search } from 'lucide-react';
@@ -10,32 +15,6 @@ interface Props {
   onApplyFilters: (filters: ReportFilterParams) => void;
   isLoading?: boolean;
 }
-
-const PERIODOS_OPTIONS = [
-  { value: '2026-I',  label: '2026-I (Actual)' },
-  { value: '2025-II', label: '2025-II' },
-  { value: '2025-I',  label: '2025-I' },
-  { value: '2024-II', label: '2024-II' },
-  { value: '2024-I',  label: '2024-I' },
-];
-
-const FACULTADES_OPTIONS = [
-  { value: 'ALL', label: 'Todas las facultades' },
-  { value: 'INGENIERIA', label: 'Facultad de Ingeniería' },
-  { value: 'CIENCIAS_BASICAS', label: 'Facultad de Ciencias Básicas' },
-  { value: 'EMPRESARIALES', label: 'Facultad de Ciencias Empresariales' },
-  { value: 'SALUD', label: 'Facultad de Ciencias de la Salud' },
-];
-
-const PROGRAMAS_OPTIONS = [
-  { value: 'ALL', label: 'Todos los programas' },
-  { value: '115', label: '115 · Ingeniería de Sistemas' },
-  { value: '116', label: '116 · Ingeniería Electrónica' },
-  { value: '119', label: '119 · Ingeniería Industrial' },
-  { value: '120', label: '120 · Administración de Empresas' },
-  { value: '121', label: '121 · Contaduría Pública' },
-  { value: '130', label: '130 · Enfermería' },
-];
 
 const RIESGO_OPTIONS = [
   { value: 'ALL', label: 'Todos los niveles' },
@@ -61,14 +40,72 @@ export const ReportFiltersBar = ({
   isLoading = false,
 }: Props) => {
   const [filters, setFilters] = useState<ReportFilterParams>(initialFilters);
+  const [facultades, setFacultades] = useState<FacultadSia[]>([]);
+  const [periodos, setPeriodos] = useState<PeriodoSia[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    Promise.all([
+      riesgoService.getFacultades(),
+      riesgoService.getPeriodos(),
+    ])
+      .then(([facs, pers]) => {
+        if (!isMounted) return;
+        setFacultades(facs);
+        setPeriodos(pers);
+      })
+      .catch((err) => {
+        console.warn('Error al cargar opciones dinámicas desde SIA:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const filteredProgramas = useMemo(() => {
+    if (!filters.faculty || filters.faculty === 'ALL') {
+      const all: { value: string; label: string; facultyId: string }[] = [];
+      facultades.forEach((fac) => {
+        fac.programas.forEach((prog) => {
+          all.push({
+            value: prog.codigo,
+            label: `${prog.codigo} · ${prog.nombre}`,
+            facultyId: fac.id,
+          });
+        });
+      });
+      return all;
+    }
+    const fac = facultades.find((f) => f.id === filters.faculty);
+    if (!fac) return [];
+    return fac.programas.map((prog) => ({
+      value: prog.codigo,
+      label: `${prog.codigo} · ${prog.nombre}`,
+      facultyId: fac.id,
+    }));
+  }, [facultades, filters.faculty]);
 
   const handleChange = (key: keyof ReportFilterParams, val: string) => {
-    setFilters((prev) => ({ ...prev, [key]: val }));
+    setFilters((prev) => {
+      const next = { ...prev, [key]: val };
+      // Si cambia la facultad y el programa seleccionado no pertenece a esa facultad, resetear a 'ALL'
+      if (key === 'faculty' && val !== 'ALL') {
+        const fac = facultades.find((f) => f.id === val);
+        const existsInFaculty = fac?.programas.some((p) => p.codigo === prev.program);
+        if (!existsInFaculty) {
+          next.program = 'ALL';
+        }
+      }
+      return next;
+    });
   };
 
   const handleReset = () => {
+    const activePeriod =
+      periodos.find((p) => p.esActual)?.id ?? (periodos[0]?.id ?? '2026-I');
     const resetValues: ReportFilterParams = {
-      period: '2026-I',
+      period: activePeriod,
       faculty: 'ALL',
       program: 'ALL',
       riskLevel: 'ALL',
@@ -111,15 +148,24 @@ export const ReportFiltersBar = ({
                 Período Académico
               </label>
               <select
-                value={filters.period ?? '2026-I'}
+                value={
+                  filters.period ??
+                  (periodos.find((p) => p.esActual)?.id ?? '2026-I')
+                }
                 onChange={(e) => handleChange('period', e.target.value)}
                 className="w-full text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600"
               >
-                {PERIODOS_OPTIONS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
+                {periodos.length > 0 ? (
+                  periodos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))
+                ) : (
+                  <option value={filters.period ?? '2026-I'}>
+                    {filters.period ?? '2026-I'}
                   </option>
-                ))}
+                )}
               </select>
             </div>
           )}
@@ -135,9 +181,10 @@ export const ReportFiltersBar = ({
                 onChange={(e) => handleChange('faculty', e.target.value)}
                 className="w-full text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600"
               >
-                {FACULTADES_OPTIONS.map((f) => (
-                  <option key={f.value} value={f.value}>
-                    {f.label}
+                <option value="ALL">Todas las facultades</option>
+                {facultades.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.nombre}
                   </option>
                 ))}
               </select>
@@ -155,7 +202,8 @@ export const ReportFiltersBar = ({
                 onChange={(e) => handleChange('program', e.target.value)}
                 className="w-full text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600"
               >
-                {PROGRAMAS_OPTIONS.map((p) => (
+                <option value="ALL">Todos los programas</option>
+                {filteredProgramas.map((p) => (
                   <option key={p.value} value={p.value}>
                     {p.label}
                   </option>
