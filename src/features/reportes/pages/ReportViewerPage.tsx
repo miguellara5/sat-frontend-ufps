@@ -34,6 +34,7 @@ export const ReportViewerPage = () => {
     program: 'ALL',
     riskLevel: 'ALL',
     status: 'ALL',
+    applicantRole: 'ALL',
     studentCode: '',
     daysWithoutAttention: '',
   });
@@ -184,6 +185,8 @@ export const ReportViewerPage = () => {
       {/* Filter Bar */}
       {metadata && (
         <ReportFiltersBar
+          key={reportId}
+          reportId={reportId}
           availableFilters={metadata.availableFilters}
           initialFilters={currentFilters}
           onApplyFilters={handleApplyFilters}

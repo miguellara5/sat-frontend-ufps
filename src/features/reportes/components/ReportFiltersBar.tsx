@@ -10,6 +10,7 @@ import { Button } from '../../../components/ui/Button';
 import { Filter, RotateCcw, Search } from 'lucide-react';
 
 interface Props {
+  reportId?: string;
   availableFilters: string[];
   initialFilters: ReportFilterParams;
   onApplyFilters: (filters: ReportFilterParams) => void;
@@ -25,15 +26,33 @@ const RIESGO_OPTIONS = [
   { value: 'AC012', label: '⚫ AC012 (Matrícula Condicional)' },
 ];
 
+const UNATTENDED_RIESGO_OPTIONS = [
+  { value: 'ALL', label: 'Todos (Moderado, Crítico y AC012)' },
+  { value: 'MODERADO', label: '🟠 Riesgo Moderado' },
+  { value: 'CRITICO', label: '🔴 Riesgo Crítico' },
+  { value: 'AC012', label: '⚫ AC012 (Matrícula Condicional)' },
+];
+
 const ESTADO_OPTIONS = [
   { value: 'ALL', label: 'Todos los estados' },
-  { value: 'MATRICULADO', label: 'Matriculado' },
-  { value: 'PENDIENTE', label: 'Pendiente' },
-  { value: 'APROBADA', label: 'Aprobada' },
-  { value: 'RECHAZADA', label: 'Rechazada' },
+  { value: 'SIN_ATENDER', label: 'Sin atender' },
+  { value: 'EN_REVISION', label: 'En revisión' },
+  { value: 'NOTIFICADO_PARA_CITA', label: 'Notificado para cita' },
+  { value: 'ATENDIDO', label: 'Atendido' },
+  { value: 'RECHAZADO', label: 'Rechazado' },
+];
+
+const ROL_SOLICITANTE_OPTIONS = [
+  { value: 'ALL', label: 'Todos los roles' },
+  { value: 'DOCENTE', label: 'Docente' },
+  { value: 'JEFE_DE_PLAN', label: 'Jefe de plan' },
+  { value: 'PSICOLOGO', label: 'Psicólogo' },
+  { value: 'MEDICO', label: 'Médico' },
+  { value: 'SISTEMA', label: 'Sistema' },
 ];
 
 export const ReportFiltersBar = ({
+  reportId,
   availableFilters,
   initialFilters,
   onApplyFilters,
@@ -110,6 +129,7 @@ export const ReportFiltersBar = ({
       program: 'ALL',
       riskLevel: 'ALL',
       status: 'ALL',
+      applicantRole: 'ALL',
       studentCode: '',
       daysWithoutAttention: '',
     };
@@ -223,7 +243,10 @@ export const ReportFiltersBar = ({
                 onChange={(e) => handleChange('riskLevel', e.target.value)}
                 className="w-full text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600"
               >
-                {RIESGO_OPTIONS.map((r) => (
+                {(reportId?.toLowerCase() === 'unattended_risk'
+                  ? UNATTENDED_RIESGO_OPTIONS
+                  : RIESGO_OPTIONS
+                ).map((r) => (
                   <option key={r.value} value={r.value}>
                     {r.label}
                   </option>
@@ -246,6 +269,26 @@ export const ReportFiltersBar = ({
                 {ESTADO_OPTIONS.map((st) => (
                   <option key={st.value} value={st.value}>
                     {st.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Rol Solicitante */}
+          {availableFilters.includes('applicantRole') && (
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+                Rol Solicitante
+              </label>
+              <select
+                value={filters.applicantRole ?? 'ALL'}
+                onChange={(e) => handleChange('applicantRole', e.target.value)}
+                className="w-full text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600"
+              >
+                {ROL_SOLICITANTE_OPTIONS.map((role) => (
+                  <option key={role.value} value={role.value}>
+                    {role.label}
                   </option>
                 ))}
               </select>

@@ -96,8 +96,8 @@ export interface ReportFilterParams {
   status?: string;
   studentCode?: string;
   daysWithoutAttention?: number | string;
+  applicantRole?: string;
   course?: string;
-  comparar_con?: string;
   [key: string]: unknown;
 }
 

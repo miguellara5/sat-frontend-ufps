@@ -11,27 +11,27 @@ export const MOCK_REPORT_CATALOG: ReportMetadata[] = [
     description: 'Listado nominal de estudiantes clasificados por nivel de riesgo (IRD / AC012) y ordenados por promedio para intervención prioritaria.',
     category: 'ESTUDIANTES',
     supportedFormats: ['json', 'xls', 'pdf'],
-    availableFilters: ['period', 'program', 'riskLevel', 'status'],
+    availableFilters: ['period', 'program', 'riskLevel'],
   },
   {
     id: 'risk_summary',
-    title: 'R2 · Resumen de riesgo por programa y período',
+    title: 'Resumen de riesgo por programa y período',
     description: 'Distribución de estudiantes por nivel de riesgo (incluyendo AC012) e indicadores de riesgo alto por programa académico.',
     category: 'PROGRAMAS',
     supportedFormats: ['json', 'xls', 'pdf'],
-    availableFilters: ['period', 'faculty', 'program', 'comparar_con'],
+    availableFilters: ['period', 'faculty', 'program'],
   },
   {
     id: 'student_timeline',
-    title: 'R6 · Trazabilidad de actividades de seguimiento',
-    description: 'Línea de tiempo cronológica por estudiante con bitácoras, intervenciones y postulaciones a bienestar (RF-09).',
+    title: 'Trazabilidad de actividades de seguimiento',
+    description: 'Línea de tiempo cronológica por estudiante con bitácoras, intervenciones y postulaciones a bienestar.',
     category: 'SEGUIMIENTO',
     supportedFormats: ['json', 'xls', 'pdf'],
     availableFilters: ['studentCode', 'period'],
   },
   {
     id: 'unattended_risk',
-    title: 'R8 · Estudiantes en riesgo sin seguimiento',
+    title: 'Estudiantes en riesgo sin seguimiento',
     description: 'Estudiantes en nivel de riesgo moderado o crítico sin intervenciones de seguimiento en los últimos días para atención urgente.',
     category: 'SEGUIMIENTO',
     supportedFormats: ['json', 'xls', 'pdf'],
@@ -39,11 +39,11 @@ export const MOCK_REPORT_CATALOG: ReportMetadata[] = [
   },
   {
     id: 'welfare_applications',
-    title: 'R9 · R10 · Postulaciones a bienestar',
+    title: 'Postulaciones a bienestar',
     description: 'Métricas de gestión, embudo de estados y listado nominal de postulaciones a programas de bienestar universitario.',
     category: 'BIENESTAR',
     supportedFormats: ['json', 'xls', 'pdf'],
-    availableFilters: ['program', 'status', 'applicantRole', 'period'],
+    availableFilters: ['program', 'status', 'applicantRole'],
   },
 ];
 
@@ -204,7 +204,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
     { label: 'Período', value: '2026-I' },
     { label: 'Programa', value: 'Todos' },
     { label: 'Nivel de riesgo', value: 'Todos' },
-    { label: 'Estado de matrícula', value: 'Matriculado' },
   ],
   widgets: [
     {
@@ -217,7 +216,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
         { id: 'programa', header: 'Programa', align: 'left' },
         { id: 'promedio', header: 'Promedio', align: 'right' },
         { id: 'nivel', header: 'Nivel de Riesgo', align: 'center' },
-        { id: 'matricula', header: 'Matrícula', align: 'center' },
       ],
       rows: [
         {
@@ -226,7 +224,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
           programa: 'Ingeniería Electrónica',
           promedio: '1.9',
           nivel: 'Riesgo Crítico',
-          matricula: 'Matriculado',
         },
         {
           codigo: '1151901',
@@ -234,7 +231,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
           programa: 'Ingeniería de Sistemas',
           promedio: '2.1',
           nivel: 'AC012',
-          matricula: 'Condicional',
         },
         {
           codigo: '1151755',
@@ -242,7 +238,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
           programa: 'Contaduría Pública',
           promedio: '2.2',
           nivel: 'Riesgo Crítico',
-          matricula: 'Matriculado',
         },
         {
           codigo: '1151944',
@@ -250,7 +245,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
           programa: 'Ingeniería Industrial',
           promedio: '2.3',
           nivel: 'Riesgo Moderado',
-          matricula: 'Matriculado',
         },
         {
           codigo: '1152011',
@@ -258,7 +252,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
           programa: 'Administración de Empresas',
           promedio: '2.4',
           nivel: 'Riesgo Moderado',
-          matricula: 'Matriculado',
         },
         {
           codigo: '1152099',
@@ -266,7 +259,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
           programa: 'Ingeniería de Sistemas',
           promedio: '3.1',
           nivel: 'Riesgo Leve',
-          matricula: 'Matriculado',
         },
         {
           codigo: '1152150',
@@ -274,7 +266,6 @@ export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
           programa: 'Enfermería',
           promedio: '3.9',
           nivel: 'Sin riesgo',
-          matricula: 'Matriculado',
         },
       ],
     },
@@ -471,7 +462,7 @@ export const buildMockRiskSummaryReport = (params?: ReportFilterParams): ReportD
   }
 
   return {
-    title: 'R2 · Resumen de riesgo por programa y período',
+    title: 'Resumen de riesgo por programa y período',
     subtitle,
     generatedAt: new Date().toISOString(),
     filters: [
@@ -519,7 +510,7 @@ export const buildMockRiskSummaryReport = (params?: ReportFilterParams): ReportD
 export const MOCK_RISK_SUMMARY_REPORT: ReportData = buildMockRiskSummaryReport();
 
 export const MOCK_STUDENT_TIMELINE_REPORT: ReportData = {
-  title: 'R6 · Trazabilidad de actividades de seguimiento',
+  title: 'Trazabilidad de actividades de seguimiento',
   subtitle: 'Línea de tiempo cronológica por estudiante · Período 2026-I',
   generatedAt: new Date().toISOString(),
   filters: [
@@ -573,7 +564,7 @@ export const MOCK_STUDENT_TIMELINE_REPORT: ReportData = {
 };
 
 export const MOCK_UNATTENDED_RISK_REPORT: ReportData = {
-  title: 'R8 · Estudiantes en riesgo sin seguimiento',
+  title: 'Estudiantes en riesgo sin seguimiento',
   subtitle: 'Estudiantes en nivel de riesgo moderado o crítico sin intervenciones recientes · Período 2026-I',
   generatedAt: new Date().toISOString(),
   filters: [
@@ -661,14 +652,13 @@ export const MOCK_UNATTENDED_RISK_REPORT: ReportData = {
 };
 
 export const MOCK_WELFARE_APPLICATIONS_REPORT: ReportData = {
-  title: 'R9 · R10 · Postulaciones a bienestar',
+  title: 'Postulaciones a bienestar',
   subtitle: 'Métricas de gestión, embudo de estados y listado nominal · Período 2026-I',
   generatedAt: new Date().toISOString(),
   filters: [
     { label: 'Programa', value: 'Todos' },
     { label: 'Estado', value: 'Todos' },
     { label: 'Rol solicitante', value: 'Todos' },
-    { label: 'Período', value: '2026-I' },
   ],
   widgets: [
     {

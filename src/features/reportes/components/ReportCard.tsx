@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { ReportMetadata } from '../types/reportTypes';
 import { Card } from '../../../components/ui/Card';
-import { FileText, ArrowRight, Filter, Download } from 'lucide-react';
+import { ArrowRight, Filter, Download } from 'lucide-react';
 
 interface Props {
   report: ReportMetadata;
@@ -23,7 +23,6 @@ const FILTER_LABELS: Record<string, string> = {
   status: 'Estado',
   studentCode: 'Cód. Estudiante',
   daysWithoutAttention: 'Días sin atención',
-  comparar_con: 'Comparación',
   applicantRole: 'Rol solicitante',
 };
 
