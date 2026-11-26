@@ -146,6 +146,8 @@ export function Popover({
   // Actualizar posición y escuchar scroll / resize
   useEffect(() => {
     if (!isOpen) return;
+    // La posición del popover depende de medidas del DOM (trigger y menú), que solo existen tras el montaje.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     updatePosition();
 
     const handleScroll = (e: Event) => {
