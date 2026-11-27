@@ -58,6 +58,7 @@ const ExpedientePage                        = lazy(() => import('../features/est
 const RiesgosEstudiantePage                 = lazy(() => import('../features/estudiante/pages/RiesgosEstudiantePage'));
 const BeneficiosPage                        = lazy(() => import('../features/estudiante/pages/BeneficiosPage'));
 const ActividadesEstudiantePage             = lazy(() => import('../features/estudiante/pages/ActividadesEstudiantePage'));
+const ReunionesEstudiantePage               = lazy(() => import('../features/estudiante/pages/ReunionesEstudiantePage'));
 const ManualUsuarioPage                     = lazy(() => import('../features/ayuda/pages/ManualUsuarioPage'));
 
 const LoginRoute = () => {
@@ -213,6 +214,7 @@ export const AppRoutes = () => (
               <Route path="estudiante/riesgos"               element={<RiesgosEstudiantePage />} />
               <Route path="estudiante/beneficios"            element={<BeneficiosPage />} />
               <Route path="estudiante/actividades"           element={<ActividadesEstudiantePage />} />
+              <Route path="estudiante/reuniones"             element={<ReunionesEstudiantePage />} />
               <Route path="estudiante/historia-clinica"      element={<MedicoHistoriaClinicaPage />} />
               <Route path="estudiante/historia-psicologica"  element={<PsicologoHistoriaPsicologicaPage />} />
               <Route path="estudiante/historia-familiar"     element={<PsicologoHistoriaFamiliarPage />} />
