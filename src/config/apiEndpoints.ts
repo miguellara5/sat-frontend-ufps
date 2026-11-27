@@ -25,6 +25,13 @@ export const API_ENDPOINTS = {
     porDocente: (codigo: string) => `/alertas/riesgo/docente/${codigo}`,
     todos: '/alertas/riesgo/todos',
   },
+  students: {
+    byCode: (codigo: string) => `/v1/students/${codigo}`,
+    courses: (codigo: string) => `/v1/students/${codigo}/courses`,
+    personalInfo: (codigo: string) => `/v1/students/${codigo}/personal-info`,
+    academicRecord: (codigo: string) => `/v1/students/${codigo}/academic-record`,
+    dossier: (codigo: string) => `/v1/students/${codigo}/dossier`,
+  },
   followup: {
     postulaciones: '/postulaciones/all',
     postulacionEstado: (id: string) => `/postulaciones/${id}/estado`,
