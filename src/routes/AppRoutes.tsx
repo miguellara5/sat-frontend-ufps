@@ -56,6 +56,7 @@ const PermanenciaPage                       = lazy(() => import('../features/est
 const BitacoraEstudiantePage                = lazy(() => import('../features/estudiante/pages/BitacoraEstudiantePage'));
 const ExpedientePage                        = lazy(() => import('../features/estudiante/pages/ExpedientePage'));
 const RiesgosEstudiantePage                 = lazy(() => import('../features/estudiante/pages/RiesgosEstudiantePage'));
+const BeneficiosPage                        = lazy(() => import('../features/estudiante/pages/BeneficiosPage'));
 const ManualUsuarioPage                     = lazy(() => import('../features/ayuda/pages/ManualUsuarioPage'));
 
 const LoginRoute = () => {
@@ -209,6 +210,7 @@ export const AppRoutes = () => (
               <Route path="estudiante/bitacora"              element={<BitacoraEstudiantePage />} />
               <Route path="estudiante/expediente"            element={<ExpedientePage />} />
               <Route path="estudiante/riesgos"               element={<RiesgosEstudiantePage />} />
+              <Route path="estudiante/beneficios"            element={<BeneficiosPage />} />
               <Route path="estudiante/historia-clinica"      element={<MedicoHistoriaClinicaPage />} />
               <Route path="estudiante/historia-psicologica"  element={<PsicologoHistoriaPsicologicaPage />} />
               <Route path="estudiante/historia-familiar"     element={<PsicologoHistoriaFamiliarPage />} />
