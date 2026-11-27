@@ -52,6 +52,7 @@ const CitasPage                             = lazy(() => import('../features/vic
 const EstudianteDashboardPage               = lazy(() => import('../features/estudiante/pages/EstudianteDashboardPage'));
 const DatosPersonalesPage                   = lazy(() => import('../features/estudiante/pages/DatosPersonalesPage'));
 const PerfilAcademicoEstudiantePage         = lazy(() => import('../features/estudiante/pages/PerfilAcademicoEstudiantePage'));
+const PermanenciaPage                       = lazy(() => import('../features/estudiante/pages/PermanenciaPage'));
 const ManualUsuarioPage                     = lazy(() => import('../features/ayuda/pages/ManualUsuarioPage'));
 
 const LoginRoute = () => {
@@ -201,6 +202,7 @@ export const AppRoutes = () => (
               <Route path="estudiante" element={<EstudianteDashboardPage />} />
               <Route path="estudiante/datos-personales"      element={<DatosPersonalesPage />} />
               <Route path="estudiante/perfil-academico"      element={<PerfilAcademicoEstudiantePage />} />
+              <Route path="estudiante/permanencia"           element={<PermanenciaPage />} />
               <Route path="estudiante/historia-clinica"      element={<MedicoHistoriaClinicaPage />} />
               <Route path="estudiante/historia-psicologica"  element={<PsicologoHistoriaPsicologicaPage />} />
               <Route path="estudiante/historia-familiar"     element={<PsicologoHistoriaFamiliarPage />} />
