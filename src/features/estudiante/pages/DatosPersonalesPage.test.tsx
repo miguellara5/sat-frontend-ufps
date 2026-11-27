@@ -83,7 +83,7 @@ describe('DatosPersonalesPage', () => {
     expect(screen.getByText('Cargando datos personales...')).toBeInTheDocument();
   });
 
-  it('muestra datos SIA de solo lectura y aviso de demostracion cuando isDemo es true', async () => {
+  it('muestra datos SIA de solo lectura y deshabilita edicion cuando edicionDisponible es false', async () => {
     vi.spyOn(estudiantePortalService, 'getPersonalInfo').mockResolvedValueOnce({
       data: samplePersonalInfo({ edicionDisponible: false }),
       isDemo: true,
@@ -93,7 +93,7 @@ describe('DatosPersonalesPage', () => {
 
     expect(await screen.findByText('Andrea Sofía Gómez Pérez')).toBeInTheDocument();
     expect(screen.getByText('Solo lectura · SIA')).toBeInTheDocument();
-    expect(screen.getByText('Datos de demostración')).toBeInTheDocument();
+    expect(screen.queryByText('Datos de demostración')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Guardar cambios/i })).toBeDisabled();
   });
 
@@ -111,7 +111,7 @@ describe('DatosPersonalesPage', () => {
     renderWithProviders();
 
     expect(await screen.findByText('Acceso denegado para este estudiante')).toBeInTheDocument();
-    expect(screen.queryByText('Datos de demostración')).not.toBeInTheDocument();
+    expect(screen.queryByText('Andrea Sofía Gómez Pérez')).not.toBeInTheDocument();
   });
 
   it('valida telefono, direccion y correo en cliente antes de enviar PATCH', async () => {

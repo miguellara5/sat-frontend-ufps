@@ -26,7 +26,6 @@ import { LoadingState } from '../../../components/feedback/LoadingState';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
 import { useAuthStore } from '../../../store/authStore';
-import { DemoNoticeBanner } from '../components/DemoNoticeBanner';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import type { ContactUpdatePayload } from '../types/estudianteTypes';
 import { extractApiErrorMessage } from '../utils/estudianteUtils';
@@ -145,7 +144,6 @@ export const DatosPersonalesPage = () => {
   });
 
   const info = result?.data;
-  const isDemo = result?.isDemo ?? false;
 
   const {
     register,
@@ -296,10 +294,6 @@ export const DatosPersonalesPage = () => {
         backTo="/estudiante"
         backLabel="Volver a mi estado"
       />
-
-      {isDemo && (
-        <DemoNoticeBanner detail="Se muestran datos de contacto de demostración porque el servicio de edición aún no está desplegado en este entorno." />
-      )}
 
       {/* ── Información institucional del SIA (solo lectura) ── */}
       <section>
