@@ -29,6 +29,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import type { ContactUpdatePayload } from '../types/estudianteTypes';
 import { extractApiErrorMessage } from '../utils/estudianteUtils';
+import { EstudianteNavBar } from '../components/EstudianteNavBar';
 
 const PHONE_REGEX = /^[0-9]{7,10}$/;
 
@@ -294,6 +295,8 @@ export const DatosPersonalesPage = () => {
         backTo="/estudiante"
         backLabel="Volver a mi estado"
       />
+
+      <EstudianteNavBar />
 
       {/* ── Información institucional del SIA (solo lectura) ── */}
       <section>
