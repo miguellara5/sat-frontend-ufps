@@ -1,6 +1,7 @@
 /**
- * Servicio frontend para la gestión administrativa de usuarios.
- * Llama a /api/auth/admin/** (requiere rol JEFE_DE_PLAN con JWT).
+ * Servicio frontend para la gestión administrativa de usuarios
+ * (restringido a roles VICERRECTOR, PSICOLOGO y MEDICO).
+ * Llama a /api/auth/admin/** (requiere rol JEFE_DE_PLAN o VICERRECTOR con JWT).
  */
 import { authApi } from '../../../lib/axios';
 
@@ -9,7 +10,7 @@ export interface AdminUser {
   nombre: string;
   apellido: string;
   correo: string;
-  /** Una misma persona puede tener varios roles a la vez (ej. Docente y Estudiante). */
+  /** Roles asignados dentro del alcance administrable (VICERRECTOR, PSICOLOGO, MEDICO). */
   roles: string[];
   estado: boolean;
   codigoSia?: string | null;
@@ -23,9 +24,6 @@ export interface CrearUsuarioPayload {
   correo: string;
   password: string;
   roles: string[];
-  codigoSia?: string;
-  carrera?: string;
-  semestre?: number;
 }
 
 export const adminService = {
