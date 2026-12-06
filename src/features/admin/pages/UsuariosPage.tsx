@@ -5,6 +5,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { adminService, type AdminUser, type CrearUsuarioPayload } from '../services/adminService';
+import {
+  ADMIN_MANAGED_ROLES,
+  isAdminManagedRole,
+  isAdminManagedUser,
+} from '../../../config/roles';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Pagination } from '../../../components/ui/Pagination';
 import { Spinner } from '../../../components/ui/Spinner';
@@ -17,15 +22,12 @@ const PAGE_SIZE = 10;
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const ROL_COLOR: Record<string, string> = {
-  JEFE_DE_PLAN: 'bg-sky-100    text-sky-700',
-  DOCENTE:      'bg-amber-100  text-amber-700',
+  VICERRECTOR:  'bg-purple-100 text-purple-700',
   PSICOLOGO:    'bg-teal-100   text-teal-700',
   MEDICO:       'bg-green-100  text-green-700',
-  ESTUDIANTE:   'bg-gray-100   text-gray-600',
-  VICERRECTOR:  'bg-purple-100 text-purple-700',
 };
 
-const ROLES_DEFAULT = ['DOCENTE', 'JEFE_DE_PLAN', 'PSICOLOGO', 'MEDICO', 'ESTUDIANTE', 'VICERRECTOR'];
+const ROLES_DEFAULT: string[] = [...ADMIN_MANAGED_ROLES];
 
 function RoleChip({ rol }: { rol: string }) {
   return (
@@ -110,15 +112,15 @@ function CrearUsuarioForm({ roles, onCreado, onCancelar }: CrearFormProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
 
-  const handle = (k: 'nombre' | 'apellido' | 'correo' | 'password' | 'codigoSia' | 'carrera', v: string) =>
+  const handle = (k: 'nombre' | 'apellido' | 'correo' | 'password', v: string) =>
     setForm((prev) => ({ ...prev, [k]: v }));
-
-  const esEstudiante = form.roles.includes('ESTUDIANTE');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (form.roles.length === 0) { setError('Selecciona al menos un rol.'); return; }
-    if (esEstudiante && !form.codigoSia?.trim()) { setError('El código SIA es obligatorio para el rol Estudiante.'); return; }
+    if (!isAdminManagedUser(form.roles)) {
+      setError('Selecciona al menos un rol válido (Vicerrector, Psicólogo o Médico).');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -174,7 +176,7 @@ function CrearUsuarioForm({ roles, onCreado, onCancelar }: CrearFormProps) {
 
           <label className="block space-y-1">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Roles <span className="normal-case text-gray-400">(puede tener más de uno, ej. Docente y Estudiante)</span>
+              Roles <span className="normal-case text-gray-400">(Vicerrector, Psicólogo o Médico)</span>
             </span>
             <RolesMultiSelect
               allRoles={roles}
@@ -182,24 +184,6 @@ function CrearUsuarioForm({ roles, onCreado, onCancelar }: CrearFormProps) {
               onChange={(next) => setForm((prev) => ({ ...prev, roles: next }))}
             />
           </label>
-
-          {esEstudiante && (
-            <div className="grid grid-cols-2 gap-4 bg-gray-50 rounded-xl p-3">
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Código SIA</span>
-                <input required value={form.codigoSia ?? ''}
-                  onChange={(e) => handle('codigoSia', e.target.value)}
-                  placeholder="1066000001"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 bg-white" />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Carrera</span>
-                <input value={form.carrera ?? ''}
-                  onChange={(e) => handle('carrera', e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 bg-white" />
-              </label>
-            </div>
-          )}
 
           {error && <p className="text-xs text-red-600">{error}</p>}
 
@@ -302,7 +286,12 @@ export default function UsuariosPage() {
       adminService.listarUsuarios(),
       adminService.listarRoles().catch(() => ROLES_DEFAULT),
     ])
-      .then(([users, r]) => { setUsuarios(users); setRoles(r); })
+      .then(([users, r]) => {
+        const managedUsers = users.filter((u) => isAdminManagedUser(u.roles));
+        const managedRoles = r.filter((rol) => isAdminManagedRole(rol));
+        setUsuarios(managedUsers);
+        setRoles(managedRoles.length > 0 ? managedRoles : ROLES_DEFAULT);
+      })
       .catch(() => setError('No se pudieron cargar los usuarios. Verifica que el servicio esté activo.'))
       .finally(() => setLoading(false));
   }, []);
@@ -319,7 +308,10 @@ export default function UsuariosPage() {
   };
 
   const handleRolesChange = async (id: string, nuevosRoles: string[]) => {
-    if (nuevosRoles.length === 0) { toast.error('Debe tener al menos un rol.'); return; }
+    if (!isAdminManagedUser(nuevosRoles)) {
+      toast.error('Solo se permiten los roles Vicerrector, Psicólogo y Médico.');
+      return;
+    }
     try {
       await adminService.cambiarRoles(id, nuevosRoles);
       setUsuarios((prev) => prev.map((u) =>
@@ -397,7 +389,7 @@ export default function UsuariosPage() {
 
       <RolePageHeader
         title="Gestión de usuarios"
-        subtitle={`Administra los usuarios del sistema SAT - ${usuarios.length} registrados`}
+        subtitle={`Administra usuarios Vicerrector, Psicólogo y Médico - ${usuarios.length} registrados`}
         actions={
           <button
             type="button"
