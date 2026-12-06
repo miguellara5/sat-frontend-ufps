@@ -300,23 +300,23 @@ export default function VicerrectorPostuladosPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
                           {/* Acciones según estado */}
+                          {p.status === 'EN_REVISION' && (
+                            <button
+                              onClick={() => openModal(p, 'enviar')}
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition-colors whitespace-nowrap"
+                            >
+                              <Send size={13} />
+                              Enviar al profesional
+                            </button>
+                          )}
                           {(p.status === 'EN_REVISION' || p.status === 'SIN_ATENDER') && (
-                            <>
-                              <button
-                                onClick={() => openModal(p, 'enviar')}
-                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition-colors whitespace-nowrap"
-                              >
-                                <Send size={13} />
-                                Enviar al profesional
-                              </button>
-                              <button
-                                onClick={() => openModal(p, 'rechazar')}
-                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors whitespace-nowrap"
-                              >
-                                <Ban size={13} />
-                                Rechazar
-                              </button>
-                            </>
+                            <button
+                              onClick={() => openModal(p, 'rechazar')}
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors whitespace-nowrap"
+                            >
+                              <Ban size={13} />
+                              Rechazar
+                            </button>
                           )}
                           {p.status === 'NOTIFICADO_PARA_CITA' && (
                             <button

@@ -341,7 +341,13 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
         : detalleCita;
 
       // 1. Actualizar observacion de la postulación (mantener estado NOTIFICADO_PARA_CITA)
-      await postulacionService.actualizarEstado(selected.id, 'NOTIFICADO_PARA_CITA', obsCompleta);
+      const profesionalEmail = user?.email || (user?.username?.includes('@') ? user.username : undefined);
+      await postulacionService.actualizarEstado(
+        selected.id,
+        'NOTIFICADO_PARA_CITA',
+        obsCompleta,
+        profesionalEmail,
+      );
 
       // 2. Registrar en bitácora del estudiante
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {

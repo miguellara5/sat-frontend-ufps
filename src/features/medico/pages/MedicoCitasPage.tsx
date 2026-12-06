@@ -27,11 +27,12 @@ function formatDate(iso?: string) {
 interface NuevaCitaModalProps {
   medicoCode: string;
   medicoName: string;
+  medicoEmail?: string;
   onClose: () => void;
   onCreada: () => void;
 }
 
-function NuevaCitaModal({ medicoCode, medicoName, onClose, onCreada }: NuevaCitaModalProps) {
+function NuevaCitaModal({ medicoCode, medicoName, medicoEmail, onClose, onCreada }: NuevaCitaModalProps) {
   const [studentCode,  setStudentCode]  = useState('');
   const [studentName,  setStudentName]  = useState('');
   const [studentEmail, setStudentEmail] = useState('');
@@ -70,7 +71,7 @@ function NuevaCitaModal({ medicoCode, medicoName, onClose, onCreada }: NuevaCita
         : undefined;
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null },
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null, profesionalEmail: medicoEmail ?? null },
       );
       onCreada();
     } catch {
@@ -408,6 +409,7 @@ export default function MedicoCitasPage() {
         <NuevaCitaModal
           medicoCode={user?.username ?? ''}
           medicoName={user?.nombre ?? user?.username ?? ''}
+          medicoEmail={user?.email || (user?.username?.includes('@') ? user.username : undefined)}
           onClose={() => setShowNueva(false)}
           onCreada={() => { setShowNueva(false); void cargar(); }}
         />

@@ -29,11 +29,12 @@ function formatDate(iso?: string) {
 interface NuevaCitaModalProps {
   psicologoCode: string;
   psicologoName: string;
+  psicologoEmail?: string;
   onClose: () => void;
   onCreada: () => void;
 }
 
-function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: NuevaCitaModalProps) {
+function NuevaCitaModal({ psicologoCode, psicologoName, psicologoEmail, onClose, onCreada }: NuevaCitaModalProps) {
   const [studentCode, setStudentCode] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
@@ -65,11 +66,17 @@ function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: Nue
           servicio: 'PSICOLOGIA',
         },
       );
-      // 2. Marcar directamente como NOTIFICADO_PARA_CITA
+      const id = create.data.id;
+      // 2. Pasar por EN_REVISION antes de notificar cita (SIN_ATENDER -> EN_REVISION -> NOTIFICADO_PARA_CITA)
+      await followupApi.put(
+        API_ENDPOINTS.followup.postulacionEstado(id),
+        { estado: 'EN_REVISION', observacion: null },
+      );
+      // 3. Marcar como NOTIFICADO_PARA_CITA
       const notes = fecha ? `Cita: ${fecha}${hora ? ` a las ${hora}` : ''}${lugar ? ` · ${lugar}` : ''}` : undefined;
       await followupApi.put(
-        API_ENDPOINTS.followup.postulacionEstado(create.data.id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes },
+        API_ENDPOINTS.followup.postulacionEstado(id),
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null, profesionalEmail: psicologoEmail ?? null },
       );
       onCreada();
     } catch {
@@ -515,6 +522,7 @@ export default function PsicologoCitasPage() {
         <NuevaCitaModal
           psicologoCode={user?.username ?? ''}
           psicologoName={user?.nombre ?? user?.username ?? ''}
+          psicologoEmail={user?.email || (user?.username?.includes('@') ? user.username : undefined)}
           onClose={() => setShowNueva(false)}
           onCreada={() => { setShowNueva(false); void cargar(); }}
         />
