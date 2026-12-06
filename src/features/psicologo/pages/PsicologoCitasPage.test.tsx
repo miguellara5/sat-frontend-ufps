@@ -70,10 +70,53 @@ describe('PsicologoCitasPage', () => {
       estadoUrl,
       { estado: 'EN_REVISION', observacion: null },
     ]);
-    expect(vi.mocked(followupApi.put).mock.calls[1][0]).toBe(estadoUrl);
+    expect(vi.mocked(followupApi.put).mock.calls[1]).toEqual([
+      estadoUrl,
+      {
+        estado: 'NOTIFICADO_PARA_CITA',
+        observacion: null,
+        profesionalEmail: 'psicologo@ufps.edu.co',
+      },
+    ]);
+  });
+
+  it('usa username como profesionalEmail cuando user.email no esta definido', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 'psi-2',
+        username: 'psi.bienestar@ufps.edu.co',
+        nombre: 'Psicologa',
+        rol: 'PSICOLOGO',
+      },
+      token: 'jwt-test',
+    });
+    vi.mocked(followupApi.post).mockResolvedValueOnce({ data: { id: 'app-new-2' } });
+    vi.mocked(followupApi.put).mockResolvedValue({ data: {} });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <PsicologoCitasPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /nueva cita/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /nueva cita/i }));
+    await user.type(screen.getByPlaceholderText('Ej: 1152465'), '1152465');
+    await user.type(screen.getByPlaceholderText('Describe el motivo de la cita...'), 'Seguimiento');
+    await user.click(screen.getByRole('button', { name: /crear cita/i }));
+
+    await waitFor(() => {
+      expect(followupApi.put).toHaveBeenCalledTimes(2);
+    });
+
     expect(vi.mocked(followupApi.put).mock.calls[1][1]).toEqual(
       expect.objectContaining({
         estado: 'NOTIFICADO_PARA_CITA',
+        profesionalEmail: 'psi.bienestar@ufps.edu.co',
       }),
     );
   });
