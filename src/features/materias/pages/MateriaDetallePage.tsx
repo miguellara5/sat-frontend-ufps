@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { RiskSummaryCards }      from '../components/RiskSummaryCards';
 import { EstudiantesTable }      from '../components/EstudiantesTable';
 import { LoadingState }          from '../../../components/feedback/LoadingState';
-import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
+import type { Materia, EstudianteMateria } from '../types';
 import { siaDocenteService }     from '../services/siaDocenteService';
 import { riesgoService }         from '../../alerts/services/riesgoService';
 import { useAuthStore }          from '../../../store/authStore';
@@ -20,20 +20,7 @@ function parseId(id: string): [string, string, string] | null {
   return [codCarMat, codMatMat, grupo];
 }
 
-const NIVEL_MAP: Record<string, NivelRiesgo> = {
-  ROJO:     'Crítico',
-  NARANJA:  'Moderado',
-  AMARILLO: 'Leve',
-  VERDE:    null,
-};
-
 const PERIODO = '2026-I';
-
-function normalizarCodigo(valor: string): string {
-  const limpio = `${valor ?? ''}`.trim();
-  if (/^\d+$/.test(limpio)) return limpio.replace(/^0+/, '') || '0';
-  return limpio.toUpperCase();
-}
 
 export const MateriaDetallePage = () => {
   const { id }                     = useParams<{ id: string }>();
@@ -68,23 +55,19 @@ export const MateriaDetallePage = () => {
     setLoading(true);
     setError(null);
 
-    const siaPromise = siaDocenteService.getEstudiantesEnCurso(codCarMat, codMatMat, grupo);
-
-    siaPromise
-      .then(async (siaEsts) => {
-        await riesgoService.sync(codCarMat, PERIODO);
-        const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO);
-        const byCodigo = new Map(snapshot.estudiantes.map((s) => [normalizarCodigo(s.codigoEstudiante), s]));
-
-        const enriched = siaEsts.map((est) => {
-          const snap = byCodigo.get(normalizarCodigo(est.codigo));
-          if (!snap) return est;
-          const nivel: NivelRiesgo = snap.esAc012 ? 'AC012' : (NIVEL_MAP[snap.nivelRiesgo] ?? null);
-          return { ...est, nivelRiesgo: nivel, esAc012: snap.esAc012 };
-        });
-
-        setEstudiantes(enriched);
-      })
+    (async () => {
+      const docenteCodigo =
+        materia?.docenteId || (await siaDocenteService.getDocentePorEmail(email))?.codigo;
+      await riesgoService.sync(codCarMat, PERIODO).catch(() => undefined);
+      const enriched = await siaDocenteService.getEstudiantesEnCurso(
+        codCarMat,
+        codMatMat,
+        grupo,
+        docenteCodigo,
+        PERIODO,
+      );
+      setEstudiantes(enriched);
+    })()
       .catch((e: unknown) => {
         setError(e instanceof Error ? e.message : 'Error al cargar estudiantes');
       })

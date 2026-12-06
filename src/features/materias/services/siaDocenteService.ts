@@ -1,4 +1,8 @@
 import { siaApi } from '../../../lib/axios';
+import {
+  riesgoService,
+  type EstudianteRiesgoSnapshot,
+} from '../../alerts/services/riesgoService';
 import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
 
 // ── Tipos internos de la API SIA ─────────────────────────────────────────────
@@ -70,17 +74,39 @@ function cursoToMateria(c: CursoSia): Materia {
   };
 }
 
+const NIVEL_SNAPSHOT_MAP: Record<EstudianteRiesgoSnapshot['nivelRiesgo'], NivelRiesgo> = {
+  ROJO:     'Crítico',
+  NARANJA:  'Moderado',
+  AMARILLO: 'Leve',
+  VERDE:    null,
+  AC012:    'AC012',
+};
+
+function normalizarCodigo(valor: string): string {
+  const limpio = `${valor ?? ''}`.trim();
+  if (/^\d+$/.test(limpio)) return limpio.replace(/^0+/, '') || '0';
+  return limpio.toUpperCase();
+}
+
+export function mapNivelRiesgoSnapshot(
+  nivelRiesgo?: EstudianteRiesgoSnapshot['nivelRiesgo'],
+  esAc012?: boolean,
+): NivelRiesgo {
+  if (esAc012) return 'AC012';
+  if (!nivelRiesgo) return null;
+  return NIVEL_SNAPSHOT_MAP[nivelRiesgo] ?? null;
+}
+
 function estudianteEnCursoToEstudianteMateria(
   e: EstudianteEnCurso,
   materiaId: string,
+  snapshotByCodigo?: Map<string, EstudianteRiesgoSnapshot>,
 ): EstudianteMateria {
-  const esAc012 = e.esAc012 ?? e.ac012 === 'S';
-  const nivelRiesgo = calcularNivelRiesgoEnriquecido(
-    e.promedio ?? 0,
-    esAc012,
-    e.cancelaciones ?? 0,
-    e.semestreActual ?? 1,
-  );
+  const snap = snapshotByCodigo?.get(normalizarCodigo(e.codigo));
+  const esAc012 = snap ? Boolean(snap.esAc012) : false;
+  const nivelRiesgo: NivelRiesgo = snap
+    ? mapNivelRiesgoSnapshot(snap.nivelRiesgo, snap.esAc012)
+    : null;
 
   // El codCarMat es el primer segmento del materiaId (ej. "2118-070200-1" → "2118")
   const codPrograma = materiaId.split('-')[0];
@@ -96,26 +122,6 @@ function estudianteEnCursoToEstudianteMateria(
     estadoMatricula: e.estado,
     codPrograma,
   };
-}
-
-function calcularPenalidad(cancelaciones: number, semestreActual: number): number {
-  const sem = Math.max(semestreActual, 1);
-  return (cancelaciones / sem) * 0.15;
-}
-
-function calcularNivelRiesgoEnriquecido(
-  promedio: number,
-  esAc012: boolean,
-  cancelaciones: number,
-  semestreActual: number,
-): NivelRiesgo {
-  if (esAc012) return 'AC012';
-  if (promedio <= 0) return null;
-  const promedioAjustado = promedio - calcularPenalidad(cancelaciones, semestreActual);
-  if (promedioAjustado < 2.5) return 'Crítico';
-  if (promedioAjustado < 3.0) return 'Moderado';
-  if (promedioAjustado < 3.5) return 'Leve';
-  return null;
 }
 
 // ── Servicio ─────────────────────────────────────────────────────────────────
@@ -144,19 +150,36 @@ export const siaDocenteService = {
 
   /**
    * Obtiene los estudiantes matriculados en un curso específico.
+   * Cuando se indica codigoDocente, toma nivelRiesgo y esAc012 del snapshot
+   * oficial del backend (riesgoService.porDocente). Sin snapshot, deja sin nivel.
    */
   async getEstudiantesEnCurso(
     codCarMat: string,
     codMatMat: string,
     grupo: string,
+    codigoDocente?: string,
+    periodo?: string,
   ): Promise<EstudianteMateria[]> {
     const materiaId = `${codCarMat}-${codMatMat}-${grupo}`;
     const r = await siaApi.get<PaginaEstudiantes>(
       `/sia/docentes/${codCarMat}/cursos/${codMatMat}/grupo/${grupo}/estudiantes`,
       { params: { pagina: 0, tamano: 100 } },
     );
+
+    const snapshotByCodigo = new Map<string, EstudianteRiesgoSnapshot>();
+    if (codigoDocente) {
+      try {
+        const snapshot = await riesgoService.porDocente(codigoDocente, periodo);
+        for (const s of snapshot.estudiantes ?? []) {
+          snapshotByCodigo.set(normalizarCodigo(s.codigoEstudiante), s);
+        }
+      } catch {
+        // Si no hay snapshot disponible, los estudiantes quedan sin nivel (nunca inventado)
+      }
+    }
+
     return r.data.estudiantes.map((e) =>
-      estudianteEnCursoToEstudianteMateria(e, materiaId),
+      estudianteEnCursoToEstudianteMateria(e, materiaId, snapshotByCodigo),
     );
   },
 };
