@@ -13,6 +13,7 @@ import { NumericCardWidget } from '../components/widgets/NumericCardWidget';
 import { DonutChartWidget } from '../components/widgets/DonutChartWidget';
 import { BarChartWidget } from '../components/widgets/BarChartWidget';
 import { Spinner } from '../../../components/ui/Spinner';
+import { useAuthStore } from '../../../store/authStore';
 import {
   FileText,
   Search,
@@ -22,6 +23,18 @@ import {
 } from 'lucide-react';
 
 export const ReportesDashboardPage = () => {
+  const user = useAuthStore((s) => s.user);
+  const isScopedJefeDePlan = useMemo(() => {
+    if (!user) return false;
+    const activeRol = user.rol?.toUpperCase();
+    const roles = (user.roles ?? []).map((r) => r.toUpperCase());
+    const hasVicerrector =
+      activeRol === 'VICERRECTOR' || roles.includes('VICERRECTOR');
+    const hasJefe =
+      activeRol === 'JEFE_DE_PLAN' || roles.includes('JEFE_DE_PLAN');
+    return hasJefe && !hasVicerrector;
+  }, [user]);
+
   const [catalog, setCatalog] = useState<ReportMetadata[]>([]);
   const [dashboardData, setDashboardData] = useState<ReportData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -72,8 +85,13 @@ export const ReportesDashboardPage = () => {
 
   // Reportes disponibles (el dashboard institucional se presenta como vista principal, no como reporte del catálogo)
   const availableReports = useMemo(() => {
-    return catalog.filter((rep) => rep.id.toLowerCase() !== 'dashboard');
-  }, [catalog]);
+    return catalog.filter((rep) => {
+      const id = rep.id.toLowerCase();
+      if (id === 'dashboard') return false;
+      if (isScopedJefeDePlan && id === 'risk_summary') return false;
+      return true;
+    });
+  }, [catalog, isScopedJefeDePlan]);
 
   // Categorías presentes en los reportes disponibles
   const categories = useMemo(() => {
@@ -117,9 +135,11 @@ export const ReportesDashboardPage = () => {
     if (!dashboardData) return null;
     return dashboardData.widgets.find(
       (w): w is BarChartWidgetData =>
-        w.type === 'bar_chart' && w.widgetId !== 'applications_by_status'
+        w.type === 'bar_chart' &&
+        w.widgetId !== 'applications_by_status' &&
+        (!isScopedJefeDePlan || w.widgetId !== 'risk_by_program')
     ) ?? null;
-  }, [dashboardData]);
+  }, [dashboardData, isScopedJefeDePlan]);
 
   if (isLoading) {
     return (
@@ -186,7 +206,11 @@ export const ReportesDashboardPage = () => {
 
         {/* Highlighted Charts */}
         {(distributionWidget || barWidget) && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+          <div
+            className={`grid grid-cols-1 ${
+              distributionWidget && barWidget ? 'lg:grid-cols-2' : ''
+            } gap-6 pt-2`}
+          >
             {distributionWidget && (
               <DonutChartWidget widget={distributionWidget} />
             )}
