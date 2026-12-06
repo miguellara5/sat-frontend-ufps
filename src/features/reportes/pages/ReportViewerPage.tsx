@@ -83,10 +83,7 @@ export const ReportViewerPage = () => {
   }, [reportId]);
 
   useEffect(() => {
-    if (!reportId || isRestrictedReport) {
-      setIsLoading(false);
-      return;
-    }
+    if (!reportId || isRestrictedReport) return;
     let ignore = false;
 
     reportService
@@ -176,7 +173,7 @@ export const ReportViewerPage = () => {
     );
   }
 
-  if (isLoading && !reportData) {
+  if (reportId && isLoading && !reportData) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
         <Spinner size={36} />
