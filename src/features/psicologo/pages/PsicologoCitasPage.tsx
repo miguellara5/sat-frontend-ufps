@@ -29,11 +29,12 @@ function formatDate(iso?: string) {
 interface NuevaCitaModalProps {
   psicologoCode: string;
   psicologoName: string;
+  psicologoEmail?: string;
   onClose: () => void;
   onCreada: () => void;
 }
 
-function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: NuevaCitaModalProps) {
+function NuevaCitaModal({ psicologoCode, psicologoName, psicologoEmail, onClose, onCreada }: NuevaCitaModalProps) {
   const [studentCode, setStudentCode] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
@@ -75,7 +76,7 @@ function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: Nue
       const notes = fecha ? `Cita: ${fecha}${hora ? ` a las ${hora}` : ''}${lugar ? ` · ${lugar}` : ''}` : undefined;
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null },
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null, profesionalEmail: psicologoEmail ?? null },
       );
       onCreada();
     } catch {
@@ -521,6 +522,7 @@ export default function PsicologoCitasPage() {
         <NuevaCitaModal
           psicologoCode={user?.username ?? ''}
           psicologoName={user?.nombre ?? user?.username ?? ''}
+          psicologoEmail={user?.email || (user?.username?.includes('@') ? user.username : undefined)}
           onClose={() => setShowNueva(false)}
           onCreada={() => { setShowNueva(false); void cargar(); }}
         />
