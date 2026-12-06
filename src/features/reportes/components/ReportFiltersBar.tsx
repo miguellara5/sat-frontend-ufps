@@ -62,12 +62,16 @@ export const ReportFiltersBar = ({
   const [facultades, setFacultades] = useState<FacultadSia[]>([]);
   const [periodos, setPeriodos] = useState<PeriodoSia[]>([]);
 
+  const needsFacultyOrProgram =
+    availableFilters.includes('faculty') || availableFilters.includes('program');
+
   useEffect(() => {
     let isMounted = true;
-    Promise.all([
-      riesgoService.getFacultades(),
-      riesgoService.getPeriodos(),
-    ])
+    const facultadesPromise = needsFacultyOrProgram
+      ? riesgoService.getFacultades()
+      : Promise.resolve<FacultadSia[]>([]);
+
+    Promise.all([facultadesPromise, riesgoService.getPeriodos()])
       .then(([facs, pers]) => {
         if (!isMounted) return;
         setFacultades(facs);
@@ -80,7 +84,7 @@ export const ReportFiltersBar = ({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [needsFacultyOrProgram]);
 
   const filteredProgramas = useMemo(() => {
     if (!filters.faculty || filters.faculty === 'ALL') {

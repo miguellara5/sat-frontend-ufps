@@ -17,10 +17,26 @@ import { DonutChartWidget } from '../components/widgets/DonutChartWidget';
 import { BarChartWidget } from '../components/widgets/BarChartWidget';
 import { TableReportWidget } from '../components/widgets/TableReportWidget';
 import { Spinner } from '../../../components/ui/Spinner';
+import { useAuthStore } from '../../../store/authStore';
 import { ChevronLeft, Calendar, Clock, AlertCircle } from 'lucide-react';
 
 export const ReportViewerPage = () => {
   const { reportId } = useParams<{ reportId: string }>();
+  const user = useAuthStore((s) => s.user);
+
+  const isScopedJefeDePlan = useMemo(() => {
+    if (!user) return false;
+    const activeRol = user.rol?.toUpperCase();
+    const roles = (user.roles ?? []).map((r) => r.toUpperCase());
+    const hasVicerrector =
+      activeRol === 'VICERRECTOR' || roles.includes('VICERRECTOR');
+    const hasJefe =
+      activeRol === 'JEFE_DE_PLAN' || roles.includes('JEFE_DE_PLAN');
+    return hasJefe && !hasVicerrector;
+  }, [user]);
+
+  const isRestrictedReport =
+    isScopedJefeDePlan && (reportId ?? '').toLowerCase() === 'risk_summary';
 
   const [metadata, setMetadata] = useState<ReportMetadata | null>(null);
   const [reportData, setReportData] = useState<ReportData | null>(null);
@@ -67,7 +83,10 @@ export const ReportViewerPage = () => {
   }, [reportId]);
 
   useEffect(() => {
-    if (!reportId) return;
+    if (!reportId || isRestrictedReport) {
+      setIsLoading(false);
+      return;
+    }
     let ignore = false;
 
     reportService
@@ -91,7 +110,15 @@ export const ReportViewerPage = () => {
     return () => {
       ignore = true;
     };
-  }, [reportId, currentFilters]);
+  }, [reportId, currentFilters, isRestrictedReport]);
+
+  const visibleAvailableFilters = useMemo(() => {
+    const raw = metadata?.availableFilters ?? [];
+    if (!isScopedJefeDePlan) return raw;
+    return raw.filter(
+      (f) => f.toLowerCase() !== 'program' && f.toLowerCase() !== 'faculty'
+    );
+  }, [metadata, isScopedJefeDePlan]);
 
   const handleApplyFilters = (newFilters: ReportFilterParams) => {
     setIsFiltering(true);
@@ -126,6 +153,28 @@ export const ReportViewerPage = () => {
       (w): w is TableWidgetData => w.type === 'table'
     );
   }, [reportData]);
+
+  if (isRestrictedReport) {
+    return (
+      <div className="max-w-xl mx-auto mt-12 p-6 bg-white border border-gray-200 rounded-xl shadow-xs text-center space-y-4">
+        <AlertCircle size={36} className="mx-auto text-red-600" />
+        <h2 className="text-lg font-bold text-gray-900">
+          Reporte no disponible para tu rol
+        </h2>
+        <p className="text-sm text-gray-600">
+          El reporte comparativo de riesgo por programa solo está disponible para roles institucionales.
+        </p>
+        <Link
+          to="/reportes"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white px-4 py-2 rounded-lg"
+          style={{ backgroundColor: '#C0392B' }}
+        >
+          <ChevronLeft size={14} />
+          Volver al Catálogo de Reportes
+        </Link>
+      </div>
+    );
+  }
 
   if (isLoading && !reportData) {
     return (
@@ -187,7 +236,7 @@ export const ReportViewerPage = () => {
         <ReportFiltersBar
           key={reportId}
           reportId={reportId}
-          availableFilters={metadata.availableFilters}
+          availableFilters={visibleAvailableFilters}
           initialFilters={currentFilters}
           onApplyFilters={handleApplyFilters}
           isLoading={isFiltering}
