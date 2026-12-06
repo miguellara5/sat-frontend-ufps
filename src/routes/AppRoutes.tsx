@@ -173,8 +173,8 @@ export const AppRoutes = () => (
               <Route path="vicerrector/estudiante/:estudianteId/bitacora"          element={<BitacoraPage />} />
             </Route>
 
-            {/* ── Reportes: todos los roles institucionales ─────────────── */}
-            <Route element={<RoleRoute roles={['DOCENTE', 'JEFE_DE_PLAN', 'PSICOLOGO', 'MEDICO', 'VICERRECTOR']} />}>
+            {/* ── Reportes: solo JEFE_DE_PLAN y VICERRECTOR ─────────────── */}
+            <Route element={<RoleRoute roles={['JEFE_DE_PLAN', 'VICERRECTOR']} />}>
               <Route path="reportes" element={<ReportesDashboardPage />} />
               <Route path="reportes/:reportId" element={<ReportViewerPage />} />
             </Route>

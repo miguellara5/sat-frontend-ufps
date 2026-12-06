@@ -14,7 +14,6 @@ type NavItem = { to: string; label: string; icon: React.ElementType };
 const NAV_POR_ROL: Record<string, NavItem[]> = {
   DOCENTE: [
     { to: '/materias',    label: 'Materias',    icon: GraduationCap },
-    { to: '/reportes',    label: 'Reportes',    icon: FileText      },
     { to: '/sugerencias', label: 'Sugerencias', icon: MessageSquare },
     { to: '/perfil',      label: 'Mi perfil',   icon: UserCircle    },
   ],
@@ -27,7 +26,7 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/sugerencias',            label: 'Sugerencias',  icon: MessageSquare   },
     { to: '/perfil',                 label: 'Mi perfil',    icon: UserCircle      },
   ],
-  // Vicerrector - doc: Inicio · Postulados · Usuarios · Citas · Actividades · Sugerencias
+  // Vicerrector - doc: Inicio · Postulados · Usuarios · Citas · Actividades · Reportes · Sugerencias
   VICERRECTOR: [
     { to: '/facultades',            label: 'Inicio',       icon: LayoutDashboard },
     { to: '/postulados',            label: 'Postulados',   icon: ClipboardList   },
@@ -42,7 +41,6 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/dashboard',                      label: 'Dashboard',         icon: LayoutDashboard },
     { to: '/psicologo/citas',                label: 'Citas',             icon: Calendar        },
     { to: '/psicologo/casos',                label: 'Mis casos',         icon: Stethoscope     },
-    { to: '/reportes',                       label: 'Reportes',          icon: FileText        },
     { to: '/psicologo/historia-psicologica', label: 'Hist. Psicológica', icon: Brain           },
     { to: '/psicologo/historia-familiar',    label: 'Hist. Familiar',    icon: Home            },
     { to: '/sugerencias',                    label: 'Sugerencias',       icon: MessageSquare   },
@@ -53,7 +51,6 @@ const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/medico/postulados',       label: 'Postulados',     icon: ClipboardList   },
     { to: '/medico/citas',            label: 'Citas',          icon: Clock           },
     { to: '/medico/casos',            label: 'Mis casos',      icon: Stethoscope     },
-    { to: '/reportes',                label: 'Reportes',       icon: FileText        },
     { to: '/medico/historia-clinica', label: 'Hist. clínica',  icon: FileText        },
     { to: '/sugerencias',             label: 'Sugerencias',    icon: MessageSquare   },
     { to: '/perfil',                  label: 'Mi perfil',      icon: UserCircle      },
