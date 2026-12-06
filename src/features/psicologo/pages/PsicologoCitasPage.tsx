@@ -65,11 +65,17 @@ function NuevaCitaModal({ psicologoCode, psicologoName, onClose, onCreada }: Nue
           servicio: 'PSICOLOGIA',
         },
       );
-      // 2. Marcar directamente como NOTIFICADO_PARA_CITA
+      const id = create.data.id;
+      // 2. Pasar por EN_REVISION antes de notificar cita (SIN_ATENDER -> EN_REVISION -> NOTIFICADO_PARA_CITA)
+      await followupApi.put(
+        API_ENDPOINTS.followup.postulacionEstado(id),
+        { estado: 'EN_REVISION', observacion: null },
+      );
+      // 3. Marcar como NOTIFICADO_PARA_CITA
       const notes = fecha ? `Cita: ${fecha}${hora ? ` a las ${hora}` : ''}${lugar ? ` · ${lugar}` : ''}` : undefined;
       await followupApi.put(
-        API_ENDPOINTS.followup.postulacionEstado(create.data.id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes },
+        API_ENDPOINTS.followup.postulacionEstado(id),
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null },
       );
       onCreada();
     } catch {
