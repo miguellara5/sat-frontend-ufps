@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,13 +9,14 @@ import {
   Mail,
   Phone,
   MapPin,
-  ShieldAlert,
   Save,
   RotateCcw,
   GraduationCap,
   IdCard,
   Clock,
   Lock,
+  Printer,
+  ArrowRight,
 } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Card } from '../../../components/ui/Card';
@@ -47,51 +49,14 @@ const contactFormSchema = z
       .refine((v) => v === '' || (v.length >= 5 && v.length <= 120), {
         message: 'La dirección debe tener entre 5 y 120 caracteres.',
       }),
-    correoPersonal: z
-      .string()
-      .trim()
-      .refine(
-        (v) => v === '' || (v.length <= 120 && z.email().safeParse(v).success),
-        {
-          message: 'Ingresa un correo electrónico personal válido.',
-        },
-      ),
-    contactoEmergenciaNombre: z.string().trim(),
-    contactoEmergenciaTelefono: z.string().trim(),
   })
   .superRefine((values, ctx) => {
-    const hasNombre = values.contactoEmergenciaNombre.length > 0;
-    const hasTelefono = values.contactoEmergenciaTelefono.length > 0;
-
-    if (hasNombre || hasTelefono) {
-      if (values.contactoEmergenciaNombre.length < 3 || values.contactoEmergenciaNombre.length > 80) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['contactoEmergenciaNombre'],
-          message: 'El nombre del contacto debe tener entre 3 y 80 caracteres.',
-        });
-      }
-      if (!PHONE_REGEX.test(values.contactoEmergenciaTelefono)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['contactoEmergenciaTelefono'],
-          message: 'El teléfono de emergencia debe tener entre 7 y 10 dígitos numéricos.',
-        });
-      }
-    }
-
-    const hasAnyField =
-      values.telefono.length > 0 ||
-      values.direccion.length > 0 ||
-      values.correoPersonal.length > 0 ||
-      hasNombre ||
-      hasTelefono;
-
+    const hasAnyField = values.telefono.length > 0 || values.direccion.length > 0;
     if (!hasAnyField) {
       ctx.addIssue({
         code: 'custom',
         path: ['telefono'],
-        message: 'Ingresa al menos un campo de contacto para actualizar.',
+        message: 'Ingresa al menos teléfono o dirección para actualizar.',
       });
     }
   });
@@ -156,9 +121,6 @@ export const DatosPersonalesPage = () => {
     defaultValues: {
       telefono: '',
       direccion: '',
-      correoPersonal: '',
-      contactoEmergenciaNombre: '',
-      contactoEmergenciaTelefono: '',
     },
   });
 
@@ -167,9 +129,6 @@ export const DatosPersonalesPage = () => {
     reset({
       telefono: info.telefono ?? '',
       direccion: info.direccion ?? '',
-      correoPersonal: info.correoPersonal ?? '',
-      contactoEmergenciaNombre: info.contactoEmergencia?.nombre ?? '',
-      contactoEmergenciaTelefono: info.contactoEmergencia?.telefono ?? '',
     });
   }, [info, reset]);
 
@@ -203,13 +162,6 @@ export const DatosPersonalesPage = () => {
     const payload: ContactUpdatePayload = {};
     if (values.telefono) payload.telefono = values.telefono;
     if (values.direccion) payload.direccion = values.direccion;
-    if (values.correoPersonal) payload.correoPersonal = values.correoPersonal;
-    if (values.contactoEmergenciaNombre && values.contactoEmergenciaTelefono) {
-      payload.contactoEmergencia = {
-        nombre: values.contactoEmergenciaNombre,
-        telefono: values.contactoEmergenciaTelefono,
-      };
-    }
     mutation.mutate(payload);
   };
 
@@ -219,9 +171,6 @@ export const DatosPersonalesPage = () => {
     reset({
       telefono: info.telefono ?? '',
       direccion: info.direccion ?? '',
-      correoPersonal: info.correoPersonal ?? '',
-      contactoEmergenciaNombre: info.contactoEmergencia?.nombre ?? '',
-      contactoEmergenciaTelefono: info.contactoEmergencia?.telefono ?? '',
     });
   };
 
@@ -229,7 +178,7 @@ export const DatosPersonalesPage = () => {
     return (
       <div className="space-y-6 max-w-4xl mx-auto">
         <RolePageHeader
-          title="Datos personales"
+          title="Mis datos"
           subtitle="Información institucional y datos de contacto"
           backTo="/estudiante"
           backLabel="Volver a mi estado"
@@ -243,7 +192,7 @@ export const DatosPersonalesPage = () => {
     return (
       <div className="space-y-6 max-w-4xl mx-auto">
         <RolePageHeader
-          title="Datos personales"
+          title="Mis datos"
           subtitle={`Código: ${codigo} · Información institucional y contacto`}
           backTo="/estudiante"
           backLabel="Volver a mi estado"
@@ -257,7 +206,7 @@ export const DatosPersonalesPage = () => {
     return (
       <div className="space-y-6 max-w-4xl mx-auto">
         <RolePageHeader
-          title="Datos personales"
+          title="Mis datos"
           subtitle={`Código: ${codigo} · Información institucional y contacto`}
           backTo="/estudiante"
           backLabel="Volver a mi estado"
@@ -289,12 +238,23 @@ export const DatosPersonalesPage = () => {
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto pb-10">
-      <RolePageHeader
-        title="Datos personales"
-        subtitle={`Código: ${info.codigo} · Consulta tu perfil del SIA y actualiza tus medios de contacto`}
-        backTo="/estudiante"
-        backLabel="Volver a mi estado"
-      />
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <RolePageHeader
+          title="Mis datos"
+          subtitle={`Código: ${info.codigo} · Consulta tu perfil institucional y actualiza teléfono y dirección`}
+          backTo="/estudiante"
+          backLabel="Volver a mi estado"
+        />
+        <Link
+          to="/estudiante/expediente"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 text-xs font-semibold hover:bg-red-100 transition-colors shrink-0"
+          style={{ color: '#C0392B' }}
+        >
+          <Printer size={15} />
+          <span>Ver expediente consolidado</span>
+          <ArrowRight size={14} />
+        </Link>
+      </div>
 
       <EstudianteNavBar />
 
@@ -360,7 +320,7 @@ export const DatosPersonalesPage = () => {
 
             <div>
               <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-1">
-                Programa académico y semestre
+                Programa académico{info.semestre ? ' y semestre' : ''}
               </p>
               <div className="flex items-center gap-2 text-sm text-gray-800">
                 <GraduationCap size={14} className="text-gray-400 shrink-0" />
@@ -374,7 +334,7 @@ export const DatosPersonalesPage = () => {
         </Card>
       </section>
 
-      {/* ── Datos de contacto editables ── */}
+      {/* ── Datos de contacto editables (solo teléfono y dirección) ── */}
       <section>
         <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-2">
@@ -393,8 +353,8 @@ export const DatosPersonalesPage = () => {
           {!canEdit && (
             <Alert
               variant="info"
-              title="Edición no habilitada"
-              message="La actualización de datos de contacto está desactivada en este entorno. Los campos se muestran en modo consulta."
+              title="Consulta de datos de contacto"
+              message="Por el momento la edición de teléfono y dirección no está disponible. Puedes consultar la información registrada."
             />
           )}
 
@@ -420,59 +380,15 @@ export const DatosPersonalesPage = () => {
               />
 
               <InputField
-                id="correoPersonal"
-                type="email"
-                label="Correo personal"
-                placeholder="Ej. estudiante@correo.com"
-                icon={<Mail size={15} />}
-                disabled={!canEdit || mutation.isPending}
-                error={errors.correoPersonal?.message}
-                hasError={Boolean(errors.correoPersonal)}
-                {...register('correoPersonal')}
-              />
-
-              <InputField
                 id="direccion"
                 label="Dirección de residencia"
                 placeholder="Ej. Av. Gran Colombia No. 12E-96"
                 icon={<MapPin size={15} />}
-                className="sm:col-span-2"
                 disabled={!canEdit || mutation.isPending}
                 error={errors.direccion?.message}
                 hasError={Boolean(errors.direccion)}
                 {...register('direccion')}
               />
-            </div>
-
-            <div className="pt-5 border-t border-gray-100 space-y-4">
-              <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                <ShieldAlert size={15} className="text-red-500" />
-                Contacto de emergencia
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <InputField
-                  id="contactoEmergenciaNombre"
-                  label="Nombre completo del contacto"
-                  placeholder="Ej. Nombre de familiar o acudiente"
-                  icon={<UserCircle size={15} />}
-                  disabled={!canEdit || mutation.isPending}
-                  error={errors.contactoEmergenciaNombre?.message}
-                  hasError={Boolean(errors.contactoEmergenciaNombre)}
-                  {...register('contactoEmergenciaNombre')}
-                />
-
-                <InputField
-                  id="contactoEmergenciaTelefono"
-                  label="Teléfono de emergencia"
-                  placeholder="Ej. 3104567890"
-                  icon={<Phone size={15} />}
-                  disabled={!canEdit || mutation.isPending}
-                  error={errors.contactoEmergenciaTelefono?.message}
-                  hasError={Boolean(errors.contactoEmergenciaTelefono)}
-                  {...register('contactoEmergenciaTelefono')}
-                />
-              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-gray-100">

@@ -16,10 +16,12 @@ import {
   ArrowRight,
   Mail,
   Phone,
+  Printer,
 } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Card } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
+import { Button } from '../../../components/ui/Button';
 import { LoadingState } from '../../../components/feedback/LoadingState';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
@@ -115,14 +117,29 @@ export const ExpedientePage = () => {
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-10">
-      <RolePageHeader
-        title="Mi expediente estudiantil"
-        subtitle={`Código: ${datosPersonales.codigo} · Información personal, académica, materias y seguimiento`}
-        backTo="/estudiante"
-        backLabel="Volver a mi estado"
-      />
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <RolePageHeader
+          title="Mi expediente estudiantil"
+          subtitle={`Código: ${datosPersonales.codigo} · Información personal, académica, materias y seguimiento`}
+          backTo="/estudiante/datos-personales"
+          backLabel="Volver a mis datos"
+        />
+        <div className="print:hidden shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            onClick={() => window.print()}
+            leftIcon={<Printer size={15} />}
+          >
+            Imprimir expediente
+          </Button>
+        </div>
+      </div>
 
-      <EstudianteNavBar />
+      <div className="print:hidden">
+        <EstudianteNavBar />
+      </div>
 
       {/* ── Resumen personal y académico ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

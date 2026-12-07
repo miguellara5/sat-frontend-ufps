@@ -23,6 +23,7 @@ function renderWithProviders(initialPath = '/estudiante/datos-personales') {
       <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
           <Route path="/estudiante" element={<div>Panel estudiante</div>} />
+          <Route path="/estudiante/expediente" element={<div>Expediente consolidado vista</div>} />
           <Route path="/materias" element={<div>Vista docente</div>} />
           <Route element={<RoleRoute roles={['ESTUDIANTE']} />}>
             <Route path="/estudiante/datos-personales" element={<DatosPersonalesPage />} />
@@ -46,11 +47,8 @@ function samplePersonalInfo(overrides?: Partial<StudentPersonalInfo>): StudentPe
     semestre: '5',
     telefono: '3151234567',
     direccion: 'Av. Gran Colombia No. 12E-96',
-    correoPersonal: 'andrea.personal@gmail.com',
-    contactoEmergencia: {
-      nombre: 'Carlos Gómez',
-      telefono: '3104567890',
-    },
+    correoPersonal: null,
+    contactoEmergencia: null,
     actualizadoEn: '2026-09-15T14:30:00Z',
     edicionDisponible: true,
     ...overrides,
@@ -74,16 +72,14 @@ describe('DatosPersonalesPage', () => {
   });
 
   it('muestra estado de carga mientras consulta el servicio', () => {
-    vi.spyOn(estudiantePortalService, 'getPersonalInfo').mockReturnValue(
-      new Promise(() => {}),
-    );
+    vi.spyOn(estudiantePortalService, 'getPersonalInfo').mockReturnValue(new Promise(() => {}));
 
     renderWithProviders();
 
     expect(screen.getByText('Cargando datos personales...')).toBeInTheDocument();
   });
 
-  it('muestra datos SIA de solo lectura y deshabilita edicion cuando edicionDisponible es false', async () => {
+  it('muestra datos SIA, enlace al expediente y solo campos telefono y direccion sin correo personal ni emergencia', async () => {
     vi.spyOn(estudiantePortalService, 'getPersonalInfo').mockResolvedValueOnce({
       data: samplePersonalInfo({ edicionDisponible: false }),
       isDemo: true,
@@ -93,7 +89,13 @@ describe('DatosPersonalesPage', () => {
 
     expect(await screen.findByText('Andrea Sofía Gómez Pérez')).toBeInTheDocument();
     expect(screen.getByText('Solo lectura · SIA')).toBeInTheDocument();
-    expect(screen.queryByText('Datos de demostración')).not.toBeInTheDocument();
+    expect(screen.queryByText(/desactivada en este entorno/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Correo personal/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Contacto de emergencia/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ver expediente consolidado/i })).toHaveAttribute(
+      'href',
+      '/estudiante/expediente',
+    );
     expect(screen.getByRole('button', { name: /Guardar cambios/i })).toBeDisabled();
   });
 
@@ -114,7 +116,7 @@ describe('DatosPersonalesPage', () => {
     expect(screen.queryByText('Andrea Sofía Gómez Pérez')).not.toBeInTheDocument();
   });
 
-  it('valida telefono, direccion y correo en cliente antes de enviar PATCH', async () => {
+  it('valida telefono y direccion en cliente antes de enviar PATCH', async () => {
     vi.spyOn(estudiantePortalService, 'getPersonalInfo').mockResolvedValueOnce({
       data: samplePersonalInfo({ edicionDisponible: true }),
       isDemo: false,
@@ -126,14 +128,12 @@ describe('DatosPersonalesPage', () => {
 
     const phoneInput = await screen.findByPlaceholderText('Ej. 3151234567');
     const addressInput = screen.getByPlaceholderText('Ej. Av. Gran Colombia No. 12E-96');
-    const emailInput = screen.getByPlaceholderText('Ej. estudiante@correo.com');
+    await waitFor(() => expect(phoneInput).toHaveValue('3151234567'));
 
     await user.clear(phoneInput);
     await user.type(phoneInput, '123');
     await user.clear(addressInput);
     await user.type(addressInput, 'Cll');
-    await user.clear(emailInput);
-    await user.type(emailInput, 'correo-invalido');
 
     await user.click(screen.getByRole('button', { name: /Guardar cambios/i }));
 
@@ -143,13 +143,10 @@ describe('DatosPersonalesPage', () => {
     expect(
       screen.getByText('La dirección debe tener entre 5 y 120 caracteres.'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Ingresa un correo electrónico personal válido.'),
-    ).toBeInTheDocument();
     expect(updateSpy).not.toHaveBeenCalled();
   });
 
-  it('envia PATCH valido y muestra confirmacion visible de guardado', async () => {
+  it('envia PATCH valido solo con telefono y direccion y muestra confirmacion visible', async () => {
     const initial = samplePersonalInfo({ edicionDisponible: true });
     const updated = samplePersonalInfo({
       telefono: '3189990000',
@@ -167,16 +164,17 @@ describe('DatosPersonalesPage', () => {
     const user = userEvent.setup();
 
     const phoneInput = await screen.findByPlaceholderText('Ej. 3151234567');
+    await waitFor(() => expect(phoneInput).toHaveValue('3151234567'));
     await user.clear(phoneInput);
     await user.type(phoneInput, '3189990000');
 
     await user.click(screen.getByRole('button', { name: /Guardar cambios/i }));
 
     await waitFor(() => {
-      expect(updateSpy).toHaveBeenCalledWith(
-        '1066000001',
-        expect.objectContaining({ telefono: '3189990000' }),
-      );
+      expect(updateSpy).toHaveBeenCalledWith('1066000001', {
+        telefono: '3189990000',
+        direccion: 'Av. Gran Colombia No. 12E-96',
+      });
     });
     expect(
       await screen.findByText('Tus datos de contacto se actualizaron correctamente.'),
@@ -201,7 +199,8 @@ describe('DatosPersonalesPage', () => {
     renderWithProviders();
     const user = userEvent.setup();
 
-    await screen.findByPlaceholderText('Ej. 3151234567');
+    const phoneInput = await screen.findByPlaceholderText('Ej. 3151234567');
+    await waitFor(() => expect(phoneInput).toHaveValue('3151234567'));
     await user.click(screen.getByRole('button', { name: /Guardar cambios/i }));
 
     expect(
@@ -224,6 +223,6 @@ describe('DatosPersonalesPage', () => {
     renderWithProviders();
 
     expect(await screen.findByText('Vista docente')).toBeInTheDocument();
-    expect(screen.queryByText('Datos personales')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mis datos')).not.toBeInTheDocument();
   });
 });
