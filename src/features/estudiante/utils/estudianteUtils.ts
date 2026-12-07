@@ -108,32 +108,20 @@ export function getSemaphoreStyle(level: RiskSemaphoreLevel, sinDatos?: boolean)
   return SEMAPHORE_STYLES[level] ?? SEMAPHORE_STYLES.VERDE;
 }
 
-/**
- * Fallback a datos de demostración solo cuando el endpoint no está desplegado
- * (404, 502, 503 o sin conexión). Un 403 o una validación (400) nunca se reemplazan por mock.
- */
-export function shouldFallbackToMock(error: unknown): boolean {
-  if (axios.isAxiosError(error)) {
-    if (!error.response) {
-      return true;
-    }
-    const status = error.response.status;
-    return status === 404 || status === 502 || status === 503;
-  }
-  return false;
-}
-
 export function extractApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as { message?: string } | undefined;
     if (data?.message) return data.message;
-    if (error.response?.status === 403) {
+    if (!error.response) {
+      return 'No disponible por ahora. Verifica tu conexión e intenta nuevamente.';
+    }
+    if (error.response.status === 403) {
       return 'No tienes permisos para acceder o modificar esta información.';
     }
-    if (error.response?.status === 503) {
-      return 'La edición de teléfono y dirección no está disponible en este momento.';
+    if (error.response.status === 404 || error.response.status === 502 || error.response.status === 503) {
+      return 'No disponible por ahora. Intenta nuevamente más tarde.';
     }
-    if (error.response?.status === 400) {
+    if (error.response.status === 400) {
       return 'Revisa los datos ingresados; algunos campos no cumplen las validaciones.';
     }
   }

@@ -2,9 +2,9 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import {
   buildStudentTimeline,
+  extractApiErrorMessage,
   getGradeStyle,
   getSemaphoreStyle,
-  shouldFallbackToMock,
 } from '../utils/estudianteUtils';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import { alertsApi, studentApi, followupApi } from '../../../lib/axios';
@@ -49,12 +49,11 @@ describe('estudianteUtils', () => {
     expect(getSemaphoreStyle('AC012').bg).toBe('bg-gray-900');
   });
 
-  it('usa fallback a mock solo en 404, 502, 503 o sin conexion, nunca en 400 ni 403', () => {
-    expect(shouldFallbackToMock(axiosErrorWithStatus(404))).toBe(true);
-    expect(shouldFallbackToMock(axiosErrorWithStatus(503))).toBe(true);
-    expect(shouldFallbackToMock(axiosErrorWithStatus(undefined))).toBe(true);
-    expect(shouldFallbackToMock(axiosErrorWithStatus(403))).toBe(false);
-    expect(shouldFallbackToMock(axiosErrorWithStatus(400))).toBe(false);
+  it('traduce errores 404, 502, 503 y sin red a mensajes claros sin simular datos', () => {
+    expect(extractApiErrorMessage(axiosErrorWithStatus(403), 'fallback')).toBe('Error 403');
+    expect(extractApiErrorMessage(axiosErrorWithStatus(undefined), 'fallback')).toContain(
+      'No disponible por ahora',
+    );
   });
 
   it('construye el Historico con relatos de riesgo y AC012 excluyendo beneficios y actividades', () => {
@@ -172,7 +171,7 @@ describe('estudiantePortalService', () => {
     expect(res.data.edicionDisponible).toBe(true);
   });
 
-  it('consulta primero el perfil real en /v1/students/{codigo} cuando personal-info retorna 404', async () => {
+  it('consulta el perfil real en /v1/students/{codigo} cuando personal-info retorna 404 sin inventar contacto demo', async () => {
     vi.spyOn(studentApi, 'get')
       .mockRejectedValueOnce(axiosErrorWithStatus(404))
       .mockResolvedValueOnce({
@@ -190,24 +189,73 @@ describe('estudiantePortalService', () => {
       });
 
     const res = await estudiantePortalService.getPersonalInfo('1066000001');
-    expect(res.isDemo).toBe(true);
+    expect(res.isDemo).toBe(false);
     expect(res.data.primerNombre).toBe('Andrea');
     expect(res.data.programa).toBe('INGENIERÍA CIVIL');
+    expect(res.data.telefono).toBeNull();
+    expect(res.data.direccion).toBeNull();
+    expect(res.data.edicionDisponible).toBe(false);
   });
 
-  it('usa datos de la sesion sin inventar programa ni identidad cuando ambos endpoints fallan por red', async () => {
-    vi.spyOn(studentApi, 'get')
-      .mockRejectedValueOnce(axiosErrorWithStatus(undefined))
-      .mockRejectedValueOnce(axiosErrorWithStatus(undefined));
+  it('nunca reemplaza datos propios por mocks ante 404 o 502 en personal-info, cursos, permanencia, reuniones, bitacora o actividades', async () => {
+    vi.spyOn(studentApi, 'get').mockRejectedValue(axiosErrorWithStatus(502));
+    vi.spyOn(followupApi, 'get').mockRejectedValue(axiosErrorWithStatus(502));
+    vi.spyOn(actividadService, 'listar').mockRejectedValue(axiosErrorWithStatus(502));
 
-    const res = await estudiantePortalService.getPersonalInfo('1066000001', {
-      nombre: 'Carlos Mora',
-      email: 'carlos@ufps.edu.co',
+    await expect(estudiantePortalService.getPersonalInfo('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getCourses('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getCoursesWithGrades('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getAcademicRecord('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getMeetings('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getBinnacle('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getActivities('1066000005')).rejects.toThrow();
+
+    vi.spyOn(studentApi, 'get').mockRejectedValue(axiosErrorWithStatus(404));
+    vi.spyOn(followupApi, 'get').mockRejectedValue(axiosErrorWithStatus(404));
+    vi.spyOn(actividadService, 'listar').mockRejectedValue(axiosErrorWithStatus(404));
+
+    await expect(estudiantePortalService.getPersonalInfo('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getCourses('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getAcademicRecord('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getMeetings('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getBinnacle('1066000005')).rejects.toThrow();
+    await expect(estudiantePortalService.getActivities('1066000005')).rejects.toThrow();
+  });
+
+  it('deja cortes en null sin simular notas cuando /courses no trae parciales', async () => {
+    vi.spyOn(studentApi, 'get').mockResolvedValueOnce({
+      data: [
+        {
+          codigo: '070200',
+          nombre: 'CÁLCULO I',
+          creditos: 4,
+          semestre: 1,
+          grupo: '1',
+          horario: 'LMV 07:00-09:00',
+          codigoDocente: '10000001',
+        },
+      ],
     });
-    expect(res.isDemo).toBe(true);
-    expect(res.data.primerNombre).toBe('Carlos');
-    expect(res.data.primerApellido).toBe('Mora');
-    expect(res.data.programa).toBe('');
+
+    const res = await estudiantePortalService.getCoursesWithGrades('1066000005');
+    expect(res.isDemo).toBe(false);
+    expect(res.data[0].cortes).toEqual({
+      corte1: null,
+      corte2: null,
+      corte3: null,
+      examenFinal: null,
+      habilitacion: null,
+      definitiva: null,
+    });
+  });
+
+  it('propaga error en getStudentStatusData cuando todas las fuentes reales del estudiante fallan', async () => {
+    vi.spyOn(riesgoService, 'porEstudiante').mockRejectedValueOnce(axiosErrorWithStatus(502));
+    vi.spyOn(studentApi, 'get').mockRejectedValue(axiosErrorWithStatus(502));
+    vi.spyOn(followupApi, 'get').mockRejectedValue(axiosErrorWithStatus(502));
+    vi.spyOn(alertsApi, 'get').mockRejectedValue(axiosErrorWithStatus(502));
+
+    await expect(estudiantePortalService.getStudentStatusData('1066000005')).rejects.toThrow();
   });
 
   it('propaga error 403 sin reemplazar por mock', async () => {

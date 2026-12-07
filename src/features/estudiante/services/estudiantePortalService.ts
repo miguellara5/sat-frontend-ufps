@@ -1,22 +1,12 @@
+import axios from 'axios';
 import { alertsApi, studentApi, followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { riesgoService } from '../../alerts/services/riesgoService';
-import { actividadService, citaService } from '../../institucional/services/actividadService';
+import { actividadService } from '../../institucional/services/actividadService';
 import type { HistoriaClinica } from '../../medico/services/historiaClinicaService';
 import type { HistoriaPsicologica } from '../../psicologo/services/historiaPsicologicaService';
 import type { HistoriaFamiliar } from '../../psicologo/services/historiaFamiliarService';
-import {
-  MOCK_ACTIVITIES,
-  MOCK_BENEFITS,
-  MOCK_BINNACLE,
-  MOCK_COURSES,
-  MOCK_MEETINGS,
-  MOCK_RISK_FACTORS,
-  buildMockAcademicRecord,
-  buildPersonalInfoFromSession,
-  getSimulatedGradesForCourse,
-  mergeRealProfileWithDemoContact,
-} from '../mocks/estudianteMocks';
+import { MOCK_BENEFITS, MOCK_RISK_FACTORS } from '../mocks/estudianteMocks';
 import type {
   AcademicRecord,
   AttendanceStatus,
@@ -26,7 +16,6 @@ import type {
   RiskHistoryItem,
   RiskSemaphoreLevel,
   SelfPostulationPayload,
-  SessionStudentContext,
   StudentActivityItem,
   StudentApplicationItem,
   StudentBaseProfile,
@@ -40,11 +29,7 @@ import type {
   StudentRiskOverview,
   StudentStatusData,
 } from '../types/estudianteTypes';
-import {
-  buildStudentTimeline,
-  isUpcomingDate,
-  shouldFallbackToMock,
-} from '../utils/estudianteUtils';
+import { buildStudentTimeline, isUpcomingDate } from '../utils/estudianteUtils';
 
 interface RawBinnacleEntry {
   id?: string;
@@ -70,6 +55,10 @@ interface RawStudentActivityResponse {
   creatorName?: string;
   asistencia?: string;
   attendance?: Record<string, string>;
+}
+
+function isNotFoundError(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 404;
 }
 
 function normalizeAttendance(raw?: string): AttendanceStatus {
@@ -114,32 +103,35 @@ function splitDateTime(iso?: string): { fecha: string; hora: string; fechaIso: s
   };
 }
 
+function mapBaseProfileToPersonalInfo(profile: StudentBaseProfile): StudentPersonalInfo {
+  return {
+    ...profile,
+    telefono: null,
+    direccion: null,
+    correoPersonal: null,
+    contactoEmergencia: null,
+    actualizadoEn: null,
+    edicionDisponible: false,
+  };
+}
+
 export const estudiantePortalService = {
-  async getPersonalInfo(
-    codigo: string,
-    session?: SessionStudentContext,
-  ): Promise<DataResult<StudentPersonalInfo>> {
+  async getPersonalInfo(codigo: string): Promise<DataResult<StudentPersonalInfo>> {
     try {
       const { data } = await studentApi.get<StudentPersonalInfo>(
         API_ENDPOINTS.students.personalInfo(codigo),
       );
       return { data, isDemo: false };
     } catch (error) {
-      if (!shouldFallbackToMock(error)) {
+      // Si /personal-info aún no está desplegado (404), consultar únicamente el perfil real del SIA
+      // sin completar con teléfonos, direcciones ni contactos simulados.
+      if (!isNotFoundError(error)) {
         throw error;
       }
-      // Si /personal-info aún no está desplegado, intentar el endpoint existente /v1/students/{codigo}
-      try {
-        const { data: baseProfile } = await studentApi.get<StudentBaseProfile>(
-          API_ENDPOINTS.students.byCode(codigo),
-        );
-        return { data: mergeRealProfileWithDemoContact(baseProfile), isDemo: true };
-      } catch (baseError) {
-        if (!shouldFallbackToMock(baseError)) {
-          throw baseError;
-        }
-        return { data: buildPersonalInfoFromSession(codigo, session), isDemo: true };
-      }
+      const { data: baseProfile } = await studentApi.get<StudentBaseProfile>(
+        API_ENDPOINTS.students.byCode(codigo),
+      );
+      return { data: mapBaseProfileToPersonalInfo(baseProfile), isDemo: false };
     }
   },
 
@@ -155,98 +147,70 @@ export const estudiantePortalService = {
   },
 
   async getCourses(codigo: string): Promise<DataResult<StudentCourse[]>> {
-    try {
-      const { data } = await studentApi.get<StudentCourse[]>(
-        API_ENDPOINTS.students.courses(codigo),
-      );
-      return { data: Array.isArray(data) ? data : [], isDemo: false };
-    } catch (error) {
-      if (shouldFallbackToMock(error)) {
-        return { data: MOCK_COURSES, isDemo: true };
-      }
-      throw error;
-    }
+    const { data } = await studentApi.get<StudentCourse[]>(
+      API_ENDPOINTS.students.courses(codigo),
+    );
+    return { data: Array.isArray(data) ? data : [], isDemo: false };
   },
 
   async getCoursesWithGrades(codigo: string): Promise<DataResult<StudentCourseWithGrades[]>> {
     const coursesRes = await this.getCourses(codigo);
-    let usedMockGrades = false;
-
-    const mapped: StudentCourseWithGrades[] = coursesRes.data.map((course, idx) => {
-      const hasRealGrades =
-        typeof course.corte1 === 'number' ||
-        typeof course.corte2 === 'number' ||
-        typeof course.corte3 === 'number' ||
-        typeof course.examenFinal === 'number' ||
-        typeof course.habilitacion === 'number' ||
-        typeof course.definitiva === 'number';
-
-      if (hasRealGrades) {
-        return {
-          ...course,
-          cortes: {
-            corte1: typeof course.corte1 === 'number' ? course.corte1 : null,
-            corte2: typeof course.corte2 === 'number' ? course.corte2 : null,
-            corte3: typeof course.corte3 === 'number' ? course.corte3 : null,
-            examenFinal: typeof course.examenFinal === 'number' ? course.examenFinal : null,
-            habilitacion: typeof course.habilitacion === 'number' ? course.habilitacion : null,
-            definitiva: typeof course.definitiva === 'number' ? course.definitiva : null,
-          },
-        };
-      }
-
-      usedMockGrades = true;
-      return {
-        ...course,
-        cortes: getSimulatedGradesForCourse(idx),
-      };
-    });
+    const mapped: StudentCourseWithGrades[] = coursesRes.data.map((course) => ({
+      ...course,
+      cortes: {
+        corte1: typeof course.corte1 === 'number' ? course.corte1 : null,
+        corte2: typeof course.corte2 === 'number' ? course.corte2 : null,
+        corte3: typeof course.corte3 === 'number' ? course.corte3 : null,
+        examenFinal: typeof course.examenFinal === 'number' ? course.examenFinal : null,
+        habilitacion: typeof course.habilitacion === 'number' ? course.habilitacion : null,
+        definitiva: typeof course.definitiva === 'number' ? course.definitiva : null,
+      },
+    }));
 
     return {
       data: mapped,
-      isDemo: coursesRes.isDemo || usedMockGrades,
+      isDemo: false,
     };
   },
 
   async getAcademicRecord(codigo: string): Promise<DataResult<AcademicRecord>> {
-    try {
-      const { data } = await studentApi.get<AcademicRecord>(
-        API_ENDPOINTS.students.academicRecord(codigo),
-      );
-      return { data, isDemo: false };
-    } catch (error) {
-      if (shouldFallbackToMock(error)) {
-        return { data: buildMockAcademicRecord(codigo), isDemo: true };
-      }
-      throw error;
-    }
+    const { data } = await studentApi.get<AcademicRecord>(
+      API_ENDPOINTS.students.academicRecord(codigo),
+    );
+    return { data, isDemo: false };
   },
 
-  async getDossier(
-    codigo: string,
-    session?: SessionStudentContext,
-  ): Promise<DataResult<StudentDossier>> {
+  async getDossier(codigo: string): Promise<DataResult<StudentDossier>> {
     try {
       const { data } = await studentApi.get<StudentDossier>(
         API_ENDPOINTS.students.dossier(codigo),
       );
       return { data, isDemo: false };
     } catch (error) {
-      if (!shouldFallbackToMock(error)) {
+      if (!isNotFoundError(error)) {
         throw error;
       }
-      const [personalRes, academicRes, coursesRes] = await Promise.all([
-        this.getPersonalInfo(codigo, session),
+      const personalRes = await this.getPersonalInfo(codigo);
+      const [academicRes, coursesRes] = await Promise.allSettled([
         this.getAcademicRecord(codigo),
         this.getCourses(codigo),
       ]);
+      const emptyAcademic: AcademicRecord = {
+        codigo,
+        fechaIngreso: null,
+        estadoMatricula: null,
+        semestresCursados: null,
+        promedioPonderado: null,
+        creditosAprobados: null,
+        periodos: [],
+      };
       return {
         data: {
           datosPersonales: personalRes.data,
-          academico: academicRes.data,
-          materias: coursesRes.data,
+          academico: academicRes.status === 'fulfilled' ? academicRes.value.data : emptyAcademic,
+          materias: coursesRes.status === 'fulfilled' ? coursesRes.value.data : [],
         },
-        isDemo: personalRes.isDemo || academicRes.isDemo || coursesRes.isDemo,
+        isDemo: false,
       };
     }
   },
@@ -302,7 +266,7 @@ export const estudiantePortalService = {
         promedioSnapshot,
         periodoSnapshot,
       },
-      isDemo: academicLevel === null,
+      isDemo: false,
     };
   },
 
@@ -326,20 +290,15 @@ export const estudiantePortalService = {
           }))
         : [];
     } catch {
-      // Si el endpoint de historial aún no está desplegado, degradar sin inventar eventos
       return [];
     }
   },
 
   async getStudentApplications(codigo: string): Promise<StudentApplicationItem[]> {
-    try {
-      const { data } = await followupApi.get<StudentApplicationItem[]>(
-        API_ENDPOINTS.followup.postulacionesEstudiante(codigo),
-      );
-      return Array.isArray(data) ? data : [];
-    } catch {
-      return [];
-    }
+    const { data } = await followupApi.get<StudentApplicationItem[]>(
+      API_ENDPOINTS.followup.postulacionesEstudiante(codigo),
+    );
+    return Array.isArray(data) ? data : [];
   },
 
   async createSelfPostulation(payload: SelfPostulationPayload): Promise<StudentApplicationItem> {
@@ -389,138 +348,91 @@ export const estudiantePortalService = {
           return { data: mapped, isDemo: false };
         }
       } catch (error) {
-        if (!shouldFallbackToMock(error)) {
+        if (!isNotFoundError(error)) {
           throw error;
         }
       }
     }
 
-    try {
-      const list = await actividadService.listar();
-      if (!Array.isArray(list) || list.length === 0) {
-        return { data: MOCK_ACTIVITIES, isDemo: true };
-      }
-      const mapped: StudentActivityItem[] = list.map((act) => {
-        const rawAttendance = (act as unknown as RawStudentActivityResponse).attendance;
-        const marked = codigo && rawAttendance ? rawAttendance[codigo] : undefined;
-        return {
-          id: act.id,
-          fecha: act.date,
-          hora: act.time,
-          nombre: act.title,
-          descripcion: act.description,
-          riesgo: act.tipoRiesgo ?? 'ACADEMICO',
-          asistencia: normalizeAttendance(marked),
-          proxima: isUpcomingDate(act.date),
-          lugar: act.location,
-          creador: act.creatorName,
-        };
-      });
-      return { data: mapped, isDemo: false };
-    } catch (error) {
-      if (shouldFallbackToMock(error)) {
-        return { data: MOCK_ACTIVITIES, isDemo: true };
-      }
-      throw error;
-    }
+    const list = await actividadService.listar();
+    const mapped: StudentActivityItem[] = (Array.isArray(list) ? list : []).map((act) => {
+      const rawAttendance = (act as unknown as RawStudentActivityResponse).attendance;
+      const marked = codigo && rawAttendance ? rawAttendance[codigo] : undefined;
+      return {
+        id: act.id,
+        fecha: act.date,
+        hora: act.time,
+        nombre: act.title,
+        descripcion: act.description,
+        riesgo: act.tipoRiesgo ?? 'ACADEMICO',
+        asistencia: normalizeAttendance(marked),
+        proxima: isUpcomingDate(act.date),
+        lugar: act.location,
+        creador: act.creatorName,
+      };
+    });
+    return { data: mapped, isDemo: false };
   },
 
   async getMeetings(codigo: string): Promise<DataResult<StudentMeetingItem[]>> {
-    try {
-      const { data } = await followupApi.get<StudentApplicationItem[]>(
-        API_ENDPOINTS.followup.postulacionesEstudiante(codigo),
+    const { data } = await followupApi.get<StudentApplicationItem[]>(
+      API_ENDPOINTS.followup.postulacionesEstudiante(codigo),
+    );
+    const list = Array.isArray(data) ? data : [];
+    const appointmentApps = list.filter((app) => {
+      const status = (app.status ?? '').toUpperCase();
+      return (
+        status === 'NOTIFICADO_PARA_CITA' ||
+        status === 'APPOINTMENT_SCHEDULED' ||
+        status === 'ATENDIDO' ||
+        status === 'ATTENDED'
       );
-      const list = Array.isArray(data) ? data : [];
-      const appointmentApps = list.filter((app) => {
-        const status = (app.status ?? '').toUpperCase();
-        return (
-          status === 'NOTIFICADO_PARA_CITA' ||
-          status === 'APPOINTMENT_SCHEDULED' ||
-          status === 'ATENDIDO' ||
-          status === 'ATTENDED'
-        );
-      });
+    });
 
-      const mapped: StudentMeetingItem[] = appointmentApps
-        .map((app) => {
-          const statusUpper = (app.status ?? '').toUpperCase();
-          const attended = statusUpper === 'ATENDIDO' || statusUpper === 'ATTENDED';
-          const serviceCode = (app.servicio ?? 'PSICOLOGIA').toUpperCase();
-          const serviceName = serviceCode === 'MEDICINA' ? 'Medicina' : 'Psicología';
-          const dt = splitDateTime(app.updatedAt ?? app.createdAt);
-          return {
-            id: app.id,
-            fecha: dt.fecha,
-            hora: dt.hora,
-            lugar: `Bienestar Universitario · ${serviceName}`,
-            profesional: app.profesionalEmail || `Profesional de ${serviceName}`,
-            servicio: serviceName,
-            estado: attended ? 'Atendido' : 'Cita agendada',
-            observaciones: app.notes || app.reason || undefined,
-            asistencia: (attended ? 'ASISTIO' : 'PENDIENTE') as AttendanceStatus,
-            proxima: !attended,
-          };
-        })
-        .sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const mapped: StudentMeetingItem[] = appointmentApps
+      .map((app) => {
+        const statusUpper = (app.status ?? '').toUpperCase();
+        const attended = statusUpper === 'ATENDIDO' || statusUpper === 'ATTENDED';
+        const serviceCode = (app.servicio ?? 'PSICOLOGIA').toUpperCase();
+        const serviceName = serviceCode === 'MEDICINA' ? 'Medicina' : 'Psicología';
+        const dt = splitDateTime(app.updatedAt ?? app.createdAt);
+        return {
+          id: app.id,
+          fecha: dt.fecha,
+          hora: dt.hora,
+          lugar: `Bienestar Universitario · ${serviceName}`,
+          profesional: app.profesionalEmail || `Profesional de ${serviceName}`,
+          servicio: serviceName,
+          estado: attended ? 'Atendido' : 'Cita agendada',
+          observaciones: app.notes || app.reason || undefined,
+          asistencia: (attended ? 'ASISTIO' : 'PENDIENTE') as AttendanceStatus,
+          proxima: !attended,
+        };
+      })
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
 
-      return { data: mapped, isDemo: false };
-    } catch (error) {
-      if (shouldFallbackToMock(error)) {
-        try {
-          const list = await citaService.listar();
-          const mine = (Array.isArray(list) ? list : []).filter(
-            (c) => !c.estudianteCode || c.estudianteCode === codigo,
-          );
-          const mapped: StudentMeetingItem[] = mine.map((cita) => ({
-            id: cita.id,
-            fecha: cita.date,
-            hora: cita.time ?? '--:--',
-            lugar: cita.location ?? 'Bienestar Universitario',
-            profesional: cita.profesionalName ?? cita.creatorName ?? 'Profesional de Bienestar',
-            servicio: cita.profesionalRole === 'MEDICO' ? 'Medicina' : 'Psicología',
-            estado: isUpcomingDate(cita.date) ? 'Cita agendada' : 'Registrada',
-            observaciones: cita.description,
-            asistencia: 'PENDIENTE',
-            proxima: isUpcomingDate(cita.date),
-          }));
-          return { data: mapped, isDemo: false };
-        } catch {
-          return { data: MOCK_MEETINGS, isDemo: true };
-        }
-      }
-      throw error;
-    }
+    return { data: mapped, isDemo: false };
   },
 
   async getBinnacle(codigo: string): Promise<DataResult<StudentBinnacleItem[]>> {
-    try {
-      const { data } = await followupApi.get<RawBinnacleEntry[]>(
-        API_ENDPOINTS.followup.binnacleByStudent(codigo),
-      );
-      const list = Array.isArray(data) ? data : [];
-      const mapped: StudentBinnacleItem[] = list
-        .map((entry, idx) => {
-          const dt = splitDateTime(entry.date ?? entry.fechaRegistro);
-          return {
-            id: entry.id ?? `bit-${idx}`,
-            fecha: dt.fecha,
-            hora: dt.hora,
-            fechaIso: dt.fechaIso,
-            descripcion: entry.text ?? entry.texto ?? '',
-            rol: (entry.role ?? entry.rol ?? 'DOCENTE').toUpperCase(),
-          };
-        })
-        .sort((a, b) => b.fechaIso.localeCompare(a.fechaIso));
-      return { data: mapped, isDemo: false };
-    } catch (error) {
-      if (shouldFallbackToMock(error)) {
-        const sorted = [...MOCK_BINNACLE].sort((a, b) =>
-          b.fechaIso.localeCompare(a.fechaIso),
-        );
-        return { data: sorted, isDemo: true };
-      }
-      throw error;
-    }
+    const { data } = await followupApi.get<RawBinnacleEntry[]>(
+      API_ENDPOINTS.followup.binnacleByStudent(codigo),
+    );
+    const list = Array.isArray(data) ? data : [];
+    const mapped: StudentBinnacleItem[] = list
+      .map((entry, idx) => {
+        const dt = splitDateTime(entry.date ?? entry.fechaRegistro);
+        return {
+          id: entry.id ?? `bit-${idx}`,
+          fecha: dt.fecha,
+          hora: dt.hora,
+          fechaIso: dt.fechaIso,
+          descripcion: entry.text ?? entry.texto ?? '',
+          rol: (entry.role ?? entry.rol ?? 'DOCENTE').toUpperCase(),
+        };
+      })
+      .sort((a, b) => b.fechaIso.localeCompare(a.fechaIso));
+    return { data: mapped, isDemo: false };
   },
 
   async getMedicalHistory(codigo: string): Promise<HistoriaClinica | null> {
@@ -585,11 +497,30 @@ export const estudiantePortalService = {
       this.getBenefits(),
     ]);
 
+    // Si todas las fuentes reales del estudiante fallaron, propagar error para mostrar Reintentar
+    const anyRealSucceeded =
+      (riskOverviewRes.status === 'fulfilled' && riskOverviewRes.value.data.academicLevel !== null) ||
+      academicRecordRes.status === 'fulfilled' ||
+      coursesRes.status === 'fulfilled' ||
+      applicationsRes.status === 'fulfilled' ||
+      binnacleRes.status === 'fulfilled';
+
+    if (!anyRealSucceeded) {
+      const firstError =
+        (coursesRes.status === 'rejected' && coursesRes.reason) ||
+        (applicationsRes.status === 'rejected' && applicationsRes.reason) ||
+        (binnacleRes.status === 'rejected' && binnacleRes.reason) ||
+        new Error('No disponible por ahora');
+      throw firstError;
+    }
+
     const riskOverview: StudentRiskOverview =
       riskOverviewRes.status === 'fulfilled'
         ? riskOverviewRes.value.data
         : {
-            factors: MOCK_RISK_FACTORS,
+            factors: MOCK_RISK_FACTORS.map((f) =>
+              f.id === 'academico' ? { ...f, simulado: false, sinDatos: true } : f,
+            ),
             esAc012: false,
             academicLevel: null,
             programaCodigo: null,
@@ -611,7 +542,7 @@ export const estudiantePortalService = {
     const academicSummary = {
       promedio: riskOverview.promedioSnapshot ?? academicRecord?.promedioPonderado ?? null,
       creditos: academicRecord?.creditosAprobados ?? (totalCourseCredits > 0 ? totalCourseCredits : null),
-      materias: courses.length,
+      materias: coursesRes.status === 'fulfilled' ? courses.length : null,
       periodo: riskOverview.periodoSnapshot,
       nombrePrograma: riskOverview.nombrePrograma,
     };

@@ -100,12 +100,7 @@ export const DatosPersonalesPage = () => {
     refetch,
   } = useQuery({
     queryKey: ['estudiante', 'personal-info', codigo],
-    queryFn: () =>
-      estudiantePortalService.getPersonalInfo(codigo, {
-        nombre: user?.nombre,
-        email: user?.email,
-        username: user?.username,
-      }),
+    queryFn: () => estudiantePortalService.getPersonalInfo(codigo),
     enabled: Boolean(codigo),
     retry: false,
   });

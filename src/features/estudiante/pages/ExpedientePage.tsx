@@ -42,12 +42,7 @@ export const ExpedientePage = () => {
     refetch,
   } = useQuery({
     queryKey: ['estudiante', 'dossier', codigo],
-    queryFn: () =>
-      estudiantePortalService.getDossier(codigo, {
-        nombre: user?.nombre,
-        email: user?.email,
-        username: user?.username,
-      }),
+    queryFn: () => estudiantePortalService.getDossier(codigo),
     enabled: Boolean(codigo),
     retry: false,
   });

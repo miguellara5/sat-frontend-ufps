@@ -87,7 +87,7 @@ function buildStatusFixture(esAc012: boolean): StudentStatusData {
   return {
     riskOverview: {
       factors: MOCK_RISK_FACTORS.map((f) =>
-        f.id === 'academico' ? { ...f, nivel: 'NARANJA', simulado: false } : f,
+        f.id === 'academico' ? { ...f, nivel: 'NARANJA', simulado: false, sinDatos: false } : f,
       ),
       esAc012,
       academicLevel: 'NARANJA',
