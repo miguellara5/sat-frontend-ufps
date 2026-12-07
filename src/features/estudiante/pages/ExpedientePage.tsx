@@ -26,13 +26,14 @@ import { LoadingState } from '../../../components/feedback/LoadingState';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
 import { useAuthStore } from '../../../store/authStore';
+import { useStudentCode } from '../hooks/useStudentCode';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import { extractApiErrorMessage } from '../utils/estudianteUtils';
 import { EstudianteNavBar } from '../components/EstudianteNavBar';
 
 export const ExpedientePage = () => {
   const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
 
   const {
     data: result,

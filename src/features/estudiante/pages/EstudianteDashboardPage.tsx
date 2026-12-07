@@ -30,6 +30,7 @@ import { LoadingState } from '../../../components/feedback/LoadingState';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
 import { useAuthStore } from '../../../store/authStore';
+import { useStudentCode } from '../hooks/useStudentCode';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import type {
   RiskFactorId,
@@ -104,7 +105,7 @@ interface SelectedRiskDetail {
 
 export const EstudianteDashboardPage = () => {
   const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
   const queryClient = useQueryClient();
 
   const [selectedCardId, setSelectedCardId] = useState<SelectableCardId>('academico');

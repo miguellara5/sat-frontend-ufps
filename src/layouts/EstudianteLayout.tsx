@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuthStore } from '../store/authStore';
+import { useStudentCode } from '../features/estudiante/hooks/useStudentCode';
 import { AppTopNav } from '../components/layout/AppTopNav';
 import { estudiantePortalService } from '../features/estudiante/services/estudiantePortalService';
 import { EstudianteNotificationSidebar } from '../features/estudiante/components/EstudianteNotificationSidebar';
@@ -12,7 +12,7 @@ import {
 } from '../features/estudiante/utils/studentNotificationsStorage';
 
 export const EstudianteLayout = () => {
-  const codigo = useAuthStore((s) => s.user?.username ?? '');
+  const codigo = useStudentCode();
   const [notifOpen, setNotifOpen] = useState(false);
   const [readIdsList, setReadIdsList] = useState<string[]>(() =>
     readStudentReadNotificationIds(codigo),

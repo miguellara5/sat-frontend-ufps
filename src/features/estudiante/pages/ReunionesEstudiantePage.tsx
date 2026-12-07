@@ -6,7 +6,7 @@ import { Badge, type BadgeColor } from '../../../components/ui/Badge';
 import { LoadingState } from '../../../components/feedback/LoadingState';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
-import { useAuthStore } from '../../../store/authStore';
+import { useStudentCode } from '../hooks/useStudentCode';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import type { AttendanceStatus, StudentMeetingItem } from '../types/estudianteTypes';
 import { extractApiErrorMessage } from '../utils/estudianteUtils';
@@ -19,8 +19,7 @@ const ATTENDANCE_META: Record<AttendanceStatus, { label: string; color: BadgeCol
 };
 
 export const ReunionesEstudiantePage = () => {
-  const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
 
   const {
     data: result,

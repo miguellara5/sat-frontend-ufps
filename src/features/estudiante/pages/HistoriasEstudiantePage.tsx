@@ -5,7 +5,7 @@ import { Card } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { LoadingState } from '../../../components/feedback/LoadingState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
-import { useAuthStore } from '../../../store/authStore';
+import { useStudentCode } from '../hooks/useStudentCode';
 import { MOTIVO_LABELS } from '../../psicologo/services/historiaPsicologicaService';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import { formatShortDate } from '../utils/estudianteUtils';
@@ -28,8 +28,7 @@ const DetailField = ({ label, value }: { label: string; value?: string | null })
 );
 
 export const HistoriaMedicaEstudiantePage = () => {
-  const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
 
   const { data: historia, isLoading } = useQuery({
     queryKey: ['estudiante', 'medical-history', codigo],
@@ -99,8 +98,7 @@ export const HistoriaMedicaEstudiantePage = () => {
 };
 
 export const HistoriaPsicologicaEstudiantePage = () => {
-  const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
 
   const { data: historias = [], isLoading } = useQuery({
     queryKey: ['estudiante', 'psychological-history', codigo],
@@ -174,8 +172,7 @@ export const HistoriaPsicologicaEstudiantePage = () => {
 };
 
 export const HistoriaFamiliarEstudiantePage = () => {
-  const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
 
   const { data: historia, isLoading } = useQuery({
     queryKey: ['estudiante', 'family-history', codigo],

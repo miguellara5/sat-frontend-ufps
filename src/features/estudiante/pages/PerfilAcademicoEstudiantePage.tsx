@@ -18,7 +18,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { LoadingState } from '../../../components/feedback/LoadingState';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
-import { useAuthStore } from '../../../store/authStore';
+import { useStudentCode } from '../hooks/useStudentCode';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import type { CourseCutGrades, StudentCourseWithGrades } from '../types/estudianteTypes';
 import { extractApiErrorMessage, getGradeStyle } from '../utils/estudianteUtils';
@@ -34,8 +34,7 @@ const CUT_COLUMNS: Array<{ key: keyof CourseCutGrades; shortLabel: string; fullL
 ];
 
 export const PerfilAcademicoEstudiantePage = () => {
-  const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const {

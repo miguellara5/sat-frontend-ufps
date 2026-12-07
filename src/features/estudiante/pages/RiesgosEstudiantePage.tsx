@@ -17,7 +17,7 @@ import { Card } from '../../../components/ui/Card';
 import { LoadingState } from '../../../components/feedback/LoadingState';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
-import { useAuthStore } from '../../../store/authStore';
+import { useStudentCode } from '../hooks/useStudentCode';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import type { RiskFactorId, RiskFactorItem } from '../types/estudianteTypes';
 import {
@@ -35,8 +35,7 @@ const FACTOR_ICONS: Record<RiskFactorId, typeof BookOpen> = {
 };
 
 export const RiesgosEstudiantePage = () => {
-  const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
   const [selectedId, setSelectedId] = useState<RiskFactorId>('academico');
 
   const {

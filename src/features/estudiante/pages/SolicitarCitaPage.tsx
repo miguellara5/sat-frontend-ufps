@@ -2,13 +2,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { EmptyState } from '../../../components/feedback/EmptyState';
 import { useAuthStore } from '../../../store/authStore';
+import { useStudentCode } from '../hooks/useStudentCode';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import { EstudianteNavBar } from '../components/EstudianteNavBar';
 import { SolicitarAyudaForm } from '../components/SolicitarAyudaForm';
 
 export const SolicitarCitaPage = () => {
   const user = useAuthStore((s) => s.user);
-  const codigo = user?.username ?? '';
+  const codigo = useStudentCode();
   const queryClient = useQueryClient();
 
   const { data: riskOverview } = useQuery({
