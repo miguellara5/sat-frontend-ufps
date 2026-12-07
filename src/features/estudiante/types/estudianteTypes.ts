@@ -98,6 +98,7 @@ export interface RiskFactorItem {
   mitigacion: string;
   beneficiosSugeridos: string[];
   simulado: boolean;
+  sinDatos?: boolean;
 }
 
 export type BenefitCategory = 'ACTUAL' | 'ANTERIOR' | 'DISPONIBLE';

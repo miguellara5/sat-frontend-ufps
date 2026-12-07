@@ -85,6 +85,7 @@ interface SelectedRiskDetail {
   mitigacion: string;
   variables: string[];
   beneficiosSugeridos: string[];
+  sinDatos?: boolean;
 }
 
 export const EstudianteDashboardPage = () => {
@@ -160,6 +161,7 @@ export const EstudianteDashboardPage = () => {
       mitigacion: f.mitigacion,
       variables: f.variables,
       beneficiosSugeridos: f.beneficiosSugeridos,
+      sinDatos: f.sinDatos,
     })),
     ...(esAc012
       ? [
@@ -238,7 +240,7 @@ export const EstudianteDashboardPage = () => {
         >
           {detailCards.map((card) => {
             const Icon = FACTOR_ICONS[card.id] ?? BookOpen;
-            const sem = getSemaphoreStyle(card.nivel);
+            const sem = getSemaphoreStyle(card.nivel, card.sinDatos);
             const isSelected = activeDetail?.id === card.id;
             const isAcademic = card.id === 'academico';
 
@@ -249,7 +251,7 @@ export const EstudianteDashboardPage = () => {
                 onClick={() => setSelectedCardId(card.id)}
                 aria-pressed={isSelected}
                 data-testid={`risk-card-${card.id}`}
-                data-risk-level={card.nivel}
+                data-risk-level={card.sinDatos ? 'SIN_DATOS' : card.nivel}
                 className={`text-left rounded-2xl border p-5 transition-all bg-white shadow-sm hover:shadow-md flex flex-col justify-between ${
                   isSelected ? 'ring-2 ring-red-500 border-red-200' : 'border-gray-100'
                 }`}
@@ -312,7 +314,7 @@ export const EstudianteDashboardPage = () => {
                 <p className="text-sm text-gray-500 mt-0.5">{activeDetail.resumen}</p>
               </div>
               {(() => {
-                const sem = getSemaphoreStyle(activeDetail.nivel);
+                const sem = getSemaphoreStyle(activeDetail.nivel, activeDetail.sinDatos);
                 return (
                   <span
                     className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border ${sem.bg} ${sem.text} ${sem.border}`}

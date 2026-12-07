@@ -229,10 +229,7 @@ export const estudiantePortalService = {
     let periodoSnapshot: string | null = null;
 
     try {
-      const resp = await riesgoService.todos();
-      const mine = (resp.estudiantes ?? []).find(
-        (e) => e.codigoEstudiante === codigo || e.documento === codigo,
-      );
+      const mine = await riesgoService.porEstudiante(codigo);
       if (mine) {
         academicLevel = normalizeRiskLevel(mine.nivelRiesgo);
         esAc012 = Boolean(mine.esAc012 || mine.nivelRiesgo === 'AC012');
@@ -246,11 +243,19 @@ export const estudiantePortalService = {
     }
 
     const factors = MOCK_RISK_FACTORS.map((factor) => {
-      if (factor.id === 'academico' && academicLevel !== null) {
+      if (factor.id === 'academico') {
+        if (academicLevel !== null) {
+          return {
+            ...factor,
+            nivel: academicLevel,
+            simulado: false,
+            sinDatos: false,
+          };
+        }
         return {
           ...factor,
-          nivel: academicLevel,
           simulado: false,
+          sinDatos: true,
         };
       }
       return factor;

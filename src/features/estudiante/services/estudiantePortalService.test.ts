@@ -4,6 +4,7 @@ import { getGradeStyle, getSemaphoreStyle, shouldFallbackToMock } from '../utils
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import { alertsApi, studentApi, followupApi } from '../../../lib/axios';
 import { actividadService } from '../../institucional/services/actividadService';
+import { riesgoService } from '../../alerts/services/riesgoService';
 
 function axiosErrorWithStatus(status?: number): AxiosError {
   const headers = new AxiosHeaders();
@@ -247,5 +248,42 @@ describe('estudiantePortalService', () => {
 
     const history = await estudiantePortalService.getRiskHistory('1066000001');
     expect(history).toEqual([]);
+  });
+
+  it('consulta riesgo propio mediante porEstudiante y nunca llama riesgoService.todos', async () => {
+    const todosSpy = vi.spyOn(riesgoService, 'todos');
+    vi.spyOn(alertsApi, 'get').mockResolvedValueOnce({
+      data: {
+        codigoEstudiante: '1066000005',
+        documento: '1066000005',
+        nombre: 'Sebastián',
+        apellido: 'Peña',
+        programa: '2118',
+        nombrePrograma: 'INGENIERÍA DE SISTEMAS',
+        nivelRiesgo: 'VERDE',
+        nivelRiesgoLabel: 'Sin riesgo',
+        promedio: 3.8,
+        esAc012: false,
+        estado: 'MATRICULADO',
+        periodo: '2026-I',
+      },
+    });
+
+    const overview = await estudiantePortalService.getRiskOverview('1066000005');
+
+    expect(todosSpy).not.toHaveBeenCalled();
+    expect(overview.data.academicLevel).toBe('VERDE');
+    expect(overview.data.factors.find((f) => f.id === 'academico')?.sinDatos).toBe(false);
+  });
+
+  it('marca el factor academico como sinDatos cuando porEstudiante retorna 404', async () => {
+    const todosSpy = vi.spyOn(riesgoService, 'todos');
+    vi.spyOn(alertsApi, 'get').mockRejectedValueOnce(axiosErrorWithStatus(404));
+
+    const overview = await estudiantePortalService.getRiskOverview('1066000005');
+
+    expect(todosSpy).not.toHaveBeenCalled();
+    expect(overview.data.academicLevel).toBeNull();
+    expect(overview.data.factors.find((f) => f.id === 'academico')?.sinDatos).toBe(true);
   });
 });

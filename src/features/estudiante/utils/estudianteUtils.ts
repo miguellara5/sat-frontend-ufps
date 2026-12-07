@@ -96,7 +96,16 @@ export const SEMAPHORE_STYLES: Record<RiskSemaphoreLevel, SemaphoreStyle> = {
   },
 };
 
-export function getSemaphoreStyle(level: RiskSemaphoreLevel): SemaphoreStyle {
+export const NO_DATA_SEMAPHORE_STYLE: SemaphoreStyle = {
+  label: 'Sin datos',
+  bg: 'bg-gray-50',
+  text: 'text-gray-600',
+  border: 'border-gray-200',
+  dot: 'bg-gray-400',
+};
+
+export function getSemaphoreStyle(level: RiskSemaphoreLevel, sinDatos?: boolean): SemaphoreStyle {
+  if (sinDatos) return NO_DATA_SEMAPHORE_STYLE;
   return SEMAPHORE_STYLES[level] ?? SEMAPHORE_STYLES.VERDE;
 }
 

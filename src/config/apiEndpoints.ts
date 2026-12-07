@@ -23,6 +23,7 @@ export const API_ENDPOINTS = {
     sync: '/alertas/riesgo/sync',
     porPrograma: (programa: string) => `/alertas/riesgo/programa/${programa}`,
     porDocente: (codigo: string) => `/alertas/riesgo/docente/${codigo}`,
+    porEstudiante: (codigo: string) => `/alertas/riesgo/estudiante/${codigo}`,
     todos: '/alertas/riesgo/todos',
     historialEstudiante: (codigo: string) => `/alertas/riesgo/estudiante/${codigo}/historial`,
   },

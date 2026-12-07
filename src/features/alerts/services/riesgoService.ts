@@ -2,6 +2,7 @@
  * Servicio de riesgo académico.
  * Llama al alerts-service (/api/alertas/riesgo) a través del gateway.
  */
+import axios from 'axios';
 import { alertsApi } from '../../../lib/axios';
 import { siaApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
@@ -275,6 +276,21 @@ export const riesgoService = {
       return r.data;
     } catch (err) {
       throw errorMessage(err, 'No se pudo consultar riesgo por docente');
+    }
+  },
+
+  /** Estudiante: último snapshot propio (404 → null). */
+  async porEstudiante(codigoEstudiante: string): Promise<EstudianteRiesgoSnapshot | null> {
+    try {
+      const r = await alertsApi.get<EstudianteRiesgoSnapshot>(
+        API_ENDPOINTS.alerts.porEstudiante(codigoEstudiante),
+      );
+      return r.data;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) {
+        return null;
+      }
+      throw errorMessage(err, 'No se pudo consultar el riesgo del estudiante');
     }
   },
 
