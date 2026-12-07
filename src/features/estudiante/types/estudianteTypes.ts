@@ -45,6 +45,14 @@ export interface StudentCourse {
   grupo: string;
   horario: string;
   codigoDocente: string;
+  nombreDocente?: string | null;
+  correoDocente?: string | null;
+  corte1?: number | null;
+  corte2?: number | null;
+  corte3?: number | null;
+  examenFinal?: number | null;
+  habilitacion?: number | null;
+  definitiva?: number | null;
 }
 
 export interface CourseCutGrades {

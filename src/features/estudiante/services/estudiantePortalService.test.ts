@@ -337,6 +337,43 @@ describe('estudiantePortalService', () => {
     expect(history).toEqual([]);
   });
 
+  it('usa notas parciales reales de /v1/students/{codigo}/courses sin aplicar mock cuando el backend las retorna', async () => {
+    vi.spyOn(studentApi, 'get').mockResolvedValueOnce({
+      data: [
+        {
+          codigo: '060200',
+          nombre: 'ÁLGEBRA LINEAL',
+          creditos: 3,
+          semestre: 2,
+          grupo: '1',
+          horario: 'MJ 10:00-12:00',
+          codigoDocente: '10000001',
+          nombreDocente: 'Juan García Montaño',
+          correoDocente: 'juan.garcia@ufps.edu.co',
+          corte1: 2.7,
+          corte2: 2.9,
+          corte3: 2.8,
+          examenFinal: 2.8,
+          habilitacion: 3.4,
+          definitiva: 3.4,
+        },
+      ],
+    });
+
+    const res = await estudiantePortalService.getCoursesWithGrades('1066000005');
+    expect(res.isDemo).toBe(false);
+    expect(res.data[0].nombreDocente).toBe('Juan García Montaño');
+    expect(res.data[0].correoDocente).toBe('juan.garcia@ufps.edu.co');
+    expect(res.data[0].cortes).toEqual({
+      corte1: 2.7,
+      corte2: 2.9,
+      corte3: 2.8,
+      examenFinal: 2.8,
+      habilitacion: 3.4,
+      definitiva: 3.4,
+    });
+  });
+
   it('consulta riesgo propio mediante porEstudiante y nunca llama riesgoService.todos', async () => {
     const todosSpy = vi.spyOn(riesgoService, 'todos');
     vi.spyOn(alertsApi, 'get').mockResolvedValueOnce({

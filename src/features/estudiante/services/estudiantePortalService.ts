@@ -167,13 +167,41 @@ export const estudiantePortalService = {
 
   async getCoursesWithGrades(codigo: string): Promise<DataResult<StudentCourseWithGrades[]>> {
     const coursesRes = await this.getCourses(codigo);
-    return {
-      data: coursesRes.data.map((course, idx) => ({
+    let usedMockGrades = false;
+
+    const mapped: StudentCourseWithGrades[] = coursesRes.data.map((course, idx) => {
+      const hasRealGrades =
+        typeof course.corte1 === 'number' ||
+        typeof course.corte2 === 'number' ||
+        typeof course.corte3 === 'number' ||
+        typeof course.examenFinal === 'number' ||
+        typeof course.habilitacion === 'number' ||
+        typeof course.definitiva === 'number';
+
+      if (hasRealGrades) {
+        return {
+          ...course,
+          cortes: {
+            corte1: typeof course.corte1 === 'number' ? course.corte1 : null,
+            corte2: typeof course.corte2 === 'number' ? course.corte2 : null,
+            corte3: typeof course.corte3 === 'number' ? course.corte3 : null,
+            examenFinal: typeof course.examenFinal === 'number' ? course.examenFinal : null,
+            habilitacion: typeof course.habilitacion === 'number' ? course.habilitacion : null,
+            definitiva: typeof course.definitiva === 'number' ? course.definitiva : null,
+          },
+        };
+      }
+
+      usedMockGrades = true;
+      return {
         ...course,
         cortes: getSimulatedGradesForCourse(idx),
-      })),
-      // Las notas por corte son simuladas aun cuando las materias provienen de /courses
-      isDemo: true,
+      };
+    });
+
+    return {
+      data: mapped,
+      isDemo: coursesRes.isDemo || usedMockGrades,
     };
   },
 

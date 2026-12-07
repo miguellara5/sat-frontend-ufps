@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, Clock, GraduationCap, Users, Layers, ChevronRight, X } from 'lucide-react';
+import {
+  BookOpen,
+  Clock,
+  GraduationCap,
+  Users,
+  Layers,
+  ChevronRight,
+  ChevronDown,
+  Mail,
+  IdCard,
+  X,
+} from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Card } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
@@ -97,9 +108,6 @@ export const PerfilAcademicoEstudiantePage = () => {
       ? gradedCourses.reduce((sum, c) => sum + (c.cortes.definitiva ?? 0), 0) / gradedCourses.length
       : null;
 
-  const selectedCourse =
-    courses.find((c) => `${c.codigo}-${c.grupo}` === selectedKey) ?? null;
-
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-10">
       <RolePageHeader
@@ -138,82 +146,6 @@ export const PerfilAcademicoEstudiantePage = () => {
             </Card>
           </section>
 
-          {selectedCourse && (
-            <section data-testid="course-detail-panel">
-              <Card className="p-6 border border-red-200 bg-white shadow-sm space-y-5">
-                <div className="flex items-start justify-between gap-3 pb-4 border-b border-gray-100">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mb-1">
-                      <span className="font-mono font-semibold text-gray-600">
-                        {selectedCourse.codigo}
-                      </span>
-                      <Badge color="gray">{selectedCourse.creditos} créditos</Badge>
-                    </div>
-                    <h2 className="text-lg font-bold text-gray-800">{selectedCourse.nombre}</h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedKey(null)}
-                    aria-label="Cerrar detalle de materia"
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-                  <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
-                    <p className="text-xs text-gray-400 uppercase font-semibold">Grupo</p>
-                    <p className="font-semibold text-gray-800 mt-1">Grupo {selectedCourse.grupo}</p>
-                  </div>
-                  <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
-                    <p className="text-xs text-gray-400 uppercase font-semibold">Semestre</p>
-                    <p className="font-semibold text-gray-800 mt-1">
-                      Semestre {selectedCourse.semestre}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
-                    <p className="text-xs text-gray-400 uppercase font-semibold">Docente</p>
-                    <p className="font-semibold text-gray-800 mt-1">
-                      {selectedCourse.codigoDocente || 'Por asignar'}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
-                    <p className="text-xs text-gray-400 uppercase font-semibold">Horario</p>
-                    <p className="font-semibold text-gray-800 mt-1">
-                      {selectedCourse.horario || 'Horario por definir'}
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-                    Calificaciones detalladas
-                  </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                    {CUT_COLUMNS.map(({ key, shortLabel, fullLabel }) => {
-                      const grade = selectedCourse.cortes[key];
-                      const style = getGradeStyle(grade);
-                      return (
-                        <div
-                          key={key}
-                          className={`rounded-xl border p-3 text-center ${style.badgeClass}`}
-                        >
-                          <span className="block text-[10px] font-semibold uppercase opacity-80">
-                            {shortLabel} · {fullLabel}
-                          </span>
-                          <span className="block text-base font-bold mt-1">
-                            {grade !== null && grade !== undefined ? grade.toFixed(1) : '--'}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </Card>
-            </section>
-          )}
-
           <section>
             <Card className="p-6 border border-gray-100 shadow-sm">
               <div className="flex items-center justify-between flex-wrap gap-2 mb-5">
@@ -222,20 +154,28 @@ export const PerfilAcademicoEstudiantePage = () => {
                   Asignaturas en curso
                 </h2>
                 <span className="text-xs text-gray-400">
-                  Haz clic en una materia para ver su detalle
+                  Haz clic en una materia para desplegar su detalle
                 </span>
               </div>
 
               <div className="space-y-3">
                 {courses.map((course) => {
                   const key = `${course.codigo}-${course.grupo}`;
+                  const isSelected = selectedKey === key;
                   return (
-                    <CourseCard
-                      key={key}
-                      course={course}
-                      isSelected={selectedKey === key}
-                      onSelect={() => setSelectedKey((prev) => (prev === key ? null : key))}
-                    />
+                    <div key={key} data-testid={`course-item-${course.codigo}`} className="space-y-2">
+                      <CourseCard
+                        course={course}
+                        isSelected={isSelected}
+                        onSelect={() => setSelectedKey((prev) => (prev === key ? null : key))}
+                      />
+                      {isSelected && (
+                        <InlineCourseDetail
+                          course={course}
+                          onClose={() => setSelectedKey(null)}
+                        />
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -254,6 +194,125 @@ export const PerfilAcademicoEstudiantePage = () => {
     </div>
   );
 };
+
+const InlineCourseDetail = ({
+  course,
+  onClose,
+}: {
+  course: StudentCourseWithGrades;
+  onClose: () => void;
+}) => (
+  <div
+    data-testid="course-detail-panel"
+    className="rounded-xl border border-red-200 bg-white p-5 shadow-sm space-y-4"
+  >
+    <div className="flex items-start justify-between gap-3 pb-3 border-b border-gray-100">
+      <div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mb-1">
+          <span className="font-mono font-semibold text-gray-600">{course.codigo}</span>
+          <Badge color="gray">{course.creditos} créditos</Badge>
+          <span>Grupo {course.grupo}</span>
+          <span>· Semestre {course.semestre}</span>
+        </div>
+        <h3 className="text-base font-bold text-gray-800">{course.nombre}</h3>
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Cerrar detalle de materia"
+        className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+      >
+        <X size={16} />
+      </button>
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+      <div className="rounded-xl bg-gray-50 border border-gray-100 p-4 space-y-2">
+        <p className="text-xs text-gray-400 uppercase font-semibold">Docente asignado</p>
+        <div className="space-y-1.5 text-xs text-gray-700">
+          <p className="flex items-center gap-2">
+            <Users size={13} className="text-gray-400 shrink-0" />
+            <span>
+              <strong className="text-gray-600">Nombre:</strong>{' '}
+              {course.nombreDocente || 'No disponible'}
+            </span>
+          </p>
+          <p className="flex items-center gap-2">
+            <IdCard size={13} className="text-gray-400 shrink-0" />
+            <span>
+              <strong className="text-gray-600">Código:</strong>{' '}
+              <span className="font-mono">{course.codigoDocente || 'No disponible'}</span>
+            </span>
+          </p>
+          <p className="flex items-center gap-2">
+            <Mail size={13} className="text-gray-400 shrink-0" />
+            <span>
+              <strong className="text-gray-600">Correo:</strong>{' '}
+              {course.correoDocente ? (
+                <a
+                  href={`mailto:${course.correoDocente}`}
+                  className="text-red-700 hover:underline break-all"
+                >
+                  {course.correoDocente}
+                </a>
+              ) : (
+                'No disponible'
+              )}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-gray-50 border border-gray-100 p-4 space-y-2">
+        <p className="text-xs text-gray-400 uppercase font-semibold">Horario y grupo</p>
+        <div className="space-y-1.5 text-xs text-gray-700">
+          <p className="flex items-center gap-2">
+            <Clock size={13} className="text-gray-400 shrink-0" />
+            <span>
+              <strong className="text-gray-600">Horario:</strong>{' '}
+              {course.horario || 'Horario por definir'}
+            </span>
+          </p>
+          <p className="flex items-center gap-2">
+            <Layers size={13} className="text-gray-400 shrink-0" />
+            <span>
+              <strong className="text-gray-600">Grupo:</strong> Grupo {course.grupo}
+            </span>
+          </p>
+          <p className="flex items-center gap-2">
+            <GraduationCap size={13} className="text-gray-400 shrink-0" />
+            <span>
+              <strong className="text-gray-600">Semestre del plan:</strong> Semestre{' '}
+              {course.semestre}
+            </span>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2.5">
+        Calificaciones detalladas
+      </h4>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {CUT_COLUMNS.map(({ key, shortLabel, fullLabel }) => {
+          const grade = course.cortes[key];
+          const style = getGradeStyle(grade);
+          return (
+            <div key={key} className={`rounded-xl border p-3 text-center ${style.badgeClass}`}>
+              <span className="block text-[10px] font-semibold uppercase opacity-80">
+                {shortLabel} · {fullLabel}
+              </span>
+              <span className="block text-base font-bold mt-1">
+                {grade !== null && grade !== undefined ? grade.toFixed(1) : '--'}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+);
 
 const CourseCard = ({
   course,
@@ -292,7 +351,11 @@ const CourseCard = ({
 
         <p className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
           <span>{course.nombre}</span>
-          <ChevronRight size={14} className="text-gray-400 shrink-0" />
+          {isSelected ? (
+            <ChevronDown size={14} className="text-red-500 shrink-0" />
+          ) : (
+            <ChevronRight size={14} className="text-gray-400 shrink-0" />
+          )}
         </p>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
@@ -302,7 +365,7 @@ const CourseCard = ({
           </span>
           <span className="inline-flex items-center gap-1">
             <Users size={12} className="text-gray-400" />
-            Docente: {course.codigoDocente || 'Por asignar'}
+            Docente: {course.nombreDocente || course.codigoDocente || 'Por asignar'}
           </span>
         </div>
       </div>

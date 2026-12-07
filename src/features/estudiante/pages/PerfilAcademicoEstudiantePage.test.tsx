@@ -18,6 +18,8 @@ const sampleCourses: StudentCourseWithGrades[] = [
     grupo: '1',
     horario: 'MJ 14:00-16:00',
     codigoDocente: '10000002',
+    nombreDocente: 'María López Vargas',
+    correoDocente: 'maria.lopez@ufps.edu.co',
     cortes: {
       corte1: 4.4,
       corte2: 3.5,
@@ -25,6 +27,25 @@ const sampleCourses: StudentCourseWithGrades[] = [
       examenFinal: null,
       habilitacion: 3.4,
       definitiva: 3.5,
+    },
+  },
+  {
+    codigo: '090400',
+    nombre: 'BASE DE DATOS I',
+    creditos: 4,
+    semestre: 4,
+    grupo: '1',
+    horario: 'LMV 11:00-13:00',
+    codigoDocente: '10000008',
+    nombreDocente: 'Felipe Torres Aguirre',
+    correoDocente: 'felipe.torres@ufps.edu.co',
+    cortes: {
+      corte1: 3.8,
+      corte2: 4.0,
+      corte3: 3.9,
+      examenFinal: 4.1,
+      habilitacion: null,
+      definitiva: 4.0,
     },
   },
 ];
@@ -59,33 +80,41 @@ describe('PerfilAcademicoEstudiantePage', () => {
     });
   });
 
-  it('muestra materias con 1P, 2P, 3P, EX, EH y DEF y permite abrir el detalle de la materia', async () => {
+  it('muestra materias con 1P..DEF y despliega detalle en linea debajo de la fila con datos del docente', async () => {
     vi.spyOn(estudiantePortalService, 'getCoursesWithGrades').mockResolvedValue({
       data: sampleCourses,
-      isDemo: true,
+      isDemo: false,
     });
 
     const user = userEvent.setup();
     const { container } = renderPage();
 
     expect(await screen.findByText('ESTRUCTURAS DE DATOS')).toBeInTheDocument();
-    expect(screen.getByText('4 créditos')).toBeInTheDocument();
-    expect(screen.getByText('EH')).toBeInTheDocument();
-    expect(screen.getByText('3.4')).toBeInTheDocument();
+    expect(screen.getByText('BASE DE DATOS I')).toBeInTheDocument();
+    expect(screen.getAllByText('EH').length).toBe(2);
 
-    expect(container.querySelectorAll('[data-grade-category="verde"]').length).toBe(1);
-    expect(container.querySelectorAll('[data-grade-category="amarillo"]').length).toBe(3);
-    expect(container.querySelectorAll('[data-grade-category="rojo"]').length).toBe(1);
-    expect(container.querySelectorAll('[data-grade-category="gris"]').length).toBe(1);
+    const firstRow = screen.getByTestId('course-row-080300');
+    const secondRow = screen.getByTestId('course-row-090400');
 
-    await user.click(screen.getByTestId('course-row-080300'));
+    expect(firstRow.querySelectorAll('[data-grade-category="verde"]').length).toBe(1);
+    expect(firstRow.querySelectorAll('[data-grade-category="amarillo"]').length).toBe(3);
+    expect(firstRow.querySelectorAll('[data-grade-category="rojo"]').length).toBe(1);
+    expect(firstRow.querySelectorAll('[data-grade-category="gris"]').length).toBe(1);
+
+    await user.click(firstRow);
     const detail = await screen.findByTestId('course-detail-panel');
+
+    // El detalle se abre inmediatamente debajo de la fila seleccionada y antes de la siguiente fila
+    expect(firstRow.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(detail.compareDocumentPosition(secondRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
     expect(detail.textContent).toContain('ESTRUCTURAS DE DATOS');
-    expect(detail.textContent).toContain('Grupo 1');
-    expect(detail.textContent).toContain('Semestre 3');
+    expect(detail.textContent).toContain('María López Vargas');
     expect(detail.textContent).toContain('10000002');
+    expect(detail.textContent).toContain('maria.lopez@ufps.edu.co');
     expect(detail.textContent).toContain('MJ 14:00-16:00');
     expect(detail.textContent).toContain('Habilitación');
+    expect(container).toBeTruthy();
   });
 
   it('muestra estado vacio cuando no hay materias inscritas', async () => {
