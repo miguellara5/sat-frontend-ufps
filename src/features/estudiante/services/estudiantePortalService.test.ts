@@ -2,7 +2,8 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { getGradeStyle, getSemaphoreStyle, shouldFallbackToMock } from '../utils/estudianteUtils';
 import { estudiantePortalService } from '../services/estudiantePortalService';
-import { studentApi, followupApi } from '../../../lib/axios';
+import { alertsApi, studentApi, followupApi } from '../../../lib/axios';
+import { actividadService } from '../../institucional/services/actividadService';
 
 function axiosErrorWithStatus(status?: number): AxiosError {
   const headers = new AxiosHeaders();
@@ -139,5 +140,112 @@ describe('estudiantePortalService', () => {
     expect(res.isDemo).toBe(false);
     expect(res.data[0].descripcion).toBe('Reciente');
     expect(res.data[1].descripcion).toBe('Antigua');
+  });
+
+  it('nunca supone ASISTIO en actividades pasadas sin marca de asistencia', async () => {
+    vi.spyOn(followupApi, 'get').mockRejectedValueOnce(axiosErrorWithStatus(404));
+    vi.spyOn(actividadService, 'listar').mockResolvedValueOnce([
+      {
+        id: 'act-past',
+        title: 'Taller pasado sin marca',
+        date: '2025-01-10',
+        time: '09:00',
+        location: 'Auditorio',
+        type: 'EVENT',
+        activo: true,
+        creatorCode: 'PSI01',
+        creatorName: 'Psicóloga',
+        creatorRole: 'PSICOLOGO',
+        createdAt: '2025-01-01T08:00:00Z',
+        updatedAt: '2025-01-01T08:00:00Z',
+      },
+    ]);
+
+    const res = await estudiantePortalService.getActivities('1066000001');
+    expect(res.isDemo).toBe(false);
+    expect(res.data[0].proxima).toBe(false);
+    expect(res.data[0].asistencia).toBe('PENDIENTE');
+  });
+
+  it('usa asistencia real de /activities/student/{codigo} cuando el endpoint responde', async () => {
+    vi.spyOn(followupApi, 'get').mockResolvedValueOnce({
+      data: [
+        {
+          id: 'act-real-1',
+          title: 'Taller marcado',
+          date: '2026-05-10',
+          time: '10:00',
+          location: 'Sala 1',
+          asistencia: 'NO_ASISTIO',
+        },
+      ],
+    });
+
+    const res = await estudiantePortalService.getActivities('1066000001');
+    expect(res.isDemo).toBe(false);
+    expect(res.data[0].asistencia).toBe('NO_ASISTIO');
+  });
+
+  it('deriva reuniones desde postulaciones en NOTIFICADO_PARA_CITA y ATENDIDO', async () => {
+    vi.spyOn(followupApi, 'get').mockResolvedValueOnce({
+      data: [
+        {
+          id: 'p-1',
+          studentCode: '1066000001',
+          studentName: 'Laura',
+          programCode: '2118',
+          applicantCode: '1066000001',
+          applicantRole: 'ESTUDIANTE',
+          servicio: 'PSICOLOGIA',
+          reason: 'Motivo 1',
+          status: 'EN_REVISION',
+          createdAt: '2026-06-01T10:00:00Z',
+        },
+        {
+          id: 'p-2',
+          studentCode: '1066000001',
+          studentName: 'Laura',
+          programCode: '2118',
+          applicantCode: '1066000001',
+          applicantRole: 'ESTUDIANTE',
+          servicio: 'MEDICINA',
+          reason: 'Motivo 2',
+          status: 'NOTIFICADO_PARA_CITA',
+          notes: 'Cita viernes 10am',
+          profesionalEmail: 'medico@ufps.edu.co',
+          updatedAt: '2026-06-12T10:00:00Z',
+        },
+        {
+          id: 'p-3',
+          studentCode: '1066000001',
+          studentName: 'Laura',
+          programCode: '2118',
+          applicantCode: 'DOC01',
+          applicantRole: 'DOCENTE',
+          servicio: 'PSICOLOGIA',
+          reason: 'Motivo 3',
+          status: 'ATENDIDO',
+          notes: 'Sesión completada',
+          profesionalEmail: 'psicologo@ufps.edu.co',
+          updatedAt: '2026-05-20T14:00:00Z',
+        },
+      ],
+    });
+
+    const res = await estudiantePortalService.getMeetings('1066000001');
+    expect(res.isDemo).toBe(false);
+    expect(res.data).toHaveLength(2);
+    expect(res.data[0].servicio).toBe('Medicina');
+    expect(res.data[0].estado).toBe('Cita agendada');
+    expect(res.data[0].profesional).toBe('medico@ufps.edu.co');
+    expect(res.data[1].estado).toBe('Atendido');
+    expect(res.data[1].observaciones).toBe('Sesión completada');
+  });
+
+  it('degrada sin inventar datos si el endpoint de historial de riesgo retorna 404', async () => {
+    vi.spyOn(alertsApi, 'get').mockRejectedValueOnce(axiosErrorWithStatus(404));
+
+    const history = await estudiantePortalService.getRiskHistory('1066000001');
+    expect(history).toEqual([]);
   });
 });

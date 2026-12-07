@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Users, Calendar, Clock, MapPin, History, UserCheck } from 'lucide-react';
+import { Users, Calendar, Clock, MapPin, History, UserCheck, Stethoscope, FileText } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Card } from '../../../components/ui/Card';
 import { Badge, type BadgeColor } from '../../../components/ui/Badge';
@@ -13,8 +13,8 @@ import { extractApiErrorMessage } from '../utils/estudianteUtils';
 import { EstudianteNavBar } from '../components/EstudianteNavBar';
 
 const ATTENDANCE_META: Record<AttendanceStatus, { label: string; color: BadgeColor }> = {
-  ASISTIO: { label: 'Asistió', color: 'green' },
-  PENDIENTE: { label: 'Programada', color: 'amber' },
+  ASISTIO: { label: 'Atendido', color: 'green' },
+  PENDIENTE: { label: 'Cita agendada', color: 'amber' },
   NO_ASISTIO: { label: 'No asistió', color: 'red' },
 };
 
@@ -92,7 +92,7 @@ export const ReunionesEstudiantePage = () => {
     <div className="space-y-8 max-w-5xl mx-auto pb-10">
       <RolePageHeader
         title="Mis reuniones de acompañamiento"
-        subtitle={`Código: ${codigo} · Consulta tus citas programadas e historial de asistencia`}
+        subtitle={`Código: ${codigo} · Postulaciones con cita agendada o atendida en Bienestar Universitario`}
         backTo="/estudiante"
         backLabel="Volver a mi estado"
       />
@@ -124,7 +124,7 @@ export const ReunionesEstudiantePage = () => {
           <section data-testid="meetings-history">
             <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
               <History size={15} />
-              Reuniones históricas ({past.length})
+              Reuniones atendidas ({past.length})
             </h2>
             {past.length === 0 ? (
               <Card className="p-5 border border-gray-100 shadow-sm">
@@ -148,16 +148,24 @@ export const ReunionesEstudiantePage = () => {
 
 const MeetingCard = ({ meeting }: { meeting: StudentMeetingItem }) => {
   const attendance = ATTENDANCE_META[meeting.asistencia] ?? {
-    label: meeting.asistencia,
+    label: meeting.estado ?? meeting.asistencia,
     color: 'gray' as BadgeColor,
   };
+  const statusLabel = meeting.estado ?? attendance.label;
+
   return (
-    <Card className="p-5 border border-gray-100 shadow-sm">
+    <Card className="p-5 border border-gray-100 shadow-sm space-y-2.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <UserCheck size={15} className="text-red-500 shrink-0" />
             <p className="text-sm font-bold text-gray-800">{meeting.profesional}</p>
+            {meeting.servicio && (
+              <Badge color="blue">
+                <Stethoscope size={11} className="mr-1" />
+                {meeting.servicio}
+              </Badge>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
             <span className="inline-flex items-center gap-1">
@@ -175,9 +183,16 @@ const MeetingCard = ({ meeting }: { meeting: StudentMeetingItem }) => {
           </div>
         </div>
         <div className="shrink-0">
-          <Badge color={attendance.color}>{attendance.label}</Badge>
+          <Badge color={attendance.color}>{statusLabel}</Badge>
         </div>
       </div>
+
+      {meeting.observaciones && (
+        <div className="pt-2.5 border-t border-gray-100 text-xs text-gray-600 flex items-start gap-2">
+          <FileText size={13} className="text-gray-400 mt-0.5 shrink-0" />
+          <p className="leading-relaxed">{meeting.observaciones}</p>
+        </div>
+      )}
     </Card>
   );
 };

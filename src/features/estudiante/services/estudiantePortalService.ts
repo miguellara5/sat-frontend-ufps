@@ -391,26 +391,66 @@ export const estudiantePortalService = {
 
   async getMeetings(codigo: string): Promise<DataResult<StudentMeetingItem[]>> {
     try {
-      const list = await citaService.listar();
-      const mine = (Array.isArray(list) ? list : []).filter(
-        (c) => !c.estudianteCode || c.estudianteCode === codigo,
+      const { data } = await followupApi.get<StudentApplicationItem[]>(
+        API_ENDPOINTS.followup.postulacionesEstudiante(codigo),
       );
-      const mapped: StudentMeetingItem[] = mine.map((cita) => {
-        const upcoming = isUpcomingDate(cita.date);
-        return {
-          id: cita.id,
-          fecha: cita.date,
-          hora: cita.time ?? '--:--',
-          lugar: cita.location ?? 'Bienestar Universitario',
-          profesional: cita.profesionalName ?? cita.creatorName ?? 'Profesional de Bienestar',
-          asistencia: upcoming ? 'PENDIENTE' : 'ASISTIO',
-          proxima: upcoming,
-        };
+      const list = Array.isArray(data) ? data : [];
+      const appointmentApps = list.filter((app) => {
+        const status = (app.status ?? '').toUpperCase();
+        return (
+          status === 'NOTIFICADO_PARA_CITA' ||
+          status === 'APPOINTMENT_SCHEDULED' ||
+          status === 'ATENDIDO' ||
+          status === 'ATTENDED'
+        );
       });
+
+      const mapped: StudentMeetingItem[] = appointmentApps
+        .map((app) => {
+          const statusUpper = (app.status ?? '').toUpperCase();
+          const attended = statusUpper === 'ATENDIDO' || statusUpper === 'ATTENDED';
+          const serviceCode = (app.servicio ?? 'PSICOLOGIA').toUpperCase();
+          const serviceName = serviceCode === 'MEDICINA' ? 'Medicina' : 'Psicología';
+          const dt = splitDateTime(app.updatedAt ?? app.createdAt);
+          return {
+            id: app.id,
+            fecha: dt.fecha,
+            hora: dt.hora,
+            lugar: `Bienestar Universitario · ${serviceName}`,
+            profesional: app.profesionalEmail || `Profesional de ${serviceName}`,
+            servicio: serviceName,
+            estado: attended ? 'Atendido' : 'Cita agendada',
+            observaciones: app.notes || app.reason || undefined,
+            asistencia: (attended ? 'ASISTIO' : 'PENDIENTE') as AttendanceStatus,
+            proxima: !attended,
+          };
+        })
+        .sort((a, b) => b.fecha.localeCompare(a.fecha));
+
       return { data: mapped, isDemo: false };
     } catch (error) {
       if (shouldFallbackToMock(error)) {
-        return { data: MOCK_MEETINGS, isDemo: true };
+        try {
+          const list = await citaService.listar();
+          const mine = (Array.isArray(list) ? list : []).filter(
+            (c) => !c.estudianteCode || c.estudianteCode === codigo,
+          );
+          const mapped: StudentMeetingItem[] = mine.map((cita) => ({
+            id: cita.id,
+            fecha: cita.date,
+            hora: cita.time ?? '--:--',
+            lugar: cita.location ?? 'Bienestar Universitario',
+            profesional: cita.profesionalName ?? cita.creatorName ?? 'Profesional de Bienestar',
+            servicio: cita.profesionalRole === 'MEDICO' ? 'Medicina' : 'Psicología',
+            estado: isUpcomingDate(cita.date) ? 'Cita agendada' : 'Registrada',
+            observaciones: cita.description,
+            asistencia: 'PENDIENTE',
+            proxima: isUpcomingDate(cita.date),
+          }));
+          return { data: mapped, isDemo: false };
+        } catch {
+          return { data: MOCK_MEETINGS, isDemo: true };
+        }
       }
       throw error;
     }

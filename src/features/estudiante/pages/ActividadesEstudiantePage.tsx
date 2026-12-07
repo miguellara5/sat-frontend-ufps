@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, Clock, MapPin, ShieldAlert, History } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, ShieldAlert, History, ChevronDown, ChevronUp, User } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Card } from '../../../components/ui/Card';
 import { Badge, type BadgeColor } from '../../../components/ui/Badge';
 import { LoadingState } from '../../../components/feedback/LoadingState';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { EmptyState } from '../../../components/feedback/EmptyState';
+import { useAuthStore } from '../../../store/authStore';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import type { AttendanceStatus, StudentActivityItem } from '../types/estudianteTypes';
 import { extractApiErrorMessage } from '../utils/estudianteUtils';
@@ -18,6 +20,10 @@ const ATTENDANCE_META: Record<AttendanceStatus, { label: string; color: BadgeCol
 };
 
 export const ActividadesEstudiantePage = () => {
+  const user = useAuthStore((s) => s.user);
+  const codigo = user?.username ?? '';
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
   const {
     data: result,
     isLoading,
@@ -25,8 +31,8 @@ export const ActividadesEstudiantePage = () => {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['estudiante', 'activities'],
-    queryFn: () => estudiantePortalService.getActivities(),
+    queryKey: ['estudiante', 'activities', codigo],
+    queryFn: () => estudiantePortalService.getActivities(codigo || undefined),
     retry: false,
   });
 
@@ -72,7 +78,7 @@ export const ActividadesEstudiantePage = () => {
     <div className="space-y-8 max-w-5xl mx-auto pb-10">
       <RolePageHeader
         title="Mis actividades de bienestar"
-        subtitle="Consulta tus talleres y actividades próximas e históricas con estado de asistencia"
+        subtitle="Consulta tus talleres y actividades próximas e históricas con estado real de asistencia"
         backTo="/estudiante"
         backLabel="Volver a mi estado"
       />
@@ -95,7 +101,12 @@ export const ActividadesEstudiantePage = () => {
             ) : (
               <div className="space-y-3">
                 {upcoming.map((item) => (
-                  <ActivityRow key={item.id} activity={item} />
+                  <ActivityRow
+                    key={item.id}
+                    activity={item}
+                    expanded={expandedId === item.id}
+                    onToggle={() => setExpandedId((prev) => (prev === item.id ? null : item.id))}
+                  />
                 ))}
               </div>
             )}
@@ -115,7 +126,12 @@ export const ActividadesEstudiantePage = () => {
             ) : (
               <div className="space-y-3">
                 {past.map((item) => (
-                  <ActivityRow key={item.id} activity={item} />
+                  <ActivityRow
+                    key={item.id}
+                    activity={item}
+                    expanded={expandedId === item.id}
+                    onToggle={() => setExpandedId((prev) => (prev === item.id ? null : item.id))}
+                  />
                 ))}
               </div>
             )}
@@ -126,10 +142,18 @@ export const ActividadesEstudiantePage = () => {
   );
 };
 
-const ActivityRow = ({ activity }: { activity: StudentActivityItem }) => {
+const ActivityRow = ({
+  activity,
+  expanded,
+  onToggle,
+}: {
+  activity: StudentActivityItem;
+  expanded: boolean;
+  onToggle: () => void;
+}) => {
   const attendance = ATTENDANCE_META[activity.asistencia] ?? {
-    label: activity.asistencia,
-    color: 'gray' as BadgeColor,
+    label: 'Pendiente',
+    color: 'amber' as BadgeColor,
   };
   return (
     <Card className="p-5 border border-gray-100 shadow-sm">
@@ -159,10 +183,36 @@ const ActivityRow = ({ activity }: { activity: StudentActivityItem }) => {
             </span>
           </div>
         </div>
-        <div className="shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <Badge color={attendance.color}>{attendance.label}</Badge>
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={expanded}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors"
+          >
+            <span>{expanded ? 'Ocultar' : 'Detalle'}</span>
+            {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          </button>
         </div>
       </div>
+
+      {expanded && (
+        <div
+          data-testid={`activity-detail-${activity.id}`}
+          className="mt-4 pt-3 border-t border-gray-100 space-y-2 text-xs text-gray-600"
+        >
+          <p className="leading-relaxed">
+            {activity.descripcion || 'Actividad programada por Bienestar Universitario.'}
+          </p>
+          {activity.creador && (
+            <p className="inline-flex items-center gap-1.5 text-gray-500">
+              <User size={12} className="text-gray-400" />
+              Organiza: <strong className="text-gray-700">{activity.creador}</strong>
+            </p>
+          )}
+        </div>
+      )}
     </Card>
   );
 };
