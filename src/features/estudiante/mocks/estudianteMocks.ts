@@ -111,10 +111,10 @@ export const MOCK_COURSES: StudentCourse[] = [
 ];
 
 const SIMULATED_GRADES_BY_INDEX: CourseCutGrades[] = [
-  { corte1: 4.3, corte2: 4.1, corte3: 4.5, examenFinal: 4.2, definitiva: 4.3 },
-  { corte1: 3.4, corte2: 3.6, corte3: 3.2, examenFinal: 3.5, definitiva: 3.4 },
-  { corte1: 2.5, corte2: 2.8, corte3: 2.4, examenFinal: null, definitiva: 2.6 },
-  { corte1: 4.0, corte2: null, corte3: null, examenFinal: null, definitiva: null },
+  { corte1: 4.3, corte2: 4.1, corte3: 4.5, examenFinal: 4.2, habilitacion: null, definitiva: 4.3 },
+  { corte1: 3.4, corte2: 3.6, corte3: 3.2, examenFinal: 3.5, habilitacion: null, definitiva: 3.4 },
+  { corte1: 2.5, corte2: 2.8, corte3: 2.4, examenFinal: 2.7, habilitacion: 3.3, definitiva: 3.3 },
+  { corte1: 4.0, corte2: null, corte3: null, examenFinal: null, habilitacion: null, definitiva: null },
 ];
 
 export function getSimulatedGradesForCourse(index: number): CourseCutGrades {

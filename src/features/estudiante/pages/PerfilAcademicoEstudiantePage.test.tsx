@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PerfilAcademicoEstudiantePage } from './PerfilAcademicoEstudiantePage';
@@ -17,7 +18,14 @@ const sampleCourses: StudentCourseWithGrades[] = [
     grupo: '1',
     horario: 'MJ 14:00-16:00',
     codigoDocente: '10000002',
-    cortes: { corte1: 4.4, corte2: 3.5, corte3: 2.6, examenFinal: null, definitiva: 3.5 },
+    cortes: {
+      corte1: 4.4,
+      corte2: 3.5,
+      corte3: 2.6,
+      examenFinal: null,
+      habilitacion: 3.4,
+      definitiva: 3.5,
+    },
   },
 ];
 
@@ -51,24 +59,33 @@ describe('PerfilAcademicoEstudiantePage', () => {
     });
   });
 
-  it('muestra materias con sus datos y colores de notas segun la escala establecida', async () => {
+  it('muestra materias con 1P, 2P, 3P, EX, EH y DEF y permite abrir el detalle de la materia', async () => {
     vi.spyOn(estudiantePortalService, 'getCoursesWithGrades').mockResolvedValue({
       data: sampleCourses,
       isDemo: true,
     });
 
+    const user = userEvent.setup();
     const { container } = renderPage();
 
     expect(await screen.findByText('ESTRUCTURAS DE DATOS')).toBeInTheDocument();
     expect(screen.getByText('4 créditos')).toBeInTheDocument();
-    expect(screen.getByText(/Grupo 1/i)).toBeInTheDocument();
-    expect(screen.getByText(/MJ 14:00-16:00/i)).toBeInTheDocument();
-    expect(screen.getByText(/10000002/)).toBeInTheDocument();
+    expect(screen.getByText('EH')).toBeInTheDocument();
+    expect(screen.getByText('3.4')).toBeInTheDocument();
 
     expect(container.querySelectorAll('[data-grade-category="verde"]').length).toBe(1);
-    expect(container.querySelectorAll('[data-grade-category="naranja"]').length).toBe(2);
+    expect(container.querySelectorAll('[data-grade-category="amarillo"]').length).toBe(3);
     expect(container.querySelectorAll('[data-grade-category="rojo"]').length).toBe(1);
     expect(container.querySelectorAll('[data-grade-category="gris"]').length).toBe(1);
+
+    await user.click(screen.getByTestId('course-row-080300'));
+    const detail = await screen.findByTestId('course-detail-panel');
+    expect(detail.textContent).toContain('ESTRUCTURAS DE DATOS');
+    expect(detail.textContent).toContain('Grupo 1');
+    expect(detail.textContent).toContain('Semestre 3');
+    expect(detail.textContent).toContain('10000002');
+    expect(detail.textContent).toContain('MJ 14:00-16:00');
+    expect(detail.textContent).toContain('Habilitación');
   });
 
   it('muestra estado vacio cuando no hay materias inscritas', async () => {

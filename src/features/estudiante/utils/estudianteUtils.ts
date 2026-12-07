@@ -14,12 +14,12 @@ import type {
 export interface GradeStyle {
   label: string;
   badgeClass: string;
-  category: 'verde' | 'naranja' | 'rojo' | 'gris';
+  category: 'verde' | 'amarillo' | 'rojo' | 'gris';
 }
 
 /**
- * Regla de colores para notas:
- * >= 4.0 verde, 3.0 a 3.9 naranja, < 3.0 rojo, sin nota gris.
+ * Regla de colores para notas (docs/LOGICA_RIESGO.md, sección 3.4):
+ * >= 4.0 verde, 3.0 a 3.9 amarillo, < 3.0 rojo, sin nota gris.
  */
 export function getGradeStyle(grade: number | null | undefined): GradeStyle {
   if (grade === null || grade === undefined || Number.isNaN(grade)) {
@@ -39,8 +39,8 @@ export function getGradeStyle(grade: number | null | undefined): GradeStyle {
   if (grade >= 3.0) {
     return {
       label: grade.toFixed(1),
-      badgeClass: 'bg-orange-100 text-orange-800 border-orange-300',
-      category: 'naranja',
+      badgeClass: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+      category: 'amarillo',
     };
   }
   return {
@@ -123,7 +123,7 @@ export function extractApiErrorMessage(error: unknown, fallback: string): string
       return 'No tienes permisos para acceder o modificar esta información.';
     }
     if (error.response?.status === 503) {
-      return 'La edición de datos de contacto no está habilitada en este entorno.';
+      return 'La edición de teléfono y dirección no está disponible en este momento.';
     }
     if (error.response?.status === 400) {
       return 'Revisa los datos ingresados; algunos campos no cumplen las validaciones.';

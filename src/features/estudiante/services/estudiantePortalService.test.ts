@@ -28,8 +28,8 @@ describe('estudianteUtils', () => {
   it('asigna colores de nota segun rangos del contrato', () => {
     expect(getGradeStyle(4.5).category).toBe('verde');
     expect(getGradeStyle(4.0).category).toBe('verde');
-    expect(getGradeStyle(3.9).category).toBe('naranja');
-    expect(getGradeStyle(3.0).category).toBe('naranja');
+    expect(getGradeStyle(3.9).category).toBe('amarillo');
+    expect(getGradeStyle(3.0).category).toBe('amarillo');
     expect(getGradeStyle(2.9).category).toBe('rojo');
     expect(getGradeStyle(null).category).toBe('gris');
   });
