@@ -17,6 +17,7 @@ import {
   Lock,
   Printer,
   ArrowRight,
+  BookOpen,
 } from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Card } from '../../../components/ui/Card';
@@ -110,6 +111,32 @@ export const DatosPersonalesPage = () => {
   });
 
   const info = result?.data;
+
+  const { data: academicSummaryData } = useQuery({
+    queryKey: ['estudiante', 'profile-academic-summary', codigo],
+    queryFn: async () => {
+      const [recordRes, coursesRes, riskRes] = await Promise.allSettled([
+        estudiantePortalService.getAcademicRecord(codigo),
+        estudiantePortalService.getCourses(codigo),
+        estudiantePortalService.getRiskOverview(codigo),
+      ]);
+      const record = recordRes.status === 'fulfilled' ? recordRes.value.data : null;
+      const courses = coursesRes.status === 'fulfilled' ? coursesRes.value.data : [];
+      const risk = riskRes.status === 'fulfilled' ? riskRes.value.data : null;
+      const creditsFromCourses = courses.reduce((sum, c) => sum + (c.creditos || 0), 0);
+      return {
+        estadoMatricula: record?.estadoMatricula ?? null,
+        promedio: risk?.promedioSnapshot ?? record?.promedioPonderado ?? null,
+        creditosAprobados:
+          record?.creditosAprobados ?? (creditsFromCourses > 0 ? creditsFromCourses : null),
+        semestresCursados: record?.semestresCursados ?? null,
+        materiasInscritas: courses.length,
+        fechaIngreso: record?.fechaIngreso ?? null,
+      };
+    },
+    enabled: Boolean(codigo) && Boolean(info),
+    retry: false,
+  });
 
   const {
     register,
@@ -333,6 +360,91 @@ export const DatosPersonalesPage = () => {
           </div>
         </Card>
       </section>
+
+      {/* ── Resumen académico del perfil (sin duplicar datos personales) ── */}
+      {academicSummaryData && (
+        <section data-testid="academic-profile-summary">
+          <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-2">
+              <BookOpen size={15} />
+              Resumen académico del perfil
+            </h2>
+            <div className="flex items-center gap-3 text-xs font-semibold">
+              <Link
+                to="/estudiante/perfil-academico"
+                className="text-red-700 hover:underline inline-flex items-center gap-1"
+              >
+                <span>Ver materias</span>
+                <ArrowRight size={12} />
+              </Link>
+              <Link
+                to="/estudiante/permanencia"
+                className="text-gray-600 hover:text-gray-900 hover:underline inline-flex items-center gap-1"
+              >
+                <span>Permanencia</span>
+                <ArrowRight size={12} />
+              </Link>
+            </div>
+          </div>
+
+          <Card className="p-5 border border-gray-100 shadow-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
+                <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+                  Estado matrícula
+                </p>
+                <p className="text-sm font-bold text-gray-800 mt-1">
+                  {academicSummaryData.estadoMatricula || 'Activo'}
+                </p>
+              </div>
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
+                <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+                  Promedio ponderado
+                </p>
+                <p className="text-sm font-bold text-gray-800 mt-1">
+                  {academicSummaryData.promedio !== null
+                    ? academicSummaryData.promedio.toFixed(2)
+                    : '—'}
+                </p>
+              </div>
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
+                <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+                  Créditos aprobados
+                </p>
+                <p className="text-sm font-bold text-gray-800 mt-1">
+                  {academicSummaryData.creditosAprobados !== null
+                    ? academicSummaryData.creditosAprobados
+                    : '—'}
+                </p>
+              </div>
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">
+                <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+                  Materias inscritas
+                </p>
+                <p className="text-sm font-bold text-gray-800 mt-1">
+                  {academicSummaryData.materiasInscritas}
+                </p>
+              </div>
+            </div>
+            {(academicSummaryData.fechaIngreso || academicSummaryData.semestresCursados !== null) && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-gray-500 pt-3 mt-4 border-t border-gray-100">
+                {academicSummaryData.fechaIngreso && (
+                  <span>
+                    Fecha de ingreso:{' '}
+                    <strong className="text-gray-700">{academicSummaryData.fechaIngreso}</strong>
+                  </span>
+                )}
+                {academicSummaryData.semestresCursados !== null && (
+                  <span>
+                    Semestres cursados:{' '}
+                    <strong className="text-gray-700">{academicSummaryData.semestresCursados}</strong>
+                  </span>
+                )}
+              </div>
+            )}
+          </Card>
+        </section>
+      )}
 
       {/* ── Datos de contacto editables (solo teléfono y dirección) ── */}
       <section>

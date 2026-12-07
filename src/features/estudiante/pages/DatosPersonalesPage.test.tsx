@@ -58,6 +58,34 @@ function samplePersonalInfo(overrides?: Partial<StudentPersonalInfo>): StudentPe
 describe('DatosPersonalesPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(estudiantePortalService, 'getAcademicRecord').mockResolvedValue({
+      data: {
+        codigo: '1066000001',
+        fechaIngreso: '2024-I',
+        estadoMatricula: 'ACTIVO',
+        semestresCursados: 4,
+        promedioPonderado: 3.8,
+        creditosAprobados: 64,
+        periodos: [],
+      },
+      isDemo: false,
+    });
+    vi.spyOn(estudiantePortalService, 'getCourses').mockResolvedValue({
+      data: [],
+      isDemo: false,
+    });
+    vi.spyOn(estudiantePortalService, 'getRiskOverview').mockResolvedValue({
+      data: {
+        factors: [],
+        esAc012: false,
+        academicLevel: null,
+        programaCodigo: '2118',
+        nombrePrograma: 'INGENIERÍA DE SISTEMAS',
+        promedioSnapshot: null,
+        periodoSnapshot: null,
+      },
+      isDemo: true,
+    });
     useAuthStore.setState({
       token: 'jwt-token',
       user: {
@@ -79,10 +107,48 @@ describe('DatosPersonalesPage', () => {
     expect(screen.getByText('Cargando datos personales...')).toBeInTheDocument();
   });
 
-  it('muestra datos SIA, enlace al expediente y solo campos telefono y direccion sin correo personal ni emergencia', async () => {
+  it('muestra datos SIA, resumen academico unificado, enlace al expediente y solo campos telefono y direccion', async () => {
     vi.spyOn(estudiantePortalService, 'getPersonalInfo').mockResolvedValueOnce({
       data: samplePersonalInfo({ edicionDisponible: false }),
       isDemo: true,
+    });
+    vi.spyOn(estudiantePortalService, 'getAcademicRecord').mockResolvedValueOnce({
+      data: {
+        codigo: '1066000001',
+        fechaIngreso: '2024-I',
+        estadoMatricula: 'ACTIVO',
+        semestresCursados: 4,
+        promedioPonderado: 3.8,
+        creditosAprobados: 64,
+        periodos: [],
+      },
+      isDemo: false,
+    });
+    vi.spyOn(estudiantePortalService, 'getCourses').mockResolvedValueOnce({
+      data: [
+        {
+          codigo: '070200',
+          nombre: 'CÁLCULO I',
+          creditos: 4,
+          semestre: 1,
+          grupo: '1',
+          horario: 'LMV 07:00-09:00',
+          codigoDocente: '10000001',
+        },
+      ],
+      isDemo: false,
+    });
+    vi.spyOn(estudiantePortalService, 'getRiskOverview').mockResolvedValueOnce({
+      data: {
+        factors: [],
+        esAc012: false,
+        academicLevel: 'VERDE',
+        programaCodigo: '2118',
+        nombrePrograma: 'INGENIERÍA DE SISTEMAS',
+        promedioSnapshot: 3.85,
+        periodoSnapshot: '2026-I',
+      },
+      isDemo: false,
     });
 
     renderWithProviders();
@@ -96,6 +162,10 @@ describe('DatosPersonalesPage', () => {
       'href',
       '/estudiante/expediente',
     );
+    const summary = await screen.findByTestId('academic-profile-summary');
+    expect(summary.textContent).toContain('ACTIVO');
+    expect(summary.textContent).toContain('3.85');
+    expect(summary.textContent).toContain('64');
     expect(screen.getByRole('button', { name: /Guardar cambios/i })).toBeDisabled();
   });
 
