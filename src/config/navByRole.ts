@@ -61,7 +61,7 @@ export const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/estudiante/beneficios', label: 'Beneficios' },
     {
       to: '/estudiante/actividades',
-      label: 'Seguimiento',
+      label: 'Bienestar',
       matchPaths: [
         '/estudiante/actividades',
         '/estudiante/reuniones',

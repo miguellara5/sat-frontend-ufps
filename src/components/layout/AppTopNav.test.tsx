@@ -34,7 +34,7 @@ describe('AppTopNav - rol ESTUDIANTE', () => {
     expect(academico.getAttribute('aria-current')).toBeNull();
   });
 
-  it('resalta Academico cuando se navega a Permanencia y Seguimiento en Reuniones', () => {
+  it('resalta Academico cuando se navega a Permanencia y Bienestar en Reuniones', () => {
     const { unmount } = render(
       <MemoryRouter initialEntries={['/estudiante/permanencia']}>
         <AppTopNav />
@@ -50,7 +50,7 @@ describe('AppTopNav - rol ESTUDIANTE', () => {
         <AppTopNav />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: 'Seguimiento' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Bienestar' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Mi estado' }).getAttribute('aria-current')).toBeNull();
   });
 });

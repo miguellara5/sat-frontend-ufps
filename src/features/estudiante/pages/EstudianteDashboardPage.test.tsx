@@ -248,4 +248,78 @@ describe('EstudianteDashboardPage (Mi estado)', () => {
     });
     expect(await screen.findByText(/postulación enviada/i)).toBeTruthy();
   });
+
+  it('muestra el stepper horizontal de postulacion vigente encima del Historico y lo oculta si no hay postulaciones', async () => {
+    const { unmount } = renderPage();
+    unmount();
+
+    // Con postulación vigente en NOTIFICADO_PARA_CITA
+    vi.spyOn(estudiantePortalService, 'getStudentStatusData').mockResolvedValueOnce(
+      buildStatusFixture(false),
+    );
+    const first = renderPage();
+    const stepper = await screen.findByTestId('active-postulation-stepper');
+    const historic = screen.getByTestId('student-timeline');
+    expect(stepper.compareDocumentPosition(historic) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('stepper-step-NOTIFICADO_PARA_CITA')).toHaveAttribute(
+      'data-step-state',
+      'current',
+    );
+    first.unmount();
+
+    // Sin postulaciones: no se muestra el stepper
+    const emptyApps = {
+      ...buildStatusFixture(false),
+      applications: [],
+    };
+    vi.spyOn(estudiantePortalService, 'getStudentStatusData').mockResolvedValueOnce(emptyApps);
+    renderPage();
+    await screen.findByTestId('risk-card-academico');
+    expect(screen.queryByTestId('active-postulation-stepper')).not.toBeInTheDocument();
+  });
+
+  it('filtra el Historico por tipo y pagina Historico y Bitacora de 10 en 10 con Ver mas', async () => {
+    const user = userEvent.setup();
+    const base = buildStatusFixture(false);
+    const manyTimeline = Array.from({ length: 12 }, (_, idx) => ({
+      id: `ev-${idx + 1}`,
+      tipo: (idx % 3 === 0 ? 'RIESGO' : idx % 3 === 1 ? 'CITA' : 'POSTULACION') as
+        | 'RIESGO'
+        | 'CITA'
+        | 'POSTULACION',
+      fecha: `${String(20 - idx).padStart(2, '0')} may 2026`,
+      fechaIso: `2026-05-${String(20 - idx).padStart(2, '0')}T10:00:00Z`,
+      titulo: `Evento ${idx + 1}`,
+      detalle: 'Detalle',
+    }));
+    const manyBinnacle = Array.from({ length: 12 }, (_, idx) => ({
+      id: `bit-m-${idx + 1}`,
+      fecha: `2026-05-${String(20 - idx).padStart(2, '0')}`,
+      hora: '10:00',
+      fechaIso: `2026-05-${String(20 - idx).padStart(2, '0')}T10:00:00Z`,
+      descripcion: `Nota bitacora ${idx + 1}`,
+      rol: idx % 2 === 0 ? 'DOCENTE' : 'PSICOLOGO',
+    }));
+
+    vi.spyOn(estudiantePortalService, 'getStudentStatusData').mockResolvedValueOnce({
+      ...base,
+      timeline: manyTimeline,
+      binnacle: manyBinnacle,
+    });
+
+    renderPage();
+
+    expect(await screen.findAllByTestId('timeline-event')).toHaveLength(10);
+    await user.click(screen.getByTestId('historic-load-more'));
+    expect(screen.getAllByTestId('timeline-event')).toHaveLength(12);
+
+    // Filtrar Histórico solo por Riesgo (4 eventos de 12)
+    await user.click(screen.getByTestId('historic-filter-riesgo'));
+    expect(screen.getAllByTestId('timeline-event')).toHaveLength(4);
+
+    // Bitácora paginada de 10 en 10
+    expect(screen.getAllByTestId('binnacle-entry')).toHaveLength(10);
+    await user.click(screen.getByTestId('binnacle-load-more'));
+    expect(screen.getAllByTestId('binnacle-entry')).toHaveLength(12);
+  });
 });

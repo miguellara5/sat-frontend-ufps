@@ -264,6 +264,20 @@ export function groupByAcademicPeriod<T>(
     .map(([periodo, grouped]) => ({ periodo, items: grouped }));
 }
 
+export function pickCurrentApplication(
+  applications: StudentApplicationItem[],
+): StudentApplicationItem | null {
+  if (!applications || applications.length === 0) return null;
+  const sorted = [...applications].sort((a, b) =>
+    (b.updatedAt ?? b.createdAt ?? '').localeCompare(a.updatedAt ?? a.createdAt ?? ''),
+  );
+  const nonRejected = sorted.find((app) => {
+    const s = (app.status ?? '').toUpperCase();
+    return s !== 'RECHAZADO' && s !== 'REJECTED';
+  });
+  return nonRejected ?? sorted[0];
+}
+
 function formatDayMonth(raw?: string | null): string {
   if (!raw) return 'fecha sin definir';
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
