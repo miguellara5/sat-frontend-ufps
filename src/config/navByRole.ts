@@ -11,7 +11,6 @@ export interface NavItem {
 export const NAV_POR_ROL: Record<string, NavItem[]> = {
   DOCENTE: [
     { to: '/materias',    label: 'Materias'    },
-    { to: '/reportes',    label: 'Reportes'    },
     { to: '/sugerencias', label: 'Sugerencias' },
   ],
   // Jefe de Plan - doc: Inicio · Materias · Postulados · Reportes · Sugerencias
@@ -26,7 +25,6 @@ export const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/dashboard',       label: 'Dashboard'   },
     { to: '/psicologo/citas', label: 'Citas'       },
     { to: '/psicologo/casos', label: 'Mis casos'   },
-    { to: '/reportes',        label: 'Reportes'    },
     { to: '/sugerencias',     label: 'Sugerencias' },
   ],
   MEDICO: [
@@ -35,7 +33,6 @@ export const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/medico/citas',            label: 'Citas'            },
     { to: '/medico/casos',            label: 'Mis casos'        },
     { to: '/medico/historia-clinica', label: 'Historia clínica' },
-    { to: '/reportes',                label: 'Reportes'         },
     { to: '/sugerencias',             label: 'Sugerencias'      },
   ],
   VICERRECTOR: [

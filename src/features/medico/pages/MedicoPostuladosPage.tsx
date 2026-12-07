@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { useAuthStore } from '../../../store/authStore';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
 import { Spinner } from '../../../components/ui/Spinner';
 
@@ -80,6 +81,7 @@ function EstadoBadge({ status }: { status: string }) {
 
 export default function MedicoPostuladosPage() {
   const navigate = useNavigate();
+  const user     = useAuthStore((state) => state.user);
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState('');
@@ -111,9 +113,10 @@ export default function MedicoPostuladosPage() {
   async function agendarCita(id: string) {
     setActionLoading(id);
     try {
+      const profesionalEmail = user?.email || (user?.username?.includes('@') ? user.username : undefined);
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: null },
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: null, profesionalEmail: profesionalEmail ?? null },
       );
       toast.success('Cita agendada — el estudiante será notificado');
       void cargar();

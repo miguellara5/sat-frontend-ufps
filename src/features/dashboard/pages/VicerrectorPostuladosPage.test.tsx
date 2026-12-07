@@ -1,0 +1,118 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import VicerrectorPostuladosPage from './VicerrectorPostuladosPage';
+import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import type { PostulacionBackend } from '../../materias/services/postulacionService';
+
+vi.mock('../../../lib/axios', () => ({
+  followupApi: {
+    get: vi.fn(),
+    put: vi.fn(),
+  },
+}));
+
+vi.mock('react-hot-toast', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+const MOCK_POSTULACIONES: PostulacionBackend[] = [
+  {
+    id: 'p-sin-atender',
+    studentCode: '1150001',
+    studentName: 'Estudiante Sin Atender',
+    programCode: '115',
+    applicantCode: 'DOC01',
+    applicantRole: 'DOCENTE',
+    servicio: 'PSICOLOGIA',
+    reason: 'Motivo inicial',
+    status: 'SIN_ATENDER',
+    createdAt: '2026-12-01T10:00:00',
+  },
+  {
+    id: 'p-en-revision',
+    studentCode: '1150002',
+    studentName: 'Estudiante En Revision',
+    programCode: '115',
+    applicantCode: 'DOC02',
+    applicantRole: 'JEFE_DE_PLAN',
+    servicio: 'PSICOLOGIA',
+    reason: 'Motivo en revision',
+    status: 'EN_REVISION',
+    createdAt: '2026-12-02T10:00:00',
+  },
+  {
+    id: 'p-notificado',
+    studentCode: '1150003',
+    studentName: 'Estudiante Notificado',
+    programCode: '115',
+    applicantCode: 'DOC03',
+    applicantRole: 'DOCENTE',
+    servicio: 'PSICOLOGIA',
+    reason: 'Motivo notificado',
+    status: 'NOTIFICADO_PARA_CITA',
+    createdAt: '2026-12-03T10:00:00',
+  },
+];
+
+describe('VicerrectorPostuladosPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(followupApi.get).mockResolvedValue({ data: MOCK_POSTULACIONES });
+    vi.mocked(followupApi.put).mockResolvedValue({ data: {} });
+  });
+
+  it('muestra "Enviar al profesional" solo en EN_REVISION y "Rechazar" en SIN_ATENDER y EN_REVISION', async () => {
+    render(
+      <MemoryRouter>
+        <VicerrectorPostuladosPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Estudiante Sin Atender')).toBeInTheDocument();
+    });
+
+    const filaSinAtender = screen.getByText('Estudiante Sin Atender').closest('tr')!;
+    expect(within(filaSinAtender).queryByRole('button', { name: /enviar al profesional/i })).not.toBeInTheDocument();
+    expect(within(filaSinAtender).getByRole('button', { name: /rechazar/i })).toBeInTheDocument();
+
+    const filaEnRevision = screen.getByText('Estudiante En Revision').closest('tr')!;
+    expect(within(filaEnRevision).getByRole('button', { name: /enviar al profesional/i })).toBeInTheDocument();
+    expect(within(filaEnRevision).getByRole('button', { name: /rechazar/i })).toBeInTheDocument();
+
+    const filaNotificado = screen.getByText('Estudiante Notificado').closest('tr')!;
+    expect(within(filaNotificado).queryByRole('button', { name: /enviar al profesional/i })).not.toBeInTheDocument();
+    expect(within(filaNotificado).queryByRole('button', { name: /rechazar/i })).not.toBeInTheDocument();
+    expect(within(filaNotificado).getByRole('button', { name: /marcar atendido/i })).toBeInTheDocument();
+  });
+
+  it('al enviar al profesional desde EN_REVISION actualiza a NOTIFICADO_PARA_CITA sin profesionalEmail', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <VicerrectorPostuladosPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Estudiante En Revision')).toBeInTheDocument();
+    });
+
+    const filaEnRevision = screen.getByText('Estudiante En Revision').closest('tr')!;
+    await user.click(within(filaEnRevision).getByRole('button', { name: /enviar al profesional/i }));
+    await user.click(screen.getByRole('button', { name: /enviar a la psicóloga/i }));
+
+    await waitFor(() => {
+      expect(followupApi.put).toHaveBeenCalledWith(
+        API_ENDPOINTS.followup.postulacionEstado('p-en-revision'),
+        { estado: 'NOTIFICADO_PARA_CITA', observacion: null },
+      );
+    });
+  });
+});

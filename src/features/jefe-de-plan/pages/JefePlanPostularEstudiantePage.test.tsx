@@ -1,0 +1,127 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { JefePlanPostularEstudiantePage } from './JefePlanPostularEstudiantePage';
+import { followupApi } from '../../../lib/axios';
+import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { postulacionService } from '../../materias/services/postulacionService';
+import { useAuthStore } from '../../../store/authStore';
+
+vi.mock('../../../lib/axios', () => ({
+  followupApi: {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+  },
+}));
+
+vi.mock('react-hot-toast', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+describe('JefePlanPostularEstudiantePage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({
+      user: {
+        id: 'jp-1',
+        username: 'luis.fuentes@ufps.edu.co',
+        email: 'luis.fuentes@ufps.edu.co',
+        nombre: 'Luis Fuentes',
+        rol: 'JEFE_DE_PLAN',
+        roles: ['JEFE_DE_PLAN'],
+      },
+      token: 'jwt-test',
+    });
+  });
+
+  it('envia role JEFE_DE_PLAN a la bitacora al postular un estudiante', async () => {
+    vi.spyOn(postulacionService, 'porEstudiante').mockResolvedValueOnce([]);
+    const spyCrear = vi.spyOn(postulacionService, 'crear').mockResolvedValueOnce({
+      id: 'post-jp-1',
+      studentCode: '1066000006',
+      studentName: 'Daniela Ortega',
+      programCode: '2118',
+      applicantCode: 'luis.fuentes@ufps.edu.co',
+      applicantRole: 'JEFE_DE_PLAN',
+      servicio: 'PSICOLOGIA',
+      reason: '[Académico] Bajo rendimiento',
+      status: 'SIN_ATENDER',
+    });
+    const spyEstado = vi
+      .spyOn(postulacionService, 'actualizarEstado')
+      .mockResolvedValueOnce({
+        id: 'post-jp-1',
+        studentCode: '1066000006',
+        studentName: 'Daniela Ortega',
+        programCode: '2118',
+        applicantCode: 'luis.fuentes@ufps.edu.co',
+        applicantRole: 'JEFE_DE_PLAN',
+        servicio: 'PSICOLOGIA',
+        reason: '[Académico] Bajo rendimiento',
+        status: 'EN_REVISION',
+      });
+    vi.mocked(followupApi.post).mockResolvedValueOnce({ data: {} });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/director/materias/2118-070200-1/estudiante/1066000006/postular',
+            state: {
+              codigo: '1066000006',
+              nombres: 'Daniela',
+              apellidos: 'Ortega',
+              nivelRiesgo: 'Moderado',
+            },
+          },
+        ]}
+      >
+        <Routes>
+          <Route
+            path="/director/materias/:materiaId/estudiante/:estudianteId/postular"
+            element={<JefePlanPostularEstudiantePage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByPlaceholderText('Describa brevemente la situación del estudiante...'),
+      ).toBeInTheDocument();
+    });
+
+    await user.type(
+      screen.getByPlaceholderText('Describa brevemente la situación del estudiante...'),
+      'Bajo rendimiento en primer corte',
+    );
+    await user.click(screen.getByRole('button', { name: /postular y aprobar/i }));
+
+    await waitFor(() => {
+      expect(followupApi.post).toHaveBeenCalledTimes(1);
+    });
+
+    expect(spyCrear).toHaveBeenCalledWith(
+      expect.objectContaining({
+        studentCode: '1066000006',
+        programCode: '2118',
+        applicantRole: 'JEFE_DE_PLAN',
+        servicio: 'PSICOLOGIA',
+      }),
+    );
+    expect(spyEstado).toHaveBeenCalledWith('post-jp-1', 'EN_REVISION');
+    expect(followupApi.post).toHaveBeenCalledWith(
+      API_ENDPOINTS.followup.binnacle,
+      expect.objectContaining({
+        student: '1066000006',
+        role: 'JEFE_DE_PLAN',
+      }),
+    );
+  });
+});

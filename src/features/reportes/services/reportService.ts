@@ -59,6 +59,11 @@ export const reportService = {
       );
       return response.data;
     } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 403) {
+        throw error;
+      }
+
       console.warn(
         `Fallo al obtener reporte [${reportType}], usando mock fallback:`,
         error
@@ -124,6 +129,11 @@ export const reportService = {
 
       return { data: response.data as Blob, filename };
     } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 403) {
+        throw error;
+      }
+
       console.warn(
         `Fallo al exportar reporte [${reportType}], generando archivo simulado:`,
         error
