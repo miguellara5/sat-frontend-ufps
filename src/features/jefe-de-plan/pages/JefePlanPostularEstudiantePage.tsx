@@ -107,7 +107,7 @@ export const JefePlanPostularEstudiantePage = () => {
       await followupApi.post(API_ENDPOINTS.followup.binnacle, {
         student: estudiante.codigo,
         text: `Postulación registrada por director ${user?.username ?? ''}. Categoría: ${categoria}. Motivo: ${justificacion.trim()}. Enviada a revisión del Vicerrector.`,
-        role: 'COORDINADOR',
+        role: 'JEFE_DE_PLAN',
       }).catch(() => { /* silencioso */ });
     } catch (err) {
       console.error('JefePlanPostularEstudiantePage: error al guardar postulación', err);
