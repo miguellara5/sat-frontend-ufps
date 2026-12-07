@@ -1,6 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { getGradeStyle, getSemaphoreStyle, shouldFallbackToMock } from '../utils/estudianteUtils';
+import {
+  buildStudentTimeline,
+  getGradeStyle,
+  getSemaphoreStyle,
+  shouldFallbackToMock,
+} from '../utils/estudianteUtils';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import { alertsApi, studentApi, followupApi } from '../../../lib/axios';
 import { actividadService } from '../../institucional/services/actividadService';
@@ -50,6 +55,88 @@ describe('estudianteUtils', () => {
     expect(shouldFallbackToMock(axiosErrorWithStatus(undefined))).toBe(true);
     expect(shouldFallbackToMock(axiosErrorWithStatus(403))).toBe(false);
     expect(shouldFallbackToMock(axiosErrorWithStatus(400))).toBe(false);
+  });
+
+  it('construye el Historico con relatos de riesgo y AC012 excluyendo beneficios y actividades', () => {
+    const events = buildStudentTimeline({
+      applications: [],
+      activities: [
+        {
+          id: 'a-1',
+          fecha: '2026-05-20',
+          nombre: 'Taller de prueba',
+          riesgo: 'Académico',
+          asistencia: 'ASISTIO',
+          proxima: false,
+        },
+      ],
+      benefits: [
+        {
+          id: 'b-1',
+          nombre: 'Almuerzo',
+          descripcion: 'Beca',
+          categoria: 'ACTUAL',
+          fechaInicio: '2026-05-02',
+          riesgoMitigado: 'Socioeconómico',
+        },
+      ],
+      riskHistory: [
+        {
+          id: 'r-1',
+          codigoEstudiante: '1066000005',
+          nivelRiesgo: 'NARANJA',
+          nivelRiesgoLabel: 'Moderado',
+          esAc012: false,
+          periodo: '2026-I',
+          fecha: '2026-05-01T08:00:00Z',
+        },
+        {
+          id: 'r-2',
+          codigoEstudiante: '1066000005',
+          nivelRiesgo: 'ROJO',
+          nivelRiesgoLabel: 'Crítico',
+          esAc012: false,
+          periodo: '2026-I',
+          fecha: '2026-05-15T08:00:00Z',
+        },
+        {
+          id: 'r-3',
+          codigoEstudiante: '1066000005',
+          nivelRiesgo: 'VERDE',
+          nivelRiesgoLabel: 'Sin riesgo',
+          esAc012: false,
+          periodo: '2026-I',
+          fecha: '2026-06-01T08:00:00Z',
+        },
+        {
+          id: 'r-4',
+          codigoEstudiante: '1066000005',
+          nivelRiesgo: 'AC012',
+          nivelRiesgoLabel: 'AC012',
+          esAc012: true,
+          periodo: '2026-I',
+          fecha: '2026-06-10T08:00:00Z',
+        },
+        {
+          id: 'r-5',
+          codigoEstudiante: '1066000005',
+          nivelRiesgo: 'VERDE',
+          nivelRiesgoLabel: 'Sin riesgo',
+          esAc012: false,
+          periodo: '2026-I',
+          fecha: '2026-06-20T08:00:00Z',
+        },
+      ],
+    });
+
+    expect(events).toHaveLength(5);
+    expect(events.map((e) => e.titulo)).toEqual([
+      'Salió de AC012 el 20/06',
+      'Ingresó a AC012 el 10/06',
+      'Sin riesgo desde 01/06',
+      'Pasó a ROJO el 15/05',
+      'En riesgo NARANJA desde 01/05',
+    ]);
   });
 });
 

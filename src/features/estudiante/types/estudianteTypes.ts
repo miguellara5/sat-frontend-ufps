@@ -231,7 +231,7 @@ export interface SelfPostulationPayload {
   programCode: string;
   servicio: SelfPostulationService;
   reason: string;
-  franjasPreferidas: string[];
+  franjasPreferidas?: string[];
   studentEmail?: string;
 }
 

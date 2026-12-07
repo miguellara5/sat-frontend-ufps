@@ -43,7 +43,7 @@ import {
   extractApiErrorMessage,
   getSemaphoreStyle,
 } from '../utils/estudianteUtils';
-import { SolicitarAyudaForm } from '../components/SolicitarAyudaForm';
+import { AutopostulacionEstudianteForm } from '../components/AutopostulacionEstudianteForm';
 
 type SelectableCardId = RiskFactorId | 'ac012';
 
@@ -128,7 +128,7 @@ export const EstudianteDashboardPage = () => {
           title={`Hola, ${user?.nombre ?? 'Estudiante'}`}
           subtitle={`Código: ${codigo} · Mi estado y seguimiento personal`}
         />
-        <LoadingState message="Cargando tu estado académico y línea de tiempo..." />
+        <LoadingState message="Cargando tu estado académico e histórico..." />
       </div>
     );
   }
@@ -209,7 +209,7 @@ export const EstudianteDashboardPage = () => {
 
       {showHelpForm && (
         <section data-testid="self-postulation-panel">
-          <SolicitarAyudaForm
+          <AutopostulacionEstudianteForm
             studentCode={codigo}
             studentName={user?.nombre ?? codigo}
             programCode={riskOverview.programaCodigo}
@@ -233,7 +233,29 @@ export const EstudianteDashboardPage = () => {
           )}
         </div>
 
+        {/* ── Leyenda del semáforo encima de las tarjetas ── */}
+        <div data-testid="semaphore-legend">
+          <Card className="p-3.5 border border-gray-100 shadow-sm">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="font-semibold text-gray-500">Semáforo:</span>
+              {(['VERDE', 'AMARILLO', 'NARANJA', 'ROJO'] as RiskSemaphoreLevel[]).map((level) => {
+                const style = SEMAPHORE_STYLES[level];
+                return (
+                  <span
+                    key={level}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-semibold ${style.bg} ${style.text} ${style.border}`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${style.dot}`} />
+                    {style.label}
+                  </span>
+                );
+              })}
+            </div>
+          </Card>
+        </div>
+
         <div
+          data-testid="risk-cards-grid"
           className={`grid grid-cols-1 sm:grid-cols-2 ${
             esAc012 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
           } gap-4`}
@@ -387,37 +409,19 @@ export const EstudianteDashboardPage = () => {
           </Card>
           </div>
         )}
-
-        <Card className="p-3.5 border border-gray-100 shadow-sm">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="font-semibold text-gray-500">Semáforo:</span>
-            {(['VERDE', 'AMARILLO', 'NARANJA', 'ROJO'] as RiskSemaphoreLevel[]).map((level) => {
-              const style = SEMAPHORE_STYLES[level];
-              return (
-                <span
-                  key={level}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-semibold ${style.bg} ${style.text} ${style.border}`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${style.dot}`} />
-                  {style.label}
-                </span>
-              );
-            })}
-          </div>
-        </Card>
       </section>
 
-      {/* ── Línea de tiempo (de más reciente a más antigua) ── */}
+      {/* ── Histórico (proceso de postulación y periodos de riesgo como relato) ── */}
       <section data-testid="student-timeline">
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
           <History size={15} />
-          Línea de tiempo ({timeline.length})
+          Histórico ({timeline.length})
         </h2>
 
         {timeline.length === 0 ? (
           <Card className="p-6 border border-gray-100 shadow-sm">
             <p className="text-sm text-gray-400">
-              Aún no hay eventos registrados en tu línea de tiempo de seguimiento.
+              Aún no hay eventos registrados en tu histórico de seguimiento y riesgo.
             </p>
           </Card>
         ) : (

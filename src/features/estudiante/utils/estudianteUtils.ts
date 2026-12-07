@@ -1,6 +1,5 @@
 import axios from 'axios';
 import type {
-  AttendanceStatus,
   RiskHistoryItem,
   RiskSemaphoreLevel,
   SelfPostulationService,
@@ -220,6 +219,19 @@ export function formatShortDate(raw?: string | null): string {
   });
 }
 
+function formatDayMonth(raw?: string | null): string {
+  if (!raw) return 'fecha sin definir';
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    return `${match[3]}/${match[2]}`;
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  const dd = String(parsed.getUTCDate()).padStart(2, '0');
+  const mm = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}`;
+}
+
 function toSortableIso(raw?: string | null): string {
   if (!raw) return '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
@@ -227,18 +239,6 @@ function toSortableIso(raw?: string | null): string {
   }
   const parsed = new Date(raw);
   return Number.isNaN(parsed.getTime()) ? raw : parsed.toISOString();
-}
-
-function attendanceLabel(status: AttendanceStatus): string {
-  if (status === 'ASISTIO') return 'Asistió';
-  if (status === 'NO_ASISTIO') return 'No asistió';
-  return 'Pendiente';
-}
-
-function attendanceColor(status: AttendanceStatus): TimelineEvent['badgeColor'] {
-  if (status === 'ASISTIO') return 'green';
-  if (status === 'NO_ASISTIO') return 'red';
-  return 'amber';
 }
 
 function statusBadgeColor(status: string): TimelineEvent['badgeColor'] {
@@ -251,25 +251,30 @@ function statusBadgeColor(status: string): TimelineEvent['badgeColor'] {
 
 export interface TimelineInput {
   applications: StudentApplicationItem[];
-  activities: StudentActivityItem[];
+  activities?: StudentActivityItem[];
   riskHistory: RiskHistoryItem[];
-  binnacle: StudentBinnacleItem[];
-  benefits: StudentBenefit[];
+  binnacle?: StudentBinnacleItem[];
+  benefits?: StudentBenefit[];
 }
 
 /**
- * Construye la línea de tiempo unificada del estudiante, ordenada de más reciente a más antigua.
+ * Construye el Histórico del estudiante: exclusivamente el proceso derivado de las postulaciones
+ * (autopostulación/postulación, cada cambio de estado con fecha, cita agendada y atendida) y los
+ * periodos de riesgo contados como relato a partir del historial de riesgo.
+ * Ordenado de más reciente a más antiguo.
  */
 export function buildStudentTimeline(input: TimelineInput): TimelineEvent[] {
   const events: TimelineEvent[] = [];
 
   // 1. Postulaciones, historial de estados y citas agendadas/atendidas
   for (const app of input.applications) {
-    const serviceLabel = SERVICE_LABELS[(app.servicio ?? 'PSICOLOGIA').toUpperCase()] ?? (app.servicio ?? 'Bienestar');
+    const serviceLabel =
+      SERVICE_LABELS[(app.servicio ?? 'PSICOLOGIA').toUpperCase()] ?? (app.servicio ?? 'Bienestar');
     const isSelf = (app.applicantRole ?? '').toUpperCase() === 'ESTUDIANTE';
-    const history = Array.isArray(app.historialEstados) && app.historialEstados.length > 0
-      ? app.historialEstados
-      : null;
+    const history =
+      Array.isArray(app.historialEstados) && app.historialEstados.length > 0
+        ? app.historialEstados
+        : null;
 
     if (history) {
       history.forEach((h, idx) => {
@@ -284,11 +289,11 @@ export function buildStudentTimeline(input: TimelineInput): TimelineEvent[] {
         const titulo =
           idx === 0
             ? isSelf
-              ? `Inicio de ruta (Autopostulación · ${serviceLabel})`
-              : `Inicio de ruta (Postulación · ${serviceLabel})`
+              ? `Autopostulación registrada (${serviceLabel})`
+              : `Postulación registrada (${serviceLabel})`
             : isAppointmentStep
               ? `${statusLabel} (${serviceLabel})`
-              : `Estado de solicitud: ${statusLabel}`;
+              : `Cambio de estado: ${statusLabel}`;
 
         const detailParts: string[] = [];
         if (idx === 0 && app.reason) detailParts.push(app.reason);
@@ -329,8 +334,8 @@ export function buildStudentTimeline(input: TimelineInput): TimelineEvent[] {
         fecha: formatShortDate(dateRaw),
         fechaIso: toSortableIso(dateRaw),
         titulo: isSelf
-          ? `Autopostulación (${serviceLabel})`
-          : `Postulación a seguimiento (${serviceLabel})`,
+          ? `Autopostulación registrada (${serviceLabel})`
+          : `Postulación registrada (${serviceLabel})`,
         detalle: detailParts.join(' · ') || `Estado actual: ${statusLabel}.`,
         etiqueta: statusLabel,
         badgeColor: statusBadgeColor(statusUpper),
@@ -338,43 +343,40 @@ export function buildStudentTimeline(input: TimelineInput): TimelineEvent[] {
     }
   }
 
-  // 2. Actividades del seguimiento y asistencia
-  for (const act of input.activities) {
-    const attLabel = attendanceLabel(act.asistencia);
-    const parts = [act.lugar, act.hora ? `Hora: ${act.hora}` : null, `Asistencia: ${attLabel}`].filter(Boolean);
-    events.push({
-      id: `act-${act.id}`,
-      tipo: 'ACTIVIDAD',
-      fecha: formatShortDate(act.fecha),
-      fechaIso: toSortableIso(act.fecha),
-      titulo: act.nombre,
-      detalle: parts.join(' · '),
-      etiqueta: attLabel,
-      badgeColor: attendanceColor(act.asistencia),
-    });
-  }
-
-  // 3. Cambios de nivel de riesgo y entrada/salida de AC012
+  // 2. Periodos de riesgo contados como relato a partir del historial de riesgo
   const sortedRiskAsc = [...input.riskHistory].sort((a, b) =>
     toSortableIso(a.fecha).localeCompare(toSortableIso(b.fecha)),
   );
   sortedRiskAsc.forEach((entry, idx) => {
     const prev = idx > 0 ? sortedRiskAsc[idx - 1] : null;
+    const ddmm = formatDayMonth(entry.fecha);
     const label = entry.nivelRiesgoLabel || getSemaphoreStyle(entry.nivelRiesgo).label;
-    let titulo = `Registro de riesgo académico: ${label}`;
     const detailParts: string[] = [`Periodo ${entry.periodo}`];
+    let titulo: string;
 
-    if (prev) {
-      if (!prev.esAc012 && entry.esAc012) {
-        titulo = 'Ingreso al módulo AC012';
-      } else if (prev.esAc012 && !entry.esAc012) {
-        titulo = `Salida del módulo AC012 (Nivel actual: ${label})`;
-      } else if (prev.nivelRiesgo !== entry.nivelRiesgo) {
-        const prevLabel = prev.nivelRiesgoLabel || getSemaphoreStyle(prev.nivelRiesgo).label;
-        titulo = `Cambio de riesgo académico: ${prevLabel} → ${label}`;
+    if (!prev) {
+      if (entry.esAc012 || entry.nivelRiesgo === 'AC012') {
+        titulo = `Ingresó a AC012 el ${ddmm}`;
+      } else if (entry.nivelRiesgo === 'VERDE') {
+        titulo = `Sin riesgo desde ${ddmm}`;
+      } else {
+        titulo = `En riesgo ${entry.nivelRiesgo} desde ${ddmm}`;
       }
-    } else if (entry.esAc012) {
-      titulo = 'Ingreso al módulo AC012';
+    } else if (!prev.esAc012 && entry.esAc012) {
+      titulo = `Ingresó a AC012 el ${ddmm}`;
+    } else if (prev.esAc012 && !entry.esAc012) {
+      titulo = `Salió de AC012 el ${ddmm}`;
+      detailParts.push(
+        entry.nivelRiesgo === 'VERDE'
+          ? 'Estado actual: Sin riesgo'
+          : `Estado actual: riesgo ${entry.nivelRiesgo}`,
+      );
+    } else if (entry.nivelRiesgo === 'VERDE') {
+      titulo = `Sin riesgo desde ${ddmm}`;
+    } else if (prev.nivelRiesgo !== entry.nivelRiesgo) {
+      titulo = `Pasó a ${entry.nivelRiesgo} el ${ddmm}`;
+    } else {
+      titulo = `En riesgo ${entry.nivelRiesgo} desde ${ddmm}`;
     }
 
     events.push({
@@ -395,50 +397,6 @@ export function buildStudentTimeline(input: TimelineInput): TimelineEvent[] {
               : 'amber',
     });
   });
-
-  // 4. Entradas de bitácora
-  for (const entry of input.binnacle) {
-    events.push({
-      id: `bit-${entry.id}`,
-      tipo: 'BITACORA',
-      fecha: formatShortDate(entry.fechaIso || entry.fecha),
-      fechaIso: toSortableIso(entry.fechaIso || entry.fecha),
-      titulo: `Registro en bitácora (${entry.rol})`,
-      detalle: entry.descripcion,
-      etiqueta: entry.rol,
-      badgeColor: 'blue',
-    });
-  }
-
-  // 5. Beneficios asignados o terminados
-  for (const ben of input.benefits) {
-    if (ben.categoria === 'ACTUAL' && ben.fechaInicio) {
-      events.push({
-        id: `ben-start-${ben.id}`,
-        tipo: 'BENEFICIO',
-        fecha: formatShortDate(ben.fechaInicio),
-        fechaIso: toSortableIso(ben.fechaInicio),
-        titulo: `Beneficio asignado: ${ben.nombre}`,
-        detalle: `Previene riesgo ${ben.riesgoMitigado}${ben.fechaFin ? ` · Vigente hasta ${formatShortDate(ben.fechaFin)}` : ''}.`,
-        etiqueta: 'Activo',
-        badgeColor: 'green',
-      });
-    } else if (ben.categoria === 'ANTERIOR') {
-      const refDate = ben.fechaFin ?? ben.fechaInicio;
-      if (refDate) {
-        events.push({
-          id: `ben-end-${ben.id}`,
-          tipo: 'BENEFICIO',
-          fecha: formatShortDate(refDate),
-          fechaIso: toSortableIso(refDate),
-          titulo: `Beneficio finalizado: ${ben.nombre}`,
-          detalle: `Prevenía riesgo ${ben.riesgoMitigado}${ben.fechaInicio ? ` · Del ${formatShortDate(ben.fechaInicio)} al ${formatShortDate(ben.fechaFin)}` : ''}.`,
-          etiqueta: 'Finalizado',
-          badgeColor: 'gray',
-        });
-      }
-    }
-  }
 
   return events.sort((a, b) => b.fechaIso.localeCompare(a.fechaIso));
 }

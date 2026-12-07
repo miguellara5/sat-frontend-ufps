@@ -1,10 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { EstudianteDashboardPage } from './EstudianteDashboardPage';
 import { estudiantePortalService } from '../services/estudiantePortalService';
+import { followupApi } from '../../../lib/axios';
 import { useAuthStore } from '../../../store/authStore';
 import { MOCK_BENEFITS, MOCK_RISK_FACTORS } from '../mocks/estudianteMocks';
 import type { StudentStatusData } from '../types/estudianteTypes';
@@ -174,27 +175,40 @@ describe('EstudianteDashboardPage (Mi estado)', () => {
     expect(ac012Card.textContent).toContain('Tienes matriculada una materia del módulo AC012.');
   });
 
-  it('muestra linea de tiempo ordenada de mas reciente a mas antigua y bitacora completa debajo', async () => {
+  it('muestra la leyenda del semaforo encima de las tarjetas, Historico sin actividades ni beneficios y bitacora debajo', async () => {
     vi.spyOn(estudiantePortalService, 'getStudentStatusData').mockResolvedValueOnce(
       buildStatusFixture(false),
     );
 
     renderPage();
 
-    const events = await screen.findAllByTestId('timeline-event');
-    expect(events.length).toBeGreaterThanOrEqual(5);
-    expect(events[0].textContent).toContain('Cambio de riesgo académico');
+    const legend = await screen.findByTestId('semaphore-legend');
+    const cardsGrid = screen.getByTestId('risk-cards-grid');
+    // Leyenda del semáforo aparece antes en el DOM que la grilla de tarjetas
+    expect(legend.compareDocumentPosition(cardsGrid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const historicSection = screen.getByTestId('student-timeline');
+    expect(historicSection.textContent).toContain('Histórico (4)');
+
+    const events = screen.getAllByTestId('timeline-event');
+    expect(events).toHaveLength(4);
+    expect(events[0].textContent).toContain('Pasó a NARANJA el 15/06');
+    expect(events.map((e) => e.getAttribute('data-event-type'))).not.toContain('ACTIVIDAD');
+    expect(events.map((e) => e.getAttribute('data-event-type'))).not.toContain('BENEFICIO');
+    expect(events.map((e) => e.getAttribute('data-event-type'))).not.toContain('BITACORA');
+    expect(historicSection.textContent).not.toContain('Taller de técnicas de estudio');
 
     const binnacleEntries = screen.getAllByTestId('binnacle-entry');
     expect(binnacleEntries).toHaveLength(1);
     expect(binnacleEntries[0].textContent).toContain('Seguimiento completo en bitácora.');
   });
 
-  it('permite abrir Solicitar ayuda y enviar autopostulacion de estudiante', async () => {
+  it('permite abrir Solicitar ayuda con el mismo formulario de postulacion docente y enviar autopostulacion', async () => {
     const user = userEvent.setup();
     vi.spyOn(estudiantePortalService, 'getStudentStatusData').mockResolvedValue(
       buildStatusFixture(false),
     );
+    vi.spyOn(followupApi, 'post').mockResolvedValue({ data: {} });
     const createSpy = vi
       .spyOn(estudiantePortalService, 'createSelfPostulation')
       .mockResolvedValueOnce({
@@ -204,8 +218,8 @@ describe('EstudianteDashboardPage (Mi estado)', () => {
         programCode: '2118',
         applicantCode: '1066000001',
         applicantRole: 'ESTUDIANTE',
-        servicio: 'MEDICINA',
-        reason: 'Necesito valoración médica',
+        servicio: 'PSICOLOGIA',
+        reason: '[Económico] Dificultades para costear transporte y materiales',
         status: 'SIN_ATENDER',
       });
 
@@ -213,24 +227,25 @@ describe('EstudianteDashboardPage (Mi estado)', () => {
 
     await screen.findByTestId('risk-card-academico');
     await user.click(screen.getByRole('button', { name: /solicitar ayuda/i }));
-    await user.click(screen.getByRole('button', { name: /medicina/i }));
+    const helpPanel = screen.getByTestId('self-postulation-panel');
+    expect(within(helpPanel).getByText('Categorías de Riesgo Detectadas')).toBeTruthy();
+
+    await user.click(within(helpPanel).getByRole('button', { name: /Económico/i }));
     await user.type(
-      screen.getByLabelText(/motivo de la solicitud/i),
-      'Necesito valoración médica',
+      within(helpPanel).getByLabelText(/justificación del riesgo económico/i),
+      'Dificultades para costear transporte y materiales',
     );
-    await user.click(screen.getByRole('button', { name: /lunes mañana/i }));
-    await user.click(screen.getByRole('button', { name: /enviar solicitud/i }));
+    await user.click(within(helpPanel).getByRole('button', { name: /^postular$/i }));
 
     await waitFor(() => {
       expect(createSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           studentCode: '1066000001',
-          servicio: 'MEDICINA',
-          reason: 'Necesito valoración médica',
-          franjasPreferidas: ['Lunes mañana (8:00 - 12:00)'],
+          servicio: 'PSICOLOGIA',
+          reason: '[Económico] Dificultades para costear transporte y materiales',
         }),
       );
     });
-    expect(await screen.findByText(/solicitud enviada/i)).toBeTruthy();
+    expect(await screen.findByText(/postulación enviada/i)).toBeTruthy();
   });
 });
