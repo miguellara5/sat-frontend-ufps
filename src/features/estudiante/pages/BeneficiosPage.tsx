@@ -1,5 +1,16 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Gift, Calendar, ShieldCheck, CheckCircle2, History, Sparkles, Clock } from 'lucide-react';
+import {
+  Gift,
+  Calendar,
+  ShieldCheck,
+  CheckCircle2,
+  History,
+  Sparkles,
+  Clock,
+  ChevronDown,
+  ChevronRight,
+} from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { Card } from '../../../components/ui/Card';
 import { Badge, type BadgeColor } from '../../../components/ui/Badge';
@@ -10,6 +21,8 @@ import { estudiantePortalService } from '../services/estudiantePortalService';
 import type { BenefitCategory, StudentBenefit } from '../types/estudianteTypes';
 import { extractApiErrorMessage, formatShortDate } from '../utils/estudianteUtils';
 import { EstudianteNavBar } from '../components/EstudianteNavBar';
+
+type AccordionSectionKey = BenefitCategory | 'HISTORICO';
 
 const SECTIONS: Array<{
   key: BenefitCategory;
@@ -52,6 +65,17 @@ const CATEGORY_META: Record<BenefitCategory, { label: string; color: BadgeColor 
 };
 
 export const BeneficiosPage = () => {
+  const [openSections, setOpenSections] = useState<Record<AccordionSectionKey, boolean>>({
+    ACTUAL: true,
+    ANTERIOR: false,
+    DISPONIBLE: false,
+    HISTORICO: false,
+  });
+
+  const toggleSection = (key: AccordionSectionKey) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const {
     data: result,
     isLoading,
@@ -99,15 +123,17 @@ export const BeneficiosPage = () => {
     );
   }
 
-  const timelineBenefits = [...benefits]
+  const historicBenefits = [...benefits]
     .filter((b) => b.fechaInicio || b.fechaFin)
-    .sort((a, b) => (b.fechaInicio ?? b.fechaFin ?? '').localeCompare(a.fechaInicio ?? a.fechaFin ?? ''));
+    .sort((a, b) =>
+      (b.fechaInicio ?? b.fechaFin ?? '').localeCompare(a.fechaInicio ?? a.fechaFin ?? ''),
+    );
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto pb-10">
+    <div className="space-y-6 max-w-5xl mx-auto pb-10">
       <RolePageHeader
         title="Mis beneficios de bienestar"
-        subtitle="Programas actuales, anteriores y disponibles para prevenir factores de riesgo"
+        subtitle="Programas actuales, anteriores, disponibles e histórico de beneficios"
         backTo="/estudiante"
         backLabel="Volver a mi estado"
       />
@@ -117,71 +143,118 @@ export const BeneficiosPage = () => {
       {benefits.length === 0 ? (
         <EmptyState message="No se encontraron beneficios registrados en este momento." />
       ) : (
-        <>
+        <div className="space-y-4">
           {SECTIONS.map(({ key, title, emptyText, badgeColor, badgeLabel, icon: Icon }) => {
             const items = benefits.filter((b) => b.categoria === key);
+            const isOpen = openSections[key];
             return (
-              <section key={key} data-testid={`benefits-section-${key.toLowerCase()}`}>
-                <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
-                  <Icon size={15} />
-                  {title} ({items.length})
-                </h2>
+              <section
+                key={key}
+                data-testid={`benefits-section-${key.toLowerCase()}`}
+                className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSection(key)}
+                  aria-expanded={isOpen}
+                  data-testid={`benefits-accordion-${key.toLowerCase()}`}
+                  className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-gray-50 transition-colors"
+                >
+                  <span className="flex items-center gap-2.5 text-sm font-semibold text-gray-700">
+                    <Icon size={16} className="text-red-600 shrink-0" />
+                    <span>{title}</span>
+                    <Badge color={badgeColor}>{items.length}</Badge>
+                  </span>
+                  {isOpen ? (
+                    <ChevronDown size={16} className="text-gray-400 shrink-0" />
+                  ) : (
+                    <ChevronRight size={16} className="text-gray-400 shrink-0" />
+                  )}
+                </button>
 
-                {items.length === 0 ? (
-                  <Card className="p-5 border border-gray-100 shadow-sm">
-                    <p className="text-sm text-gray-400">{emptyText}</p>
-                  </Card>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {items.map((item) => (
-                      <BenefitCard
-                        key={item.id}
-                        benefit={item}
-                        badgeColor={badgeColor}
-                        badgeLabel={badgeLabel}
-                      />
-                    ))}
+                {isOpen && (
+                  <div className="px-5 pb-5 pt-2 border-t border-gray-100">
+                    {items.length === 0 ? (
+                      <p className="text-sm text-gray-400 py-2">{emptyText}</p>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {items.map((item) => (
+                          <BenefitCard
+                            key={item.id}
+                            benefit={item}
+                            badgeColor={badgeColor}
+                            badgeLabel={badgeLabel}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </section>
             );
           })}
 
-          {timelineBenefits.length > 0 && (
-            <section data-testid="benefits-timeline">
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
-                <Clock size={15} />
-                Línea de tiempo de beneficios
-              </h2>
-              <Card className="p-6 border border-gray-100 shadow-sm">
-                <ol className="relative border-l-2 border-gray-200 ml-3 space-y-5">
-                  {timelineBenefits.map((item) => {
-                    const meta = CATEGORY_META[item.categoria];
-                    return (
-                      <li key={`tl-${item.id}`} className="pl-6 relative">
-                        <span className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-red-100 border-2 border-red-600" />
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="space-y-0.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="text-sm font-semibold text-gray-800">{item.nombre}</p>
-                              <Badge color={meta.color}>{meta.label}</Badge>
+          <section
+            data-testid="benefits-timeline"
+            className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+          >
+            <button
+              type="button"
+              onClick={() => toggleSection('HISTORICO')}
+              aria-expanded={openSections.HISTORICO}
+              data-testid="benefits-accordion-historico"
+              className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-gray-50 transition-colors"
+            >
+              <span className="flex items-center gap-2.5 text-sm font-semibold text-gray-700">
+                <Clock size={16} className="text-red-600 shrink-0" />
+                <span>Histórico</span>
+                <Badge color="gray">{historicBenefits.length}</Badge>
+              </span>
+              {openSections.HISTORICO ? (
+                <ChevronDown size={16} className="text-gray-400 shrink-0" />
+              ) : (
+                <ChevronRight size={16} className="text-gray-400 shrink-0" />
+              )}
+            </button>
+
+            {openSections.HISTORICO && (
+              <div className="px-6 pb-6 pt-3 border-t border-gray-100">
+                {historicBenefits.length === 0 ? (
+                  <p className="text-sm text-gray-400 py-2">
+                    Aún no hay registros históricos de beneficios con fechas asignadas.
+                  </p>
+                ) : (
+                  <ol className="relative border-l-2 border-gray-200 ml-3 space-y-5">
+                    {historicBenefits.map((item) => {
+                      const meta = CATEGORY_META[item.categoria];
+                      return (
+                        <li key={`tl-${item.id}`} className="pl-6 relative">
+                          <span className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-red-100 border-2 border-red-600" />
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-semibold text-gray-800">{item.nombre}</p>
+                                <Badge color={meta.color}>{meta.label}</Badge>
+                              </div>
+                              <p className="text-xs text-gray-500">
+                                Ayuda a prevenir riesgo:{' '}
+                                <strong className="text-gray-700">{item.riesgoMitigado}</strong>
+                              </p>
                             </div>
-                            <p className="text-xs text-gray-500">
-                              Ayuda a prevenir riesgo: <strong className="text-gray-700">{item.riesgoMitigado}</strong>
-                            </p>
+                            <span className="text-xs text-gray-500">
+                              Desde {formatShortDate(item.fechaInicio)} · Hasta{' '}
+                              {formatShortDate(item.fechaFin)}
+                            </span>
                           </div>
-                          <span className="text-xs text-gray-400">
-                            {formatShortDate(item.fechaInicio)} — {formatShortDate(item.fechaFin)}
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </Card>
-            </section>
-          )}
-        </>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );
