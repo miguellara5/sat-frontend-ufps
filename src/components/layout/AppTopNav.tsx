@@ -54,13 +54,18 @@ export const AppTopNav = ({
         )}
 
         <nav className="flex items-center h-full">
-          {navItems.map(({ to, label }) => {
-            const isActive = pathname === to || pathname.startsWith(to + '/');
+          {navItems.map(({ to, label, exact, matchPaths }) => {
+            const isActive = matchPaths
+              ? matchPaths.some((p) => pathname === p || pathname.startsWith(p + '/'))
+              : exact
+                ? pathname === to
+                : pathname === to || pathname.startsWith(to + '/');
             return (
               <Link
                 key={to}
                 to={to}
                 data-tour={`nav-${to}`}
+                aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center h-full px-3 text-sm font-medium border-b-2 transition-colors ${
                   isActive
                     ? 'border-red-600 text-red-600'

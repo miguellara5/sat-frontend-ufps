@@ -1,46 +1,67 @@
 import { Link, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  FolderOpen,
   UserCircle,
+  FolderOpen,
   BookOpen,
   History,
-  AlertTriangle,
-  Gift,
   CalendarDays,
   Users,
-  FileText,
+  CalendarPlus,
 } from 'lucide-react';
 
-interface StudentNavItem {
+interface StudentSubNavItem {
   to: string;
   label: string;
-  icon: typeof LayoutDashboard;
+  icon: typeof BookOpen;
 }
 
-const STUDENT_NAV_ITEMS: StudentNavItem[] = [
-  { to: '/estudiante', label: 'Mi estado', icon: LayoutDashboard },
-  { to: '/estudiante/expediente', label: 'Expediente', icon: FolderOpen },
-  { to: '/estudiante/datos-personales', label: 'Mis datos', icon: UserCircle },
-  { to: '/estudiante/perfil-academico', label: 'Materias', icon: BookOpen },
-  { to: '/estudiante/permanencia', label: 'Permanencia', icon: History },
-  { to: '/estudiante/riesgos', label: 'Riesgos', icon: AlertTriangle },
-  { to: '/estudiante/beneficios', label: 'Beneficios', icon: Gift },
-  { to: '/estudiante/actividades', label: 'Actividades', icon: CalendarDays },
-  { to: '/estudiante/reuniones', label: 'Reuniones', icon: Users },
-  { to: '/estudiante/bitacora', label: 'Bitácora', icon: FileText },
+const SUB_NAV_GROUPS: Array<{ paths: string[]; items: StudentSubNavItem[] }> = [
+  {
+    paths: ['/estudiante/datos-personales', '/estudiante/expediente'],
+    items: [
+      { to: '/estudiante/datos-personales', label: 'Mis datos', icon: UserCircle },
+      { to: '/estudiante/expediente', label: 'Expediente consolidado', icon: FolderOpen },
+    ],
+  },
+  {
+    paths: ['/estudiante/perfil-academico', '/estudiante/permanencia'],
+    items: [
+      { to: '/estudiante/perfil-academico', label: 'Materias', icon: BookOpen },
+      { to: '/estudiante/permanencia', label: 'Permanencia', icon: History },
+    ],
+  },
+  {
+    paths: [
+      '/estudiante/actividades',
+      '/estudiante/reuniones',
+      '/estudiante/solicitar-cita',
+    ],
+    items: [
+      { to: '/estudiante/actividades', label: 'Actividades', icon: CalendarDays },
+      { to: '/estudiante/reuniones', label: 'Reuniones', icon: Users },
+      { to: '/estudiante/solicitar-cita', label: 'Solicitar cita', icon: CalendarPlus },
+    ],
+  },
 ];
 
 export const EstudianteNavBar = () => {
   const { pathname } = useLocation();
 
+  const activeGroup = SUB_NAV_GROUPS.find((group) =>
+    group.paths.some((p) => pathname === p || pathname.startsWith(p + '/')),
+  );
+
+  if (!activeGroup) {
+    return null;
+  }
+
   return (
     <nav
-      aria-label="Secciones del portal estudiantil"
+      aria-label="Subsecciones del portal estudiantil"
       className="bg-white rounded-2xl border border-gray-100 shadow-sm p-2"
     >
       <div className="flex flex-wrap items-center gap-1.5">
-        {STUDENT_NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+        {activeGroup.items.map(({ to, label, icon: Icon }) => {
           const isActive = pathname === to;
           return (
             <Link
