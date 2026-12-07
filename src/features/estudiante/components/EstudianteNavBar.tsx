@@ -7,6 +7,9 @@ import {
   CalendarDays,
   Users,
   CalendarPlus,
+  Stethoscope,
+  Brain,
+  HeartHandshake,
 } from 'lucide-react';
 
 interface StudentSubNavItem {
@@ -35,11 +38,17 @@ const SUB_NAV_GROUPS: Array<{ paths: string[]; items: StudentSubNavItem[] }> = [
       '/estudiante/actividades',
       '/estudiante/reuniones',
       '/estudiante/solicitar-cita',
+      '/estudiante/historia-clinica',
+      '/estudiante/historia-psicologica',
+      '/estudiante/historia-familiar',
     ],
     items: [
       { to: '/estudiante/actividades', label: 'Actividades', icon: CalendarDays },
       { to: '/estudiante/reuniones', label: 'Reuniones', icon: Users },
       { to: '/estudiante/solicitar-cita', label: 'Solicitar cita', icon: CalendarPlus },
+      { to: '/estudiante/historia-clinica', label: 'Historia médica', icon: Stethoscope },
+      { to: '/estudiante/historia-psicologica', label: 'Historia psicológica', icon: Brain },
+      { to: '/estudiante/historia-familiar', label: 'Historia familiar', icon: HeartHandshake },
     ],
   },
 ];

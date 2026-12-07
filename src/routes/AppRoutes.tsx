@@ -60,6 +60,21 @@ const BeneficiosPage                        = lazy(() => import('../features/est
 const ActividadesEstudiantePage             = lazy(() => import('../features/estudiante/pages/ActividadesEstudiantePage'));
 const ReunionesEstudiantePage               = lazy(() => import('../features/estudiante/pages/ReunionesEstudiantePage'));
 const SolicitarCitaPage                     = lazy(() => import('../features/estudiante/pages/SolicitarCitaPage'));
+const HistoriaMedicaEstudiantePage          = lazy(() =>
+  import('../features/estudiante/pages/HistoriasEstudiantePage').then((m) => ({
+    default: m.HistoriaMedicaEstudiantePage,
+  })),
+);
+const HistoriaPsicologicaEstudiantePage     = lazy(() =>
+  import('../features/estudiante/pages/HistoriasEstudiantePage').then((m) => ({
+    default: m.HistoriaPsicologicaEstudiantePage,
+  })),
+);
+const HistoriaFamiliarEstudiantePage        = lazy(() =>
+  import('../features/estudiante/pages/HistoriasEstudiantePage').then((m) => ({
+    default: m.HistoriaFamiliarEstudiantePage,
+  })),
+);
 const ManualUsuarioPage                     = lazy(() => import('../features/ayuda/pages/ManualUsuarioPage'));
 
 const LoginRoute = () => {
@@ -217,9 +232,9 @@ export const AppRoutes = () => (
               <Route path="estudiante/actividades"           element={<ActividadesEstudiantePage />} />
               <Route path="estudiante/reuniones"             element={<ReunionesEstudiantePage />} />
               <Route path="estudiante/solicitar-cita"        element={<SolicitarCitaPage />} />
-              <Route path="estudiante/historia-clinica"      element={<MedicoHistoriaClinicaPage />} />
-              <Route path="estudiante/historia-psicologica"  element={<PsicologoHistoriaPsicologicaPage />} />
-              <Route path="estudiante/historia-familiar"     element={<PsicologoHistoriaFamiliarPage />} />
+              <Route path="estudiante/historia-clinica"      element={<HistoriaMedicaEstudiantePage />} />
+              <Route path="estudiante/historia-psicologica"  element={<HistoriaPsicologicaEstudiantePage />} />
+              <Route path="estudiante/historia-familiar"     element={<HistoriaFamiliarEstudiantePage />} />
             </Route>
 
             {/* ── MEDICO ────────────────────────────────────────────────── */}

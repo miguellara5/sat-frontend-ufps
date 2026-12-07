@@ -2,6 +2,9 @@ import { alertsApi, studentApi, followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { riesgoService } from '../../alerts/services/riesgoService';
 import { actividadService, citaService } from '../../institucional/services/actividadService';
+import type { HistoriaClinica } from '../../medico/services/historiaClinicaService';
+import type { HistoriaPsicologica } from '../../psicologo/services/historiaPsicologicaService';
+import type { HistoriaFamiliar } from '../../psicologo/services/historiaFamiliarService';
 import {
   MOCK_ACTIVITIES,
   MOCK_BENEFITS,
@@ -517,6 +520,47 @@ export const estudiantePortalService = {
         return { data: sorted, isDemo: true };
       }
       throw error;
+    }
+  },
+
+  async getMedicalHistory(codigo: string): Promise<HistoriaClinica | null> {
+    if (!codigo.trim()) return null;
+    try {
+      const { data } = await followupApi.get<HistoriaClinica>(
+        API_ENDPOINTS.followup.medicoHistoriaClinicaByStudent(codigo),
+      );
+      if (!data || typeof data !== 'object' || !data.id) return null;
+      if (data.studentCode && data.studentCode !== codigo) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  },
+
+  async getPsychologicalHistory(codigo: string): Promise<HistoriaPsicologica[]> {
+    if (!codigo.trim()) return [];
+    try {
+      const { data } = await followupApi.get<HistoriaPsicologica[]>(
+        API_ENDPOINTS.followup.psicologoHistoriaPsicologicaByStudent(codigo),
+      );
+      if (!Array.isArray(data)) return [];
+      return data.filter((item) => !item.studentCode || item.studentCode === codigo);
+    } catch {
+      return [];
+    }
+  },
+
+  async getFamilyHistory(codigo: string): Promise<HistoriaFamiliar | null> {
+    if (!codigo.trim()) return null;
+    try {
+      const { data } = await followupApi.get<HistoriaFamiliar>(
+        API_ENDPOINTS.followup.psicologoHistoriaFamiliarByStudent(codigo),
+      );
+      if (!data || typeof data !== 'object' || !data.id) return null;
+      if (data.studentCode && data.studentCode !== codigo) return null;
+      return data;
+    } catch {
+      return null;
     }
   },
 
