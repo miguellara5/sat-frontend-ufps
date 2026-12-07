@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { DatosPersonalesPage } from './DatosPersonalesPage';
 import { estudiantePortalService } from '../services/estudiantePortalService';
+import { perfilService } from '../../perfil/services/perfilService';
 import { useAuthStore } from '../../../store/authStore';
 import RoleRoute from '../../../routes/RoleRoute';
 import type { StudentPersonalInfo } from '../types/estudianteTypes';
@@ -294,5 +295,45 @@ describe('DatosPersonalesPage', () => {
 
     expect(await screen.findByText('Vista docente')).toBeInTheDocument();
     expect(screen.queryByText('Mis datos')).not.toBeInTheDocument();
+  });
+
+  it('permite cambiar la contrasena dentro de Mis datos reutilizando perfilService y muestra error si falla', async () => {
+    vi.spyOn(estudiantePortalService, 'getPersonalInfo').mockResolvedValueOnce({
+      data: samplePersonalInfo({ edicionDisponible: true }),
+      isDemo: false,
+    });
+    const pwSpy = vi
+      .spyOn(perfilService, 'changePassword')
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce({ response: { status: 401 } });
+
+    renderWithProviders();
+    const user = userEvent.setup();
+
+    await screen.findByTestId('student-change-password-section');
+    const currentInput = screen.getByPlaceholderText('••••••••');
+    const newInput = screen.getByPlaceholderText('Mínimo 8 caracteres');
+    const confirmInput = screen.getByPlaceholderText('Repita la nueva contraseña');
+
+    await user.type(currentInput, 'ClaveActual1!');
+    await user.type(newInput, 'ClaveNueva2026!');
+    await user.type(confirmInput, 'ClaveNueva2026!');
+    await user.click(screen.getByRole('button', { name: /Guardar contraseña/i }));
+
+    await waitFor(() => {
+      expect(pwSpy).toHaveBeenCalledWith({
+        currentPassword: 'ClaveActual1!',
+        newPassword: 'ClaveNueva2026!',
+      });
+    });
+    expect(await screen.findByText('Su contraseña fue cambiada exitosamente.')).toBeInTheDocument();
+
+    // Error 401 muestra mensaje real sin simular exito
+    await user.type(currentInput, 'ClaveErronea!');
+    await user.type(newInput, 'OtraClave2026!');
+    await user.type(confirmInput, 'OtraClave2026!');
+    await user.click(screen.getByRole('button', { name: /Guardar contraseña/i }));
+
+    expect(await screen.findByText('La contraseña actual es incorrecta.')).toBeInTheDocument();
   });
 });

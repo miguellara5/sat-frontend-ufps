@@ -33,6 +33,7 @@ import { estudiantePortalService } from '../services/estudiantePortalService';
 import type { ContactUpdatePayload } from '../types/estudianteTypes';
 import { extractApiErrorMessage } from '../utils/estudianteUtils';
 import { EstudianteNavBar } from '../components/EstudianteNavBar';
+import { CambiarContrasenaCard } from '../components/CambiarContrasenaCard';
 
 const PHONE_REGEX = /^[0-9]{7,10}$/;
 
@@ -523,6 +524,9 @@ export const DatosPersonalesPage = () => {
           </form>
         </Card>
       </section>
+
+      {/* ── Cambio de contraseña reutilizando perfilService ── */}
+      <CambiarContrasenaCard />
     </div>
   );
 };
