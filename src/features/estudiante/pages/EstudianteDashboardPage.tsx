@@ -1,317 +1,498 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { BookOpen, AlertTriangle, FileText, CheckCircle2, Clock, Stethoscope, Brain, Home, Send, X } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  BookOpen,
+  Building2,
+  Calendar,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  FileText,
+  Gift,
+  HeartHandshake,
+  History,
+  Info,
+  ListChecks,
+  ShieldCheck,
+  User,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
-import { followupApi } from '../../../lib/axios';
-import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { Card } from '../../../components/ui/Card';
+import { Badge, type BadgeColor } from '../../../components/ui/Badge';
+import { Button } from '../../../components/ui/Button';
+import { LoadingState } from '../../../components/feedback/LoadingState';
+import { ErrorState } from '../../../components/feedback/ErrorState';
+import { EmptyState } from '../../../components/feedback/EmptyState';
 import { useAuthStore } from '../../../store/authStore';
-import type { EstudianteRiesgoSnapshot } from '../../alerts/services/riesgoService';
-import { riesgoService } from '../../alerts/services/riesgoService';
-import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import { estudiantePortalService } from '../services/estudiantePortalService';
+import type {
+  RiskFactorId,
+  RiskFactorItem,
+  RiskSemaphoreLevel,
+  TimelineEvent,
+  TimelineEventType,
+} from '../types/estudianteTypes';
+import {
+  AC012_CARD_INFO,
+  SEMAPHORE_STYLES,
+  extractApiErrorMessage,
+  getSemaphoreStyle,
+} from '../utils/estudianteUtils';
+import { SolicitarAyudaForm } from '../components/SolicitarAyudaForm';
 
-const SELF_POSTULATION_ENABLED = import.meta.env.VITE_SELF_POSTULATION_ENABLED === 'true';
+type SelectableCardId = RiskFactorId | 'ac012';
 
-
-interface BinnacleEntry {
-  id?: string;
-  student: string;
-  text: string;
-  role: string;
-  fechaRegistro?: string;
-}
-
-
-const RIESGO_CONFIG: Record<string, { label: string; bg: string; text: string; border: string }> = {
-  VERDE:    { label: 'Sin riesgo',      bg: 'bg-green-50',  text: 'text-green-700',  border: 'border-green-200' },
-  AMARILLO: { label: 'Riesgo leve',     bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200' },
-  NARANJA:  { label: 'Riesgo moderado', bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
-  ROJO:     { label: 'Riesgo crítico',  bg: 'bg-red-50',    text: 'text-red-700',    border: 'border-red-200' },
-  AC012:    { label: 'AC012 – Matrícula Condicional', bg: 'bg-gray-900', text: 'text-white', border: 'border-gray-700' },
+const FACTOR_ICONS: Record<SelectableCardId, typeof BookOpen> = {
+  academico: BookOpen,
+  individual: User,
+  socioeconomico: Wallet,
+  institucional: Building2,
+  ac012: AlertTriangle,
 };
 
-const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-  PENDING:                  { label: 'Pendiente',        color: 'text-yellow-600' },
-  IN_REVIEW:                { label: 'En revisión',      color: 'text-blue-600'   },
-  APPOINTMENT_SCHEDULED:    { label: 'Cita agendada',    color: 'text-indigo-600' },
-  NOTIFICADO_PARA_CITA:     { label: 'Cita agendada',    color: 'text-indigo-600' },
-  ATTENDED:                 { label: 'Atendido',         color: 'text-green-600'  },
-  ATENDIDO:                 { label: 'Atendido',         color: 'text-green-600'  },
-  REJECTED:                 { label: 'No continuó',      color: 'text-gray-500'   },
-  RECHAZADO:                { label: 'No continuó',      color: 'text-gray-500'   },
+const TIMELINE_META: Record<
+  TimelineEventType,
+  { label: string; icon: typeof Calendar; accent: string }
+> = {
+  POSTULACION: { label: 'Seguimiento', icon: CheckCircle2, accent: 'bg-blue-50 text-blue-600' },
+  CITA: { label: 'Cita', icon: Calendar, accent: 'bg-indigo-50 text-indigo-600' },
+  ACTIVIDAD: { label: 'Actividad', icon: CalendarDays, accent: 'bg-amber-50 text-amber-600' },
+  RIESGO: { label: 'Riesgo', icon: AlertTriangle, accent: 'bg-red-50 text-red-600' },
+  BITACORA: { label: 'Bitácora', icon: FileText, accent: 'bg-gray-100 text-gray-600' },
+  BENEFICIO: { label: 'Beneficio', icon: Gift, accent: 'bg-green-50 text-green-600' },
 };
 
-function formatFecha(fechaStr?: string): string {
-  if (!fechaStr) return '';
-  const d = new Date(fechaStr);
-  if (isNaN(d.getTime())) return fechaStr;
-  return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
-}
+const ROLE_BADGE_COLOR: Record<string, BadgeColor> = {
+  DOCENTE: 'blue',
+  PSICOLOGO: 'amber',
+  MEDICO: 'green',
+  JEFE_DE_PLAN: 'red',
+  VICERRECTOR: 'red',
+  ESTUDIANTE: 'gray',
+};
 
-// ── Componente ────────────────────────────────────────────────────────────────
+interface SelectedRiskDetail {
+  id: SelectableCardId;
+  titulo: string;
+  nivel: RiskSemaphoreLevel;
+  resumen: string;
+  explicacion: string;
+  mitigacion: string;
+  variables: string[];
+  beneficiosSugeridos: string[];
+}
 
 export const EstudianteDashboardPage = () => {
   const user = useAuthStore((s) => s.user);
   const codigo = user?.username ?? '';
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const [snapshot,      setSnapshot]      = useState<EstudianteRiesgoSnapshot | null>(null);
-  const [binnacle,      setBinnacle]      = useState<BinnacleEntry[]>([]);
-  const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
-  const [loading,       setLoading]       = useState(true);
+  const [selectedCardId, setSelectedCardId] = useState<SelectableCardId>('academico');
+  const [showHelpForm, setShowHelpForm] = useState(false);
 
-  // Auto-postulación
-  const [showAutoPost,  setShowAutoPost]  = useState(false);
-  const [autoReason,    setAutoReason]    = useState('');
-  const [autoSending,   setAutoSending]   = useState(false);
-  const [autoMsg,       setAutoMsg]       = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const {
+    data: statusData,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['estudiante', 'estado', codigo],
+    queryFn: () => estudiantePortalService.getStudentStatusData(codigo),
+    enabled: Boolean(codigo),
+    retry: false,
+  });
 
-  useEffect(() => {
-    if (!codigo) return;
+  if (!codigo) {
+    return (
+      <div className="space-y-6 max-w-5xl mx-auto pb-10">
+        <RolePageHeader
+          title="Mi estado"
+          subtitle="Resumen de tu situación académica, factores de riesgo y seguimiento"
+        />
+        <EmptyState message="No se encontró un código de estudiante en la sesión actual." />
+      </div>
+    );
+  }
 
-    Promise.allSettled([
-      riesgoService.todos()
-        .then((r) => {
-          const lista = r.estudiantes ?? [];
-          const mine = lista.find((e) => e.codigoEstudiante === codigo || e.documento === codigo);
-          if (mine) setSnapshot(mine);
-        })
-        .catch(() => { /* sin riesgo disponible */ }),
+  if (isLoading) {
+    return (
+      <div className="space-y-6 max-w-5xl mx-auto pb-10">
+        <RolePageHeader
+          title={`Hola, ${user?.nombre ?? 'Estudiante'}`}
+          subtitle={`Código: ${codigo} · Mi estado y seguimiento personal`}
+        />
+        <LoadingState message="Cargando tu estado académico y línea de tiempo..." />
+      </div>
+    );
+  }
 
-      followupApi
-        .get<BinnacleEntry[]>(API_ENDPOINTS.followup.binnacleByStudent(codigo))
-        .then((r) => {
-          const entries = Array.isArray(r.data) ? r.data : [];
-          setBinnacle(entries.slice(0, 5));
-        }),
+  if (isError || !statusData) {
+    return (
+      <div className="space-y-6 max-w-5xl mx-auto pb-10">
+        <RolePageHeader
+          title={`Hola, ${user?.nombre ?? 'Estudiante'}`}
+          subtitle={`Código: ${codigo} · Mi estado y seguimiento personal`}
+        />
+        <ErrorState
+          message={extractApiErrorMessage(error, 'No se pudo cargar tu estado actual.')}
+          onRetry={() => void refetch()}
+        />
+      </div>
+    );
+  }
 
-      followupApi
-        .get<PostulacionBackend[]>(API_ENDPOINTS.followup.postulacionesEstudiante(codigo))
-        .then((r) => {
-          setPostulaciones(Array.isArray(r.data) ? r.data : []);
-        }),
-    ]).finally(() => setLoading(false));
-  }, [codigo]);
+  const { riskOverview, academicSummary, timeline, binnacle } = statusData;
+  const { factors, esAc012 } = riskOverview;
 
-  const riesgoConf = RIESGO_CONFIG[snapshot?.nivelRiesgo ?? 'VERDE'];
+  const detailCards: SelectedRiskDetail[] = [
+    ...factors.map((f: RiskFactorItem) => ({
+      id: f.id,
+      titulo: f.titulo,
+      nivel: f.nivel,
+      resumen: f.resumen,
+      explicacion: f.explicacion,
+      mitigacion: f.mitigacion,
+      variables: f.variables,
+      beneficiosSugeridos: f.beneficiosSugeridos,
+    })),
+    ...(esAc012
+      ? [
+          {
+            id: AC012_CARD_INFO.id,
+            titulo: AC012_CARD_INFO.titulo,
+            nivel: AC012_CARD_INFO.nivel,
+            resumen: AC012_CARD_INFO.resumen,
+            explicacion: AC012_CARD_INFO.explicacion,
+            mitigacion: AC012_CARD_INFO.mitigacion,
+            variables: AC012_CARD_INFO.variables,
+            beneficiosSugeridos: AC012_CARD_INFO.beneficiosSugeridos,
+          },
+        ]
+      : []),
+  ];
 
-  const handleAutoPostulacion = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!autoReason.trim()) return;
-    setAutoSending(true); setAutoMsg(null);
-    try {
-      await followupApi.post(API_ENDPOINTS.followup.applications, {
-        studentCode:   codigo,
-        studentName:   user?.nombre ?? codigo,
-        programCode:   snapshot?.programa ?? 'N/A',
-        applicantCode: codigo,
-        applicantRole: 'ESTUDIANTE',
-        reason:        autoReason.trim(),
-        servicio:      'PSICOLOGIA',
-      });
-      setAutoMsg({ type: 'ok', text: 'Tu solicitud de apoyo fue enviada correctamente. El equipo de bienestar se comunicará contigo.' });
-      setAutoReason('');
-      setShowAutoPost(false);
-    } catch {
-      setAutoMsg({ type: 'err', text: 'No se pudo enviar la solicitud. Intenta de nuevo más tarde.' });
-    } finally {
-      setAutoSending(false);
-    }
+  const activeDetail =
+    detailCards.find((card) => card.id === selectedCardId) ?? detailCards[0];
+
+  const handleSelfPostulationSuccess = () => {
+    void queryClient.invalidateQueries({ queryKey: ['estudiante', 'estado', codigo] });
+    void queryClient.invalidateQueries({ queryKey: ['estudiante', 'meetings', codigo] });
   };
 
   return (
-    <div className="space-y-8 max-w-4xl mx-auto">
-      <RolePageHeader
-        title={`Bienvenido/a, ${user?.nombre ?? 'Estudiante'}`}
-        subtitle={`Código: ${codigo} · Panel de seguimiento académico`}
-      />
-
-      {/* Semáforo de riesgo */}
-      <section>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
-          Estado académico actual
-        </h2>
-        <div className={`rounded-2xl border p-6 flex items-center gap-5 ${riesgoConf.bg} ${riesgoConf.border}`}>
-          <div className={`p-3 rounded-xl bg-white/70 ${riesgoConf.text}`}>
-            <AlertTriangle size={28} />
-          </div>
-          <div>
-            {loading ? (
-              <p className="text-sm text-gray-400">Cargando...</p>
-            ) : snapshot ? (
-              <>
-                <p className={`text-2xl font-extrabold ${riesgoConf.text}`}>{riesgoConf.label}</p>
-                {snapshot.nivelRiesgo !== 'AC012' && (
-                  <p className="text-sm text-gray-600 mt-0.5">
-                    Promedio: <span className="font-semibold">{snapshot.promedio.toFixed(2)}</span>
-                    {' · '}Periodo: <span className="font-semibold">{snapshot.periodo}</span>
-                  </p>
-                )}
-                <p className="text-xs text-gray-500 mt-0.5">{snapshot.nombrePrograma}</p>
-              </>
-            ) : (
-              <p className="text-sm text-gray-500">Sin información de riesgo disponible aún.</p>
-            )}
-          </div>
+    <div className="space-y-8 max-w-5xl mx-auto pb-10">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <RolePageHeader
+          title={`Hola, ${user?.nombre ?? 'Estudiante'}`}
+          subtitle={`Código: ${codigo}${academicSummary.nombrePrograma ? ` · ${academicSummary.nombrePrograma}` : ''}`}
+        />
+        <div className="shrink-0">
+          <Button
+            type="button"
+            variant="danger"
+            size="md"
+            onClick={() => setShowHelpForm((prev) => !prev)}
+            leftIcon={showHelpForm ? <X size={16} /> : <HeartHandshake size={16} />}
+          >
+            {showHelpForm ? 'Cerrar solicitud' : 'Solicitar ayuda'}
+          </Button>
         </div>
-      </section>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        {/* Postulaciones */}
-        <section>
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
-            <CheckCircle2 size={14} />
-            Seguimiento de apoyo
-          </h2>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3 min-h-[120px]">
-            {loading ? (
-              <p className="text-sm text-gray-400">Cargando...</p>
-            ) : postulaciones.length === 0 ? (
-              <p className="text-sm text-gray-400">No tienes procesos de apoyo activos.</p>
-            ) : (
-              postulaciones.map((p) => {
-                const conf = STATUS_CONFIG[p.status] ?? { label: p.status, color: 'text-gray-500' };
-                return (
-                  <div key={p.id} className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-medium text-gray-700 capitalize">
-                        {(p.applicantRole ?? '').toLowerCase().replace('_', ' ')}
-                      </p>
-                      <p className="text-xs text-gray-400">{formatFecha(p.createdAt)}</p>
-                    </div>
-                    <span className={`text-xs font-semibold ${conf.color}`}>{conf.label}</span>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
-
-        {/* Bitácora reciente */}
-        <section>
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
-            <FileText size={14} />
-            Bitácora reciente
-          </h2>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3 min-h-[120px]">
-            {loading ? (
-              <p className="text-sm text-gray-400">Cargando...</p>
-            ) : binnacle.length === 0 ? (
-              <p className="text-sm text-gray-400">Sin registros en la bitácora.</p>
-            ) : (
-              binnacle.map((b, i) => (
-                <div key={b.id ?? i} className="border-l-2 border-gray-200 pl-3">
-                  <p className="text-sm text-gray-700 line-clamp-2">{b.text}</p>
-                  <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1">
-                    <Clock size={10} />
-                    {b.role} · {formatFecha(b.fechaRegistro)}
-                  </p>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
       </div>
 
-      {/* Acceso a historias */}
-      <section>
-        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">
-          Mis historias clínicas
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            { icon: Stethoscope, label: 'Historia Médica',      desc: 'Antecedentes clínicos',      path: '/estudiante/historia-clinica',     color: 'text-blue-600',   bg: 'bg-blue-50',   hover: 'hover:border-blue-200'   },
-            { icon: Brain,       label: 'Historia Psicológica', desc: 'Seguimiento psicológico',    path: '/estudiante/historia-psicologica', color: 'text-purple-600', bg: 'bg-purple-50', hover: 'hover:border-purple-200' },
-            { icon: Home,        label: 'Historia Familiar',    desc: 'Contexto familiar',          path: '/estudiante/historia-familiar',    color: 'text-orange-500', bg: 'bg-orange-50', hover: 'hover:border-orange-200' },
-          ].map(({ icon: Icon, label, desc, path, color, bg, hover }) => (
-            <button key={path} onClick={() => navigate(path)}
-              className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-5 text-left ${hover} hover:shadow-md transition-all group`}
-            >
-              <div className={`p-2.5 rounded-xl ${bg} ${color} w-fit mb-3 group-hover:scale-110 transition-transform`}>
-                <Icon size={20} />
-              </div>
-              <p className="text-sm font-semibold text-gray-800">{label}</p>
-              <p className="text-xs text-gray-400 mt-0.5">{desc}</p>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Info de referencia */}
-      <section className="bg-blue-50 border border-blue-100 rounded-2xl p-5">
-        <div className="flex gap-3 items-start">
-          <BookOpen size={20} className="text-blue-500 mt-0.5 shrink-0" />
-          <div>
-            <p className="text-sm font-semibold text-blue-700">¿Qué es el SAT?</p>
-            <p className="text-sm text-blue-600 mt-1">
-              El Sistema de Alertas Tempranas hace seguimiento a tu estado académico para ofrecerte
-              apoyo oportuno. Si apareces en riesgo, un docente, psicólogo o médico de bienestar
-              puede contactarte para orientarte.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Auto-postulación (sólo si está habilitada por feature flag) */}
-      {SELF_POSTULATION_ENABLED && (
-        <section>
-          {autoMsg && (
-            <div className={`mb-3 p-3 rounded-xl text-sm flex items-center justify-between ${
-              autoMsg.type === 'ok'
-                ? 'bg-green-50 border border-green-200 text-green-700'
-                : 'bg-red-50 border border-red-200 text-red-700'
-            }`}>
-              {autoMsg.text}
-              <button onClick={() => setAutoMsg(null)}><X size={14} /></button>
-            </div>
-          )}
-          {!showAutoPost ? (
-            <button
-              onClick={() => setShowAutoPost(true)}
-              className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-2xl border-2 border-dashed border-red-200 text-red-600 hover:bg-red-50 transition-colors text-sm font-semibold"
-            >
-              <Send size={16} />
-              Solicitar apoyo de bienestar (auto-postulación)
-            </button>
-          ) : (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-                  <Send size={16} className="text-red-600" />
-                  Solicitud de apoyo
-                </p>
-                <button onClick={() => setShowAutoPost(false)} className="text-gray-400 hover:text-gray-600">
-                  <X size={16} />
-                </button>
-              </div>
-              <p className="text-xs text-gray-500 mb-3">
-                Tu solicitud será enviada al equipo de bienestar universitario (psicología). Te contactarán para agendar una cita.
-              </p>
-              <form onSubmit={handleAutoPostulacion} className="space-y-3">
-                <textarea
-                  value={autoReason}
-                  onChange={(e) => setAutoReason(e.target.value)}
-                  rows={3}
-                  placeholder="Describe brevemente el motivo por el que solicitas apoyo..."
-                  className="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-red-400 focus:outline-none resize-none"
-                  required
-                />
-                <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setShowAutoPost(false)}
-                    className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-xl">
-                    Cancelar
-                  </button>
-                  <button type="submit" disabled={autoSending || !autoReason.trim()}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl disabled:opacity-50">
-                    <Send size={14} />
-                    {autoSending ? 'Enviando...' : 'Enviar solicitud'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
+      {showHelpForm && (
+        <section data-testid="self-postulation-panel">
+          <SolicitarAyudaForm
+            studentCode={codigo}
+            studentName={user?.nombre ?? codigo}
+            programCode={riskOverview.programaCodigo}
+            studentEmail={user?.email}
+            onSuccess={handleSelfPostulationSuccess}
+            onCancel={() => setShowHelpForm(false)}
+          />
         </section>
       )}
+
+      {/* ── Tarjetas de riesgo por tipo (+ AC012 solo si esAc012 = true) ── */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">
+            Factores de riesgo
+          </h2>
+          {academicSummary.periodo && (
+            <span className="text-xs text-gray-400">
+              Periodo de referencia: <strong className="text-gray-600">{academicSummary.periodo}</strong>
+            </span>
+          )}
+        </div>
+
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 ${
+            esAc012 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+          } gap-4`}
+        >
+          {detailCards.map((card) => {
+            const Icon = FACTOR_ICONS[card.id] ?? BookOpen;
+            const sem = getSemaphoreStyle(card.nivel);
+            const isSelected = activeDetail?.id === card.id;
+            const isAcademic = card.id === 'academico';
+
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => setSelectedCardId(card.id)}
+                aria-pressed={isSelected}
+                data-testid={`risk-card-${card.id}`}
+                data-risk-level={card.nivel}
+                className={`text-left rounded-2xl border p-5 transition-all bg-white shadow-sm hover:shadow-md flex flex-col justify-between ${
+                  isSelected ? 'ring-2 ring-red-500 border-red-200' : 'border-gray-100'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className={`p-2.5 rounded-xl border ${sem.bg} ${sem.text} ${sem.border}`}>
+                      <Icon size={18} />
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${sem.bg} ${sem.text} ${sem.border}`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${sem.dot}`} />
+                      {sem.label}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-gray-800">{card.titulo}</p>
+                  <p className="text-xs text-gray-500 mt-1 line-clamp-2">{card.resumen}</p>
+                </div>
+
+                {isAcademic && (
+                  <div
+                    data-testid="academic-card-summary"
+                    className="grid grid-cols-3 gap-1.5 pt-3 mt-3 border-t border-gray-100 text-center"
+                  >
+                    <div>
+                      <span className="block text-[10px] text-gray-400 uppercase">Promedio</span>
+                      <span className="text-xs font-bold text-gray-800">
+                        {academicSummary.promedio !== null
+                          ? academicSummary.promedio.toFixed(2)
+                          : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-gray-400 uppercase">Créditos</span>
+                      <span className="text-xs font-bold text-gray-800">
+                        {academicSummary.creditos !== null ? academicSummary.creditos : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-gray-400 uppercase">Materias</span>
+                      <span className="text-xs font-bold text-gray-800">
+                        {academicSummary.materias !== null ? academicSummary.materias : '—'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ── Detalle del factor seleccionado ── */}
+        {activeDetail && (
+          <div data-testid="risk-detail-panel">
+            <Card className="p-6 border border-gray-100 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100">
+              <div>
+                <h3 className="text-base font-bold text-gray-800">{activeDetail.titulo}</h3>
+                <p className="text-sm text-gray-500 mt-0.5">{activeDetail.resumen}</p>
+              </div>
+              {(() => {
+                const sem = getSemaphoreStyle(activeDetail.nivel);
+                return (
+                  <span
+                    className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border ${sem.bg} ${sem.text} ${sem.border}`}
+                  >
+                    <span className={`w-2.5 h-2.5 rounded-full ${sem.dot}`} />
+                    {sem.label}
+                  </span>
+                );
+              })()}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
+                    <Info size={14} />
+                    Qué evalúa
+                  </h4>
+                  <p className="text-sm text-gray-700 leading-relaxed">{activeDetail.explicacion}</p>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
+                    <ShieldCheck size={14} className="text-green-600" />
+                    Cómo mitigarlo
+                  </h4>
+                  <p className="text-sm text-gray-700 leading-relaxed">{activeDetail.mitigacion}</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5 mb-2">
+                    <ListChecks size={14} />
+                    Variables consideradas
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {activeDetail.variables.map((variable) => (
+                      <span
+                        key={variable}
+                        className="inline-flex items-center px-2.5 py-1 rounded-lg bg-gray-50 border border-gray-200 text-xs font-medium text-gray-700"
+                      >
+                        {variable}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5 mb-2">
+                    <Gift size={14} className="text-red-500" />
+                    Beneficios que ayudan
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {activeDetail.beneficiosSugeridos.map((ben) => (
+                      <Link
+                        key={ben}
+                        to="/estudiante/beneficios"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors"
+                        style={{ color: '#C0392B' }}
+                      >
+                        <span>{ben}</span>
+                        <ChevronRight size={12} />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Card>
+          </div>
+        )}
+
+        <Card className="p-3.5 border border-gray-100 shadow-sm">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="font-semibold text-gray-500">Semáforo:</span>
+            {(['VERDE', 'AMARILLO', 'NARANJA', 'ROJO'] as RiskSemaphoreLevel[]).map((level) => {
+              const style = SEMAPHORE_STYLES[level];
+              return (
+                <span
+                  key={level}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-semibold ${style.bg} ${style.text} ${style.border}`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${style.dot}`} />
+                  {style.label}
+                </span>
+              );
+            })}
+          </div>
+        </Card>
+      </section>
+
+      {/* ── Línea de tiempo (de más reciente a más antigua) ── */}
+      <section data-testid="student-timeline">
+        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
+          <History size={15} />
+          Línea de tiempo ({timeline.length})
+        </h2>
+
+        {timeline.length === 0 ? (
+          <Card className="p-6 border border-gray-100 shadow-sm">
+            <p className="text-sm text-gray-400">
+              Aún no hay eventos registrados en tu línea de tiempo de seguimiento.
+            </p>
+          </Card>
+        ) : (
+          <Card className="p-6 border border-gray-100 shadow-sm">
+            <ol className="relative border-l-2 border-gray-200 ml-3 space-y-5">
+              {timeline.map((event) => (
+                <TimelineRow key={event.id} event={event} />
+              ))}
+            </ol>
+          </Card>
+        )}
+      </section>
+
+      {/* ── Bitácora completa debajo de la línea de tiempo ── */}
+      <section data-testid="student-full-binnacle">
+        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
+          <FileText size={15} />
+          Bitácora completa ({binnacle.length})
+        </h2>
+
+        {binnacle.length === 0 ? (
+          <Card className="p-6 border border-gray-100 shadow-sm">
+            <p className="text-sm text-gray-400">No tienes registros en la bitácora.</p>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {binnacle.map((entry) => (
+              <div key={entry.id} data-testid="binnacle-entry">
+                <Card className="p-5 border border-gray-100 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-gray-100">
+                    <Badge color={ROLE_BADGE_COLOR[entry.rol] ?? 'gray'}>{entry.rol}</Badge>
+                    <div className="flex items-center gap-3 text-xs text-gray-400">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar size={12} />
+                        {entry.fecha}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock size={12} />
+                        {entry.hora}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-700 leading-relaxed">{entry.descripcion}</p>
+                </Card>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
+  );
+};
+
+const TimelineRow = ({ event }: { event: TimelineEvent }) => {
+  const meta = TIMELINE_META[event.tipo];
+  const Icon = meta.icon;
+
+  return (
+    <li className="pl-6 relative" data-testid="timeline-event" data-event-type={event.tipo}>
+      <span
+        className={`absolute -left-[13px] top-1 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white ${meta.accent}`}
+      >
+        <Icon size={12} />
+      </span>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-gray-800">{event.titulo}</p>
+            {event.etiqueta && (
+              <Badge color={event.badgeColor ?? 'gray'}>{event.etiqueta}</Badge>
+            )}
+          </div>
+          <p className="text-xs text-gray-600 leading-relaxed">{event.detalle}</p>
+        </div>
+        <span className="text-xs text-gray-400 shrink-0">{event.fecha}</span>
+      </div>
+    </li>
   );
 };
 

@@ -24,6 +24,7 @@ export const API_ENDPOINTS = {
     porPrograma: (programa: string) => `/alertas/riesgo/programa/${programa}`,
     porDocente: (codigo: string) => `/alertas/riesgo/docente/${codigo}`,
     todos: '/alertas/riesgo/todos',
+    historialEstudiante: (codigo: string) => `/alertas/riesgo/estudiante/${codigo}/historial`,
   },
   students: {
     byCode: (codigo: string) => `/v1/students/${codigo}`,
@@ -46,6 +47,8 @@ export const API_ENDPOINTS = {
     actividadDesactivar:   (id: string) => `/activities/${id}/deactivate`,
     actividadReprogramar:  (id: string) => `/activities/${id}/reschedule`,
     actividadAsistentes:   (id: string) => `/activities/${id}/attendees`,
+    actividadAsistencia:   (id: string) => `/activities/${id}/attendance`,
+    actividadesEstudiante: (codigo: string) => `/activities/student/${codigo}`,
     // Citas (colección separada "citas")
     citas: '/citas',
     citaById:        (id: string) => `/citas/${id}`,

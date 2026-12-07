@@ -1,4 +1,4 @@
-import { studentApi, followupApi } from '../../../lib/axios';
+import { alertsApi, studentApi, followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { riesgoService } from '../../alerts/services/riesgoService';
 import { actividadService, citaService } from '../../institucional/services/actividadService';
@@ -16,12 +16,16 @@ import {
 } from '../mocks/estudianteMocks';
 import type {
   AcademicRecord,
+  AttendanceStatus,
   ContactUpdatePayload,
   DataResult,
   RiskFactorItem,
+  RiskHistoryItem,
   RiskSemaphoreLevel,
+  SelfPostulationPayload,
   SessionStudentContext,
   StudentActivityItem,
+  StudentApplicationItem,
   StudentBaseProfile,
   StudentBenefit,
   StudentBinnacleItem,
@@ -30,8 +34,14 @@ import type {
   StudentDossier,
   StudentMeetingItem,
   StudentPersonalInfo,
+  StudentRiskOverview,
+  StudentStatusData,
 } from '../types/estudianteTypes';
-import { isUpcomingDate, shouldFallbackToMock } from '../utils/estudianteUtils';
+import {
+  buildStudentTimeline,
+  isUpcomingDate,
+  shouldFallbackToMock,
+} from '../utils/estudianteUtils';
 
 interface RawBinnacleEntry {
   id?: string;
@@ -43,6 +53,27 @@ interface RawBinnacleEntry {
   rol?: string;
   date?: string;
   fechaRegistro?: string;
+}
+
+interface RawStudentActivityResponse {
+  id: string;
+  title: string;
+  description?: string;
+  date: string;
+  time?: string;
+  location?: string;
+  type?: string;
+  tipoRiesgo?: string;
+  creatorName?: string;
+  asistencia?: string;
+  attendance?: Record<string, string>;
+}
+
+function normalizeAttendance(raw?: string): AttendanceStatus {
+  const upper = (raw ?? '').trim().toUpperCase();
+  if (upper === 'ASISTIO') return 'ASISTIO';
+  if (upper === 'NO_ASISTIO') return 'NO_ASISTIO';
+  return 'PENDIENTE';
 }
 
 function normalizeRiskLevel(level?: string): RiskSemaphoreLevel {
@@ -189,8 +220,14 @@ export const estudiantePortalService = {
     }
   },
 
-  async getRiskFactors(codigo: string): Promise<DataResult<RiskFactorItem[]>> {
+  async getRiskOverview(codigo: string): Promise<DataResult<StudentRiskOverview>> {
     let academicLevel: RiskSemaphoreLevel | null = null;
+    let esAc012 = false;
+    let programaCodigo: string | null = null;
+    let nombrePrograma: string | null = null;
+    let promedioSnapshot: number | null = null;
+    let periodoSnapshot: string | null = null;
+
     try {
       const resp = await riesgoService.todos();
       const mine = (resp.estudiantes ?? []).find(
@@ -198,6 +235,11 @@ export const estudiantePortalService = {
       );
       if (mine) {
         academicLevel = normalizeRiskLevel(mine.nivelRiesgo);
+        esAc012 = Boolean(mine.esAc012 || mine.nivelRiesgo === 'AC012');
+        programaCodigo = mine.programa ?? null;
+        nombrePrograma = mine.nombrePrograma ?? null;
+        promedioSnapshot = typeof mine.promedio === 'number' ? mine.promedio : null;
+        periodoSnapshot = mine.periodo ?? null;
       }
     } catch {
       academicLevel = null;
@@ -215,9 +257,71 @@ export const estudiantePortalService = {
     });
 
     return {
-      data: factors,
+      data: {
+        factors,
+        esAc012,
+        academicLevel,
+        programaCodigo,
+        nombrePrograma,
+        promedioSnapshot,
+        periodoSnapshot,
+      },
+      isDemo: academicLevel === null,
+    };
+  },
+
+  async getRiskFactors(codigo: string): Promise<DataResult<RiskFactorItem[]>> {
+    const overview = await this.getRiskOverview(codigo);
+    return {
+      data: overview.data.factors,
       isDemo: true,
     };
+  },
+
+  async getRiskHistory(codigo: string): Promise<RiskHistoryItem[]> {
+    try {
+      const { data } = await alertsApi.get<RiskHistoryItem[]>(
+        API_ENDPOINTS.alerts.historialEstudiante(codigo),
+      );
+      return Array.isArray(data)
+        ? data.map((item) => ({
+            ...item,
+            nivelRiesgo: normalizeRiskLevel(item.nivelRiesgo),
+          }))
+        : [];
+    } catch {
+      // Si el endpoint de historial aún no está desplegado, degradar sin inventar eventos
+      return [];
+    }
+  },
+
+  async getStudentApplications(codigo: string): Promise<StudentApplicationItem[]> {
+    try {
+      const { data } = await followupApi.get<StudentApplicationItem[]>(
+        API_ENDPOINTS.followup.postulacionesEstudiante(codigo),
+      );
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async createSelfPostulation(payload: SelfPostulationPayload): Promise<StudentApplicationItem> {
+    const { data } = await followupApi.post<StudentApplicationItem>(
+      API_ENDPOINTS.followup.applications,
+      {
+        studentCode: payload.studentCode,
+        studentName: payload.studentName,
+        programCode: payload.programCode || 'N/A',
+        applicantCode: payload.studentCode,
+        applicantRole: 'ESTUDIANTE',
+        servicio: payload.servicio,
+        reason: payload.reason.trim(),
+        franjasPreferidas: payload.franjasPreferidas,
+        studentEmail: payload.studentEmail,
+      },
+    );
+    return data;
   },
 
   async getBenefits(): Promise<DataResult<StudentBenefit[]>> {
@@ -227,23 +331,53 @@ export const estudiantePortalService = {
     };
   },
 
-  async getActivities(): Promise<DataResult<StudentActivityItem[]>> {
+  async getActivities(codigo?: string): Promise<DataResult<StudentActivityItem[]>> {
+    if (codigo) {
+      try {
+        const { data } = await followupApi.get<RawStudentActivityResponse[]>(
+          API_ENDPOINTS.followup.actividadesEstudiante(codigo),
+        );
+        if (Array.isArray(data)) {
+          const mapped: StudentActivityItem[] = data.map((act) => ({
+            id: act.id,
+            fecha: act.date,
+            hora: act.time,
+            nombre: act.title,
+            descripcion: act.description,
+            riesgo: act.tipoRiesgo ?? 'Bienestar',
+            asistencia: normalizeAttendance(act.asistencia ?? act.attendance?.[codigo]),
+            proxima: isUpcomingDate(act.date),
+            lugar: act.location,
+            creador: act.creatorName,
+          }));
+          return { data: mapped, isDemo: false };
+        }
+      } catch (error) {
+        if (!shouldFallbackToMock(error)) {
+          throw error;
+        }
+      }
+    }
+
     try {
       const list = await actividadService.listar();
       if (!Array.isArray(list) || list.length === 0) {
         return { data: MOCK_ACTIVITIES, isDemo: true };
       }
       const mapped: StudentActivityItem[] = list.map((act) => {
-        const upcoming = isUpcomingDate(act.date);
+        const rawAttendance = (act as unknown as RawStudentActivityResponse).attendance;
+        const marked = codigo && rawAttendance ? rawAttendance[codigo] : undefined;
         return {
           id: act.id,
           fecha: act.date,
           hora: act.time,
           nombre: act.title,
+          descripcion: act.description,
           riesgo: act.tipoRiesgo ?? 'ACADEMICO',
-          asistencia: upcoming ? 'PENDIENTE' : 'ASISTIO',
-          proxima: upcoming,
+          asistencia: normalizeAttendance(marked),
+          proxima: isUpcomingDate(act.date),
           lugar: act.location,
+          creador: act.creatorName,
         };
       });
       return { data: mapped, isDemo: false };
@@ -311,5 +445,77 @@ export const estudiantePortalService = {
       }
       throw error;
     }
+  },
+
+  async getStudentStatusData(codigo: string): Promise<StudentStatusData> {
+    const [
+      riskOverviewRes,
+      academicRecordRes,
+      coursesRes,
+      applicationsRes,
+      activitiesRes,
+      riskHistoryRes,
+      binnacleRes,
+      benefitsRes,
+    ] = await Promise.allSettled([
+      this.getRiskOverview(codigo),
+      this.getAcademicRecord(codigo),
+      this.getCourses(codigo),
+      this.getStudentApplications(codigo),
+      this.getActivities(codigo),
+      this.getRiskHistory(codigo),
+      this.getBinnacle(codigo),
+      this.getBenefits(),
+    ]);
+
+    const riskOverview: StudentRiskOverview =
+      riskOverviewRes.status === 'fulfilled'
+        ? riskOverviewRes.value.data
+        : {
+            factors: MOCK_RISK_FACTORS,
+            esAc012: false,
+            academicLevel: null,
+            programaCodigo: null,
+            nombrePrograma: null,
+            promedioSnapshot: null,
+            periodoSnapshot: null,
+          };
+
+    const academicRecord =
+      academicRecordRes.status === 'fulfilled' ? academicRecordRes.value.data : null;
+    const courses = coursesRes.status === 'fulfilled' ? coursesRes.value.data : [];
+    const applications = applicationsRes.status === 'fulfilled' ? applicationsRes.value : [];
+    const activities = activitiesRes.status === 'fulfilled' ? activitiesRes.value.data : [];
+    const riskHistory = riskHistoryRes.status === 'fulfilled' ? riskHistoryRes.value : [];
+    const binnacle = binnacleRes.status === 'fulfilled' ? binnacleRes.value.data : [];
+    const benefits = benefitsRes.status === 'fulfilled' ? benefitsRes.value.data : [];
+
+    const totalCourseCredits = courses.reduce((sum, c) => sum + (c.creditos || 0), 0);
+    const academicSummary = {
+      promedio: riskOverview.promedioSnapshot ?? academicRecord?.promedioPonderado ?? null,
+      creditos: academicRecord?.creditosAprobados ?? (totalCourseCredits > 0 ? totalCourseCredits : null),
+      materias: courses.length,
+      periodo: riskOverview.periodoSnapshot,
+      nombrePrograma: riskOverview.nombrePrograma,
+    };
+
+    const timeline = buildStudentTimeline({
+      applications,
+      activities,
+      riskHistory,
+      binnacle,
+      benefits,
+    });
+
+    return {
+      riskOverview,
+      academicSummary,
+      applications,
+      activities,
+      riskHistory,
+      binnacle,
+      benefits,
+      timeline,
+    };
   },
 };

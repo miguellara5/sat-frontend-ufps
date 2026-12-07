@@ -206,7 +206,7 @@ const CourseCard = ({ course }: { course: StudentCourseWithGrades }) => (
                 {shortLabel}
               </span>
               <span className="block text-xs font-bold mt-0.5">
-                {grade !== null ? grade.toFixed(1) : '--'}
+                {grade !== null && grade !== undefined ? grade.toFixed(1) : '--'}
               </span>
             </div>
           );
