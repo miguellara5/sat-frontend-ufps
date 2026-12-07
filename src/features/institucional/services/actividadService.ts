@@ -6,6 +6,7 @@ import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 export type TipoActividad = 'MEETING' | 'EVENT' | 'TRAINING' | 'OTHER';
 export type TipoRiesgo    = 'ACADEMICO' | 'GLOBAL';
 export type NivelRiesgo   = 'LEVE' | 'MODERADO' | 'CRITICO' | 'AC012';
+export type EstadoAsistencia = 'ASISTIO' | 'NO_ASISTIO' | 'PENDIENTE';
 
 export interface Actividad {
   id: string;
@@ -19,6 +20,8 @@ export interface Actividad {
   nivelRiesgo?: NivelRiesgo;
   activo: boolean;
   cantidadAsistentes?: number;
+  attendees?: string[];
+  attendance?: Record<string, EstadoAsistencia>;
   creatorCode: string;
   creatorName: string;
   creatorRole: string;
@@ -81,6 +84,7 @@ export interface AsistenteActividad {
   nombre?: string;
   apellido?: string;
   registradoEn?: string;
+  estadoAsistencia?: EstadoAsistencia;
 }
 
 // ── API calls ────────────────────────────────────────────────────────────────
@@ -140,6 +144,17 @@ export const actividadService = {
     // Backend espera { attendees: string[] }
     await followupApi.post(API_ENDPOINTS.followup.actividadAsistentes(id), {
       attendees: [codigoEstudiante],
+    });
+  },
+
+  marcarAsistencia: async (
+    id: string,
+    studentCode: string,
+    status: 'ASISTIO' | 'NO_ASISTIO',
+  ): Promise<void> => {
+    await followupApi.put(API_ENDPOINTS.followup.actividadAsistencia(id), {
+      studentCode,
+      status,
     });
   },
 };

@@ -138,6 +138,7 @@ export default function ActividadesPage() {
   const [loadingAsistentes, setLoadingAsistentes] = useState(false);
   const [nuevoCodigo, setNuevoCodigo]             = useState('');
   const [registrando, setRegistrando]             = useState(false);
+  const [marcandoCodigo, setMarcandoCodigo]       = useState<string | null>(null);
 
   // Listas para dropdowns
   const [profesionales, setProfesionales] = useState<AdminUser[]>([]);
@@ -351,7 +352,14 @@ export default function ActividadesPage() {
     setAsistenciaActId(id); setAsistentes([]); setLoadingAsistentes(true); setNuevoCodigo('');
     try {
       const data = await actividadService.getAsistentes(id);
-      setAsistentes(data);
+      const act = actividades.find((item) => item.id === id);
+      const attendanceMap = act?.attendance ?? {};
+      setAsistentes(
+        data.map((item) => ({
+          ...item,
+          estadoAsistencia: attendanceMap[item.codigoEstudiante] ?? 'PENDIENTE',
+        })),
+      );
     } catch {
       /* fallback vacío */
     } finally {
@@ -366,7 +374,14 @@ export default function ActividadesPage() {
       await actividadService.registrarAsistencia(asistenciaActId, nuevoCodigo.trim());
       setNuevoCodigo('');
       const data = await actividadService.getAsistentes(asistenciaActId);
-      setAsistentes(data);
+      const act = actividades.find((item) => item.id === asistenciaActId);
+      const attendanceMap = act?.attendance ?? {};
+      setAsistentes(
+        data.map((item) => ({
+          ...item,
+          estadoAsistencia: attendanceMap[item.codigoEstudiante] ?? 'PENDIENTE',
+        })),
+      );
     } catch {
       setError('Error al registrar asistencia.');
     } finally {
@@ -374,12 +389,57 @@ export default function ActividadesPage() {
     }
   };
 
+  const handleMarcarAsistencia = async (
+    codigoEstudiante: string,
+    status: 'ASISTIO' | 'NO_ASISTIO',
+  ) => {
+    if (!asistenciaActId) return;
+    setMarcandoCodigo(codigoEstudiante);
+    setError(null);
+    try {
+      await actividadService.marcarAsistencia(asistenciaActId, codigoEstudiante, status);
+      setAsistentes((prev) =>
+        prev.map((item) =>
+          item.codigoEstudiante === codigoEstudiante
+            ? { ...item, estadoAsistencia: status }
+            : item,
+        ),
+      );
+      setActividades((prev) =>
+        prev.map((act) =>
+          act.id === asistenciaActId
+            ? {
+                ...act,
+                attendance: {
+                  ...(act.attendance ?? {}),
+                  [codigoEstudiante]: status,
+                },
+              }
+            : act,
+        ),
+      );
+      showSuccess('Asistencia actualizada correctamente.');
+    } catch {
+      setError('Error al marcar asistencia.');
+    } finally {
+      setMarcandoCodigo(null);
+    }
+  };
+
   const descargarAsistenciaPDF = () => {
     const act = actividades.find((a) => a.id === asistenciaActId);
     const rows = asistentes
-      .map((a) => `<tr><td>${a.codigoEstudiante}</td><td>${a.nombre ?? ''} ${a.apellido ?? ''}</td></tr>`)
+      .map((a) => {
+        const estadoLabel =
+          a.estadoAsistencia === 'ASISTIO'
+            ? 'Asistió'
+            : a.estadoAsistencia === 'NO_ASISTIO'
+              ? 'No asistió'
+              : 'Pendiente';
+        return `<tr><td>${a.codigoEstudiante}</td><td>${a.nombre ?? ''} ${a.apellido ?? ''}</td><td>${estadoLabel}</td></tr>`;
+      })
       .join('');
-    const html = `<html><head><meta charset="utf-8"/><title>Asistencia</title><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#f5f5f5}</style></head><body><h2>Lista de asistentes</h2><h3>${act?.title ?? ''}</h3><p>Fecha: ${act?.date ?? ''} ${act?.time ?? ''} &nbsp;|&nbsp; Lugar: ${act?.location ?? 'No definido'}</p><table><thead><tr><th>Código</th><th>Nombre</th></tr></thead><tbody>${rows}</tbody></table><p>Total asistentes: <strong>${asistentes.length}</strong></p></body></html>`;
+    const html = `<html><head><meta charset="utf-8"/><title>Asistencia</title><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#f5f5f5}</style></head><body><h2>Lista de asistentes</h2><h3>${act?.title ?? ''}</h3><p>Fecha: ${act?.date ?? ''} ${act?.time ?? ''} &nbsp;|&nbsp; Lugar: ${act?.location ?? 'No definido'}</p><table><thead><tr><th>Código</th><th>Nombre</th><th>Asistencia</th></tr></thead><tbody>${rows}</tbody></table><p>Total asistentes: <strong>${asistentes.length}</strong></p></body></html>`;
     const win = window.open('', '_blank');
     if (win) { win.document.write(html); win.document.close(); win.print(); }
   };
@@ -521,16 +581,72 @@ export default function ActividadesPage() {
                   <thead className="bg-gray-50">
                     <tr>
                       <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500">Código</th>
-                      <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500">Nombre</th>
+                      <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500">Estado</th>
+                      <th className="px-4 py-2.5 text-right text-xs font-semibold text-gray-500">Marcar</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {asistentes.map((a) => (
-                      <tr key={a.codigoEstudiante} className="hover:bg-gray-50">
-                        <td className="px-4 py-2.5 font-mono text-xs text-gray-500">{a.codigoEstudiante}</td>
-                        <td className="px-4 py-2.5 text-gray-700">{a.nombre} {a.apellido}</td>
-                      </tr>
-                    ))}
+                    {asistentes.map((a) => {
+                      const estado = a.estadoAsistencia ?? 'PENDIENTE';
+                      const saving = marcandoCodigo === a.codigoEstudiante;
+                      return (
+                        <tr key={a.codigoEstudiante} className="hover:bg-gray-50">
+                          <td className="px-4 py-2.5">
+                            <span className="font-mono text-xs text-gray-700">{a.codigoEstudiante}</span>
+                            {(a.nombre || a.apellido) && (
+                              <span className="block text-xs text-gray-500">
+                                {a.nombre} {a.apellido}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <span
+                              className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                estado === 'ASISTIO'
+                                  ? 'bg-green-100 text-green-700'
+                                  : estado === 'NO_ASISTIO'
+                                    ? 'bg-red-100 text-red-700'
+                                    : 'bg-amber-100 text-amber-700'
+                              }`}
+                            >
+                              {estado === 'ASISTIO'
+                                ? 'Asistió'
+                                : estado === 'NO_ASISTIO'
+                                  ? 'No asistió'
+                                  : 'Pendiente'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => handleMarcarAsistencia(a.codigoEstudiante, 'ASISTIO')}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 ${
+                                  estado === 'ASISTIO'
+                                    ? 'bg-green-600 text-white'
+                                    : 'bg-green-50 text-green-700 hover:bg-green-100'
+                                }`}
+                              >
+                                Asistió
+                              </button>
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() => handleMarcarAsistencia(a.codigoEstudiante, 'NO_ASISTIO')}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 ${
+                                  estado === 'NO_ASISTIO'
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-red-50 text-red-700 hover:bg-red-100'
+                                }`}
+                              >
+                                No asistió
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}

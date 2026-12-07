@@ -39,6 +39,7 @@ export const API_ENDPOINTS = {
     actividadDesactivar:   (id: string) => `/activities/${id}/deactivate`,
     actividadReprogramar:  (id: string) => `/activities/${id}/reschedule`,
     actividadAsistentes:   (id: string) => `/activities/${id}/attendees`,
+    actividadAsistencia:   (id: string) => `/activities/${id}/attendance`,
     // Citas (colección separada "citas")
     citas: '/citas',
     citaById:        (id: string) => `/citas/${id}`,
