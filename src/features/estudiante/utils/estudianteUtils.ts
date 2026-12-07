@@ -207,6 +207,63 @@ export function formatShortDate(raw?: string | null): string {
   });
 }
 
+/**
+ * Deriva el periodo académico UFPS (`YYYY-I` para ene-jun, `YYYY-II` para jul-dic)
+ * a partir de una fecha ISO o `YYYY-MM-DD`.
+ */
+export function getAcademicPeriodFromDate(raw?: string | null): string {
+  if (!raw) return 'Sin periodo';
+  const match = raw.match(/^(\d{4})-(\d{2})/);
+  if (match) {
+    const year = match[1];
+    const month = Number(match[2]);
+    if (month >= 1 && month <= 12) {
+      return `${year}-${month <= 6 ? 'I' : 'II'}`;
+    }
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return 'Sin periodo';
+  const year = parsed.getUTCFullYear();
+  const month = parsed.getUTCMonth() + 1;
+  return `${year}-${month <= 6 ? 'I' : 'II'}`;
+}
+
+export function compareAcademicPeriodsDesc(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a === 'Sin periodo') return 1;
+  if (b === 'Sin periodo') return -1;
+  const parse = (p: string): [number, number] => {
+    const m = p.match(/^(\d{4})-(I{1,2}|[12])$/i);
+    if (!m) return [0, 0];
+    const year = Number(m[1]);
+    const sem = m[2].toUpperCase() === 'II' || m[2] === '2' ? 2 : 1;
+    return [year, sem];
+  };
+  const [ya, sa] = parse(a);
+  const [yb, sb] = parse(b);
+  if (ya !== yb) return yb - ya;
+  return sb - sa;
+}
+
+export function groupByAcademicPeriod<T>(
+  items: T[],
+  getDate: (item: T) => string | null | undefined,
+): Array<{ periodo: string; items: T[] }> {
+  const map = new Map<string, T[]>();
+  for (const item of items) {
+    const periodo = getAcademicPeriodFromDate(getDate(item));
+    const bucket = map.get(periodo);
+    if (bucket) {
+      bucket.push(item);
+    } else {
+      map.set(periodo, [item]);
+    }
+  }
+  return Array.from(map.entries())
+    .sort(([a], [b]) => compareAcademicPeriodsDesc(a, b))
+    .map(([periodo, grouped]) => ({ periodo, items: grouped }));
+}
+
 function formatDayMonth(raw?: string | null): string {
   if (!raw) return 'fecha sin definir';
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);

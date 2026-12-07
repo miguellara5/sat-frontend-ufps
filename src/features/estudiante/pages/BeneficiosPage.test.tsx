@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { BeneficiosPage } from './BeneficiosPage';
 import { estudiantePortalService } from '../services/estudiantePortalService';
 import { MOCK_BENEFITS } from '../mocks/estudianteMocks';
+import type { StudentBenefit } from '../types/estudianteTypes';
 
 function renderPage() {
   const queryClient = new QueryClient({
@@ -27,7 +28,7 @@ describe('BeneficiosPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('muestra secciones actuales, anteriores, disponibles e Historico en acordeon con contadores', async () => {
+  it('elimina Anteriores, muestra Actuales en tarjetas, Disponibles en acordeon cerrado e Historico agrupado por periodo con filtro', async () => {
     const user = userEvent.setup();
     vi.spyOn(estudiantePortalService, 'getBenefits').mockResolvedValue({
       data: MOCK_BENEFITS,
@@ -37,30 +38,72 @@ describe('BeneficiosPage', () => {
     renderPage();
 
     const actuales = await screen.findByTestId('benefits-section-actual');
-    const anteriores = screen.getByTestId('benefits-section-anterior');
     const disponibles = screen.getByTestId('benefits-section-disponible');
     const historico = screen.getByTestId('benefits-timeline');
 
-    // Actuales inicia abierto; anteriores, disponibles e Histórico inician plegados
-    expect(screen.getByTestId('benefits-accordion-actual')).toHaveAttribute('aria-expanded', 'true');
+    // No existe sección separada de Beneficios anteriores
+    expect(screen.queryByTestId('benefits-section-anterior')).not.toBeInTheDocument();
+
+    // Actuales visibles como tarjetas
     expect(within(actuales).getByText('Servicio de almuerzo')).toBeInTheDocument();
     expect(within(actuales).getByText('Amigos académicos')).toBeInTheDocument();
 
-    expect(screen.getByTestId('benefits-accordion-anterior')).toHaveAttribute('aria-expanded', 'false');
-    expect(within(anteriores).queryByText('Grupos representativos')).not.toBeInTheDocument();
-    await user.click(screen.getByTestId('benefits-accordion-anterior'));
-    expect(screen.getByTestId('benefits-accordion-anterior')).toHaveAttribute('aria-expanded', 'true');
-    expect(within(anteriores).getByText('Grupos representativos')).toBeInTheDocument();
-
+    // Disponibles cerrado por defecto y desplegable
+    expect(screen.getByTestId('benefits-accordion-disponible')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(within(disponibles).queryByText('Beca trabajo')).not.toBeInTheDocument();
     await user.click(screen.getByTestId('benefits-accordion-disponible'));
     expect(within(disponibles).getByText('Beca trabajo')).toBeInTheDocument();
 
-    expect(within(historico).getByText('Histórico')).toBeInTheDocument();
+    // Histórico agrupado por periodo académico: el más reciente abierto y los anteriores cerrados
+    expect(screen.getByTestId('benefits-period-toggle-2026-II')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByTestId('benefits-period-toggle-2026-I')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.getByTestId('benefits-period-toggle-2025-II')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+
+    // Filtrar por Finalizados muestra el beneficio finalizado
+    await user.click(screen.getByTestId('benefits-filter-anterior'));
+    expect(within(historico).getByText('Grupos representativos')).toBeInTheDocument();
     expect(within(historico).queryByText('Servicio de almuerzo')).not.toBeInTheDocument();
-    await user.click(screen.getByTestId('benefits-accordion-historico'));
-    expect(screen.getByTestId('benefits-accordion-historico')).toHaveAttribute('aria-expanded', 'true');
-    expect(within(historico).getByText('Servicio de almuerzo')).toBeInTheDocument();
-    expect(within(historico).getByText('Socioeconómico')).toBeInTheDocument();
+  });
+
+  it('pagina el Historico de beneficios de 10 en 10 con boton Ver mas', async () => {
+    const user = userEvent.setup();
+    const manyBenefits: StudentBenefit[] = Array.from({ length: 12 }, (_, idx) => ({
+      id: `ben-many-${idx + 1}`,
+      nombre: `Apoyo ${idx + 1}`,
+      descripcion: 'Descripción de apoyo',
+      categoria: 'ACTUAL',
+      fechaInicio: `2026-03-${String(20 - idx).padStart(2, '0')}`,
+      fechaFin: '2026-06-30',
+      riesgoMitigado: 'Académico',
+    }));
+    vi.spyOn(estudiantePortalService, 'getBenefits').mockResolvedValue({
+      data: manyBenefits,
+      isDemo: true,
+    });
+
+    renderPage();
+
+    const initialItems = await screen.findAllByTestId('benefits-historic-item');
+    expect(initialItems).toHaveLength(10);
+
+    const loadMoreBtn = screen.getByTestId('benefits-load-more');
+    expect(loadMoreBtn.textContent).toContain('Ver más');
+    await user.click(loadMoreBtn);
+
+    expect(screen.getAllByTestId('benefits-historic-item')).toHaveLength(12);
+    expect(screen.queryByTestId('benefits-load-more')).not.toBeInTheDocument();
   });
 
   it('muestra estado vacio cuando no hay beneficios disponibles', async () => {
