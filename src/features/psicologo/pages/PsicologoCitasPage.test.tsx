@@ -120,4 +120,65 @@ describe('PsicologoCitasPage', () => {
       }),
     );
   });
+
+  it('al derivar al medico crea postulacion MEDICINA y la pasa a EN_REVISION', async () => {
+    vi.mocked(followupApi.get).mockResolvedValue({
+      data: [
+        {
+          id: 'cita-psi-1',
+          studentCode: '1066000001',
+          studentName: 'Laura Suarez',
+          programCode: '2118',
+          applicantCode: 'psicologo@ufps.edu.co',
+          applicantRole: 'PSICOLOGO',
+          servicio: 'PSICOLOGIA',
+          reason: 'Seguimiento psicologico',
+          status: 'NOTIFICADO_PARA_CITA',
+          createdAt: '2026-12-01T10:00:00',
+        },
+      ],
+    });
+    vi.mocked(followupApi.post).mockResolvedValueOnce({ data: { id: 'med-deriv-1' } });
+    vi.mocked(followupApi.put).mockResolvedValueOnce({ data: {} });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <PsicologoCitasPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Laura Suarez')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /derivar al médico/i }));
+    await user.type(
+      screen.getByPlaceholderText('Describe el motivo por el que se deriva al médico...'),
+      'Valoracion medica prioritaria',
+    );
+    const submitButtons = screen.getAllByRole('button', { name: /derivar al médico/i });
+    await user.click(submitButtons[submitButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(followupApi.put).toHaveBeenCalledTimes(1);
+    });
+
+    expect(followupApi.post).toHaveBeenCalledWith(
+      API_ENDPOINTS.followup.applications,
+      expect.objectContaining({
+        studentCode: '1066000001',
+        studentName: 'Laura Suarez',
+        programCode: '2118',
+        applicantCode: 'psicologo@ufps.edu.co',
+        applicantRole: 'PSICOLOGO',
+        servicio: 'MEDICINA',
+        reason: 'Valoracion medica prioritaria',
+      }),
+    );
+    expect(followupApi.put).toHaveBeenCalledWith(
+      API_ENDPOINTS.followup.postulacionEstado('med-deriv-1'),
+      { estado: 'EN_REVISION', observacion: null },
+    );
+  });
 });

@@ -207,8 +207,8 @@ function DerivarMedicoModal({ cita, psicologoCode, onClose, onDerivada }: Deriva
     e.preventDefault();
     setSaving(true); setError('');
     try {
-      // Crear nueva postulación hacia MEDICINA
-      await followupApi.post(
+      // 1. Crear nueva postulación hacia MEDICINA
+      const { data: creada } = await followupApi.post<PostulacionBackend>(
         API_ENDPOINTS.followup.applications,
         {
           studentCode:   cita.studentCode,
@@ -219,6 +219,11 @@ function DerivarMedicoModal({ cita, psicologoCode, onClose, onDerivada }: Deriva
           reason:        notas.trim() || `Derivado desde psicología. Caso original: ${cita.reason}`,
           servicio:      'MEDICINA',
         },
+      );
+      // 2. Mover a EN_REVISION (SIN_ATENDER → EN_REVISION es válido)
+      await followupApi.put(
+        API_ENDPOINTS.followup.postulacionEstado(creada.id),
+        { estado: 'EN_REVISION', observacion: null },
       );
       onDerivada();
     } catch {
