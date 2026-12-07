@@ -42,6 +42,11 @@ describe('BeneficiosPage', () => {
     expect(within(actuales).getByText('Amigos académicos')).toBeInTheDocument();
     expect(within(anteriores).getByText('Grupos representativos')).toBeInTheDocument();
     expect(within(disponibles).getByText('Beca trabajo')).toBeInTheDocument();
+
+    const timeline = screen.getByTestId('benefits-timeline');
+    expect(within(timeline).getByText('Línea de tiempo de beneficios')).toBeInTheDocument();
+    expect(within(timeline).getByText('Servicio de almuerzo')).toBeInTheDocument();
+    expect(within(timeline).getByText('Socioeconómico')).toBeInTheDocument();
   });
 
   it('muestra estado vacio cuando no hay beneficios disponibles', async () => {
