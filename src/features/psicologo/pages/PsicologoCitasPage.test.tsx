@@ -68,7 +68,12 @@ describe('PsicologoCitasPage', () => {
     const estadoUrl = API_ENDPOINTS.followup.postulacionEstado('app-new-1');
     expect(vi.mocked(followupApi.put).mock.calls[0]).toEqual([
       estadoUrl,
-      { estado: 'EN_REVISION', observacion: null },
+      {
+        estado: 'EN_REVISION',
+        observacion: null,
+        actorRole: 'PSICOLOGO',
+        actorCode: 'psicologo@ufps.edu.co',
+      },
     ]);
     expect(vi.mocked(followupApi.put).mock.calls[1]).toEqual([
       estadoUrl,
@@ -76,6 +81,8 @@ describe('PsicologoCitasPage', () => {
         estado: 'NOTIFICADO_PARA_CITA',
         observacion: null,
         profesionalEmail: 'psicologo@ufps.edu.co',
+        actorRole: 'PSICOLOGO',
+        actorCode: 'psicologo@ufps.edu.co',
       },
     ]);
   });
@@ -178,7 +185,12 @@ describe('PsicologoCitasPage', () => {
     );
     expect(followupApi.put).toHaveBeenCalledWith(
       API_ENDPOINTS.followup.postulacionEstado('med-deriv-1'),
-      { estado: 'EN_REVISION', observacion: null },
+      {
+        estado: 'EN_REVISION',
+        observacion: null,
+        actorRole: 'PSICOLOGO',
+        actorCode: 'psicologo@ufps.edu.co',
+      },
     );
   });
 });

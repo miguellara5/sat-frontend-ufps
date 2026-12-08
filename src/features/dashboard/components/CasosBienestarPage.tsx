@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import {
   ClipboardList, Clock, CheckCircle2, XCircle,
   BookOpen, X, CalendarPlus, CalendarCheck,
-  MapPin, Video, AlarmClock, Stethoscope,
+  MapPin, Video, AlarmClock, Stethoscope, UserCircle,
 } from 'lucide-react';
 import {
+  getAuthenticatedActor,
   postulacionService,
   type PostulacionBackend,
 } from '../../materias/services/postulacionService';
@@ -24,6 +25,7 @@ export interface CasosBienestarConfig {
   title: string;
   subtitle: string;
   bitacoraPath: (codigoEstudiante: string) => string;
+  profilePath?: (codigoEstudiante: string) => string;
   binnacleRole: string;
   agendarBitacoraLabel: string;
   atenderBitacoraLabel: string;
@@ -425,9 +427,15 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
         },
       );
       // 2. Mover a EN_REVISION (SIN_ATENDER → EN_REVISION es válido)
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(creada.id),
-        { estado: 'EN_REVISION', observacion: null },
+        {
+          estado: 'EN_REVISION',
+          observacion: null,
+          actorRole: actor.actorRole ?? 'PSICOLOGO',
+          actorCode: actor.actorCode ?? null,
+        },
       );
       toast.success('Caso derivado al médico correctamente.');
     } catch {
@@ -709,6 +717,23 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
                                 ? <Clock size={13} className="animate-spin" />
                                 : <Stethoscope size={13} />}
                               Derivar al médico
+                            </button>
+                          )}
+                          {config.profilePath && (
+                            <button
+                              onClick={() =>
+                                navigate(config.profilePath!(p.studentCode), {
+                                  state: {
+                                    codigo: p.studentCode,
+                                    codPrograma: p.programCode,
+                                    from: '/psicologo/casos',
+                                  },
+                                })
+                              }
+                              className="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors"
+                            >
+                              <UserCircle size={13} />
+                              Ver perfil
                             </button>
                           )}
                           <button

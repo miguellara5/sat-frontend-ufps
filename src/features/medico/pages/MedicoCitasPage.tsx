@@ -8,7 +8,10 @@ import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { useAuthStore } from '../../../store/authStore';
-import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import {
+  getAuthenticatedActor,
+  type PostulacionBackend,
+} from '../../materias/services/postulacionService';
 import { Spinner } from '../../../components/ui/Spinner';
 
 
@@ -65,13 +68,27 @@ function NuevaCitaModal({ medicoCode, medicoName, medicoEmail, onClose, onCreada
         },
       );
       const id = create.data.id;
-      await followupApi.put(API_ENDPOINTS.followup.postulacionEstado(id), { estado: 'EN_REVISION', observacion: null });
+      const actor = getAuthenticatedActor();
+      const actorPayload = {
+        actorRole: actor.actorRole ?? 'MEDICO',
+        actorCode: actor.actorCode ?? medicoEmail ?? medicoCode,
+      };
+      await followupApi.put(API_ENDPOINTS.followup.postulacionEstado(id), {
+        estado: 'EN_REVISION',
+        observacion: null,
+        ...actorPayload,
+      });
       const notes = fecha
         ? `Cita: ${fecha}${hora ? ` a las ${hora}` : ''}${lugar ? ` · ${lugar}` : ''}`
         : undefined;
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null, profesionalEmail: medicoEmail ?? null },
+        {
+          estado: 'NOTIFICADO_PARA_CITA',
+          observacion: notes ?? null,
+          profesionalEmail: medicoEmail ?? null,
+          ...actorPayload,
+        },
       );
       onCreada();
     } catch {
@@ -202,9 +219,15 @@ function AtenderModal({ cita, onClose, onAtendida }: AtenderModalProps) {
     setSaving(true);
     setError('');
     try {
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(cita.id),
-        { estado: 'ATENDIDO', observacion: notas.trim() || undefined },
+        {
+          estado: 'ATENDIDO',
+          observacion: notas.trim() || undefined,
+          actorRole: actor.actorRole ?? 'MEDICO',
+          actorCode: actor.actorCode ?? null,
+        },
       );
       onAtendida();
     } catch {

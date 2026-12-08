@@ -73,6 +73,8 @@ describe('MedicoPostuladosPage', () => {
           estado: 'NOTIFICADO_PARA_CITA',
           observacion: null,
           profesionalEmail: 'medico.bienestar@ufps.edu.co',
+          actorRole: 'MEDICO',
+          actorCode: 'medico.bienestar@ufps.edu.co',
         },
       );
     });

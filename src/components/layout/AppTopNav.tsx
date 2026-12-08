@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Bell, UserCircle } from 'lucide-react';
+import { Bell, Menu, UserCircle, X } from 'lucide-react';
 import { ProfileDropdown } from './ProfileDropdown';
 import { useAuthStore } from '../../store/authStore';
 import { normalizeRol } from '../../config/roles';
@@ -29,6 +29,7 @@ export const AppTopNav = ({
 }: AppTopNavProps) => {
   const { pathname } = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const rolNorm = normalizeRol(useAuthStore((s) => s.user?.rol));
   const user = useAuthStore((s) => s.user);
 
@@ -42,26 +43,31 @@ export const AppTopNav = ({
     .join('');
 
   return (
-    <header className="bg-white border-b border-gray-100 px-6 flex items-center justify-between shrink-0 h-14 relative shadow-none">
-      <div className="flex items-center gap-6 h-full">
+    <header className="bg-white border-b border-gray-100 px-3 sm:px-6 flex items-center justify-between shrink-0 h-14 relative shadow-none w-full max-w-full">
+      <div className="flex items-center gap-3 md:gap-6 h-full min-w-0">
         <Link to={homeHref} data-tour="home-logo" className="flex items-center gap-2.5 shrink-0">
           <img src={logoUFPS} alt="UFPS" className="h-8 object-contain" />
           <span className="text-sm font-bold hidden sm:block" style={{ color: '#C0392B' }}>SAT</span>
         </Link>
 
         {navItems.length > 0 && (
-          <span className="text-gray-200 text-xl font-thin select-none">|</span>
+          <span className="hidden md:inline text-gray-200 text-xl font-thin select-none">|</span>
         )}
 
-        <nav className="flex items-center h-full">
-          {navItems.map(({ to, label }) => {
-            const isActive = pathname === to || pathname.startsWith(to + '/');
+        <nav className="hidden md:flex items-center h-full min-w-0">
+          {navItems.map(({ to, label, exact, matchPaths }) => {
+            const isActive = matchPaths
+              ? matchPaths.some((p) => pathname === p || pathname.startsWith(p + '/'))
+              : exact
+                ? pathname === to
+                : pathname === to || pathname.startsWith(to + '/');
             return (
               <Link
                 key={to}
                 to={to}
                 data-tour={`nav-${to}`}
-                className={`flex items-center h-full px-3 text-sm font-medium border-b-2 transition-colors ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex items-center h-full px-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                   isActive
                     ? 'border-red-600 text-red-600'
                     : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'
@@ -75,7 +81,19 @@ export const AppTopNav = ({
         </nav>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 shrink-0">
+        {navItems.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={mobileMenuOpen}
+            className="md:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        )}
+
         {showNotifications && onOpenNotif && (
           <button
             data-tour="notifications"
@@ -121,6 +139,37 @@ export const AppTopNav = ({
           {profileOpen && <ProfileDropdown onClose={() => setProfileOpen(false)} />}
         </div>
       </div>
+
+      {mobileMenuOpen && navItems.length > 0 && (
+        <nav
+          aria-label="Navegación móvil"
+          className="md:hidden absolute left-0 right-0 top-14 bg-white border-b border-gray-200 shadow-lg z-40 px-4 py-2 flex flex-col gap-1"
+        >
+          {navItems.map(({ to, label, exact, matchPaths }) => {
+            const isActive = matchPaths
+              ? matchPaths.some((p) => pathname === p || pathname.startsWith(p + '/'))
+              : exact
+                ? pathname === to
+                : pathname === to || pathname.startsWith(to + '/');
+            return (
+              <Link
+                key={to}
+                to={to}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-red-50 text-red-700 font-semibold'
+                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                }`}
+                style={isActive ? { color: '#C0392B' } : undefined}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </header>
   );
 };

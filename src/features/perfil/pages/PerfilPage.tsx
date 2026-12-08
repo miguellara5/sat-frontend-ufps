@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import {
   UserCircle,
   Mail,
@@ -133,6 +133,10 @@ export const PerfilPage = () => {
         No hay sesión activa.
       </div>
     );
+  }
+
+  if (normalizeRol(user.rol) === 'ESTUDIANTE') {
+    return <Navigate to="/estudiante/datos-personales" replace />;
   }
 
   const initials = (user.nombre ?? user.username)

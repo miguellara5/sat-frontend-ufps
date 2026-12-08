@@ -2,13 +2,16 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar, Clock, CheckCircle2, XCircle, Plus,
-  Brain, Home, CalendarCheck, BookOpen, X, AlertCircle, Stethoscope,
+  Brain, Home, CalendarCheck, BookOpen, X, AlertCircle, Stethoscope, UserCircle,
 } from 'lucide-react';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { useAuthStore } from '../../../store/authStore';
-import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import {
+  getAuthenticatedActor,
+  type PostulacionBackend,
+} from '../../materias/services/postulacionService';
 import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -67,16 +70,26 @@ function NuevaCitaModal({ psicologoCode, psicologoName, psicologoEmail, onClose,
         },
       );
       const id = create.data.id;
+      const actor = getAuthenticatedActor();
+      const actorPayload = {
+        actorRole: actor.actorRole ?? 'PSICOLOGO',
+        actorCode: actor.actorCode ?? psicologoEmail ?? psicologoCode,
+      };
       // 2. Pasar por EN_REVISION antes de notificar cita (SIN_ATENDER -> EN_REVISION -> NOTIFICADO_PARA_CITA)
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(id),
-        { estado: 'EN_REVISION', observacion: null },
+        { estado: 'EN_REVISION', observacion: null, ...actorPayload },
       );
       // 3. Marcar como NOTIFICADO_PARA_CITA
       const notes = fecha ? `Cita: ${fecha}${hora ? ` a las ${hora}` : ''}${lugar ? ` · ${lugar}` : ''}` : undefined;
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: notes ?? null, profesionalEmail: psicologoEmail ?? null },
+        {
+          estado: 'NOTIFICADO_PARA_CITA',
+          observacion: notes ?? null,
+          profesionalEmail: psicologoEmail ?? null,
+          ...actorPayload,
+        },
       );
       onCreada();
     } catch {
@@ -221,9 +234,15 @@ function DerivarMedicoModal({ cita, psicologoCode, onClose, onDerivada }: Deriva
         },
       );
       // 2. Mover a EN_REVISION (SIN_ATENDER → EN_REVISION es válido)
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(creada.id),
-        { estado: 'EN_REVISION', observacion: null },
+        {
+          estado: 'EN_REVISION',
+          observacion: null,
+          actorRole: actor.actorRole ?? 'PSICOLOGO',
+          actorCode: actor.actorCode ?? psicologoCode,
+        },
       );
       onDerivada();
     } catch {
@@ -303,9 +322,15 @@ function AtenderModal({ cita, onClose, onAtendida }: AtenderModalProps) {
     setSaving(true);
     setError('');
     try {
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(cita.id),
-        { estado: 'ATENDIDO', observacion: notas.trim() || undefined },
+        {
+          estado: 'ATENDIDO',
+          observacion: notas.trim() || undefined,
+          actorRole: actor.actorRole ?? 'PSICOLOGO',
+          actorCode: actor.actorCode ?? null,
+        },
       );
       onAtendida();
     } catch {
@@ -476,6 +501,21 @@ export default function PsicologoCitasPage() {
 
                   {/* Acciones */}
                   <div className="flex flex-col gap-2 shrink-0">
+                    <button
+                      onClick={() =>
+                        navigate(`/dashboard/estudiante/${p.studentCode}`, {
+                          state: {
+                            codigo: p.studentCode,
+                            codPrograma: p.programCode,
+                            from: '/psicologo/citas',
+                          },
+                        })
+                      }
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-red-50 text-red-700 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
+                    >
+                      <UserCircle size={13} />
+                      Ver perfil
+                    </button>
                     {/* Ver historias */}
                     <button
                       onClick={() => navigate(`/psicologo/historia-psicologica/${p.studentCode}`)}

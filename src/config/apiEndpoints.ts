@@ -23,7 +23,16 @@ export const API_ENDPOINTS = {
     sync: '/alertas/riesgo/sync',
     porPrograma: (programa: string) => `/alertas/riesgo/programa/${programa}`,
     porDocente: (codigo: string) => `/alertas/riesgo/docente/${codigo}`,
+    porEstudiante: (codigo: string) => `/alertas/riesgo/estudiante/${codigo}`,
     todos: '/alertas/riesgo/todos',
+    historialEstudiante: (codigo: string) => `/alertas/riesgo/estudiante/${codigo}/historial`,
+  },
+  students: {
+    byCode: (codigo: string) => `/v1/students/${codigo}`,
+    courses: (codigo: string) => `/v1/students/${codigo}/courses`,
+    personalInfo: (codigo: string) => `/v1/students/${codigo}/personal-info`,
+    academicRecord: (codigo: string) => `/v1/students/${codigo}/academic-record`,
+    dossier: (codigo: string) => `/v1/students/${codigo}/dossier`,
   },
   followup: {
     postulaciones: '/postulaciones/all',
@@ -39,6 +48,8 @@ export const API_ENDPOINTS = {
     actividadDesactivar:   (id: string) => `/activities/${id}/deactivate`,
     actividadReprogramar:  (id: string) => `/activities/${id}/reschedule`,
     actividadAsistentes:   (id: string) => `/activities/${id}/attendees`,
+    actividadAsistencia:   (id: string) => `/activities/${id}/attendance`,
+    actividadesEstudiante: (codigo: string) => `/activities/student/${codigo}`,
     // Citas (colección separada "citas")
     citas: '/citas',
     citaById:        (id: string) => `/citas/${id}`,

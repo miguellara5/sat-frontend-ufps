@@ -4,6 +4,8 @@ export interface User {
   id?: number | string;
   nombre?: string;
   username: string;
+  /** Código SIA del estudiante (claim `codigo` del JWT). */
+  codigo?: string;
   rol: string;
   roles?: string[];
   email?: string;

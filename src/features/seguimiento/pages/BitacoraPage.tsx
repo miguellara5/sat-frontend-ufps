@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, Navigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, BookOpen, Plus, Clock } from 'lucide-react';
-import { EstudianteCard } from '../../materias/components/EstudianteCard';
+import { EstudianteCard, type EstudianteCardData } from '../../materias/components/EstudianteCard';
 import { AccionesGestion } from '../../materias/components/AccionesGestion';
-import { getEstudianteDetalle } from '../../materias/services/estudianteService';
 import { getStudentRouteContext, studentDetailPath } from '../../materias/utils/studentRoutes';
 import type { NivelRiesgo } from '../../materias/types';
-import { followupApi } from '../../../lib/axios';
+import type { StudentBaseProfile } from '../../estudiante/types/estudianteTypes';
+import { followupApi, studentApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import { Spinner } from '../../../components/ui/Spinner';
@@ -88,6 +88,7 @@ export const BitacoraPage = () => {
   const user = useAuthStore((s) => s.user);
 
   const [entries, setEntries] = useState<BinnacleEntry[]>([]);
+  const [profile, setProfile] = useState<StudentBaseProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [texto, setTexto] = useState('');
   const [sending, setSending] = useState(false);
@@ -102,14 +103,32 @@ export const BitacoraPage = () => {
       .then((r) => { if (!cancelled) setEntries(r.data.map(normalizeEntry)); })
       .catch(() => { if (!cancelled) setEntries([]); })
       .finally(() => { if (!cancelled) setLoading(false); });
+    studentApi
+      .get<StudentBaseProfile>(API_ENDPOINTS.students.byCode(estudianteId))
+      .then((r) => { if (!cancelled) setProfile(r.data); })
+      .catch(() => { if (!cancelled) setProfile(null); });
     return () => { cancelled = true; };
   }, [estudianteId]);
 
   if (!estudianteId) return <Navigate to="/" replace />;
 
   const navState = location.state as { nombres?: string; apellidos?: string; codigo?: string; nivelRiesgo?: NivelRiesgo } | null;
-  const estudiante = getEstudianteDetalle(estudianteId, navState ?? undefined);
-  if (!estudiante) return null;
+  const estudianteCard: EstudianteCardData = profile
+    ? {
+        codigo: profile.codigo,
+        nombres: [profile.primerNombre, profile.segundoNombre].filter(Boolean).join(' '),
+        apellidos: [profile.primerApellido, profile.segundoApellido].filter(Boolean).join(' '),
+        carrera: profile.programa || null,
+        correo: profile.correo || null,
+        semestre: profile.semestre || null,
+        nivelRiesgo: navState?.nivelRiesgo ?? null,
+      }
+    : {
+        codigo: estudianteId,
+        nombres: navState?.nombres || 'Estudiante',
+        apellidos: navState?.apellidos || estudianteId,
+        nivelRiesgo: navState?.nivelRiesgo ?? null,
+      };
 
   const routeCtx = getStudentRouteContext(location.pathname);
   const baseUrl = studentDetailPath(estudianteId, { ...routeCtx, materiaId });
@@ -155,10 +174,10 @@ export const BitacoraPage = () => {
         Volver a datos del estudiante
       </Link>
 
-      <div className="flex gap-6 items-start">
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Contenido principal */}
-        <div className="flex-1 min-w-0 space-y-5">
-          <EstudianteCard estudiante={estudiante} />
+        <div className="flex-1 min-w-0 w-full space-y-5">
+          <EstudianteCard estudiante={estudianteCard} />
 
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             {/* Cabecera */}

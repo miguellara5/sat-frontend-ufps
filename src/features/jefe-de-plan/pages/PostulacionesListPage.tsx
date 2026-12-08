@@ -10,7 +10,10 @@ import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
 import { estudiantePerfilPath, postulacionesListPath } from '../../shared/utils/rolePaths';
 import { Pagination } from '../../../components/ui/Pagination';
-import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import {
+  getAuthenticatedActor,
+  type PostulacionBackend,
+} from '../../materias/services/postulacionService';
 import { Spinner } from '../../../components/ui/Spinner';
 
 const PAGE_SIZE = 10;
@@ -131,9 +134,15 @@ export const PostulacionesListPage = () => {
 
     setActionLoading(true);
     try {
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
-        { estado: estadoDestino[modalType], observacion: observacion.trim() || null },
+        {
+          estado: estadoDestino[modalType],
+          observacion: observacion.trim() || null,
+          actorRole: actor.actorRole ?? 'JEFE_DE_PLAN',
+          actorCode: actor.actorCode ?? null,
+        },
       );
       // Backend retorna 204 sin cuerpo - actualizamos la fila localmente
       setPostulaciones((prev) => prev.map((p) =>

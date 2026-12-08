@@ -1,6 +1,8 @@
 export interface NavItem {
   to: string;
   label: string;
+  exact?: boolean;
+  matchPaths?: string[];
 }
 
 /**
@@ -45,9 +47,30 @@ export const NAV_POR_ROL: Record<string, NavItem[]> = {
     { to: '/sugerencias',           label: 'Sugerencias' },
   ],
   ESTUDIANTE: [
-    { to: '/estudiante',                      label: 'Mi estado'        },
-    { to: '/estudiante/historia-clinica',     label: 'Hist. Médica'     },
-    { to: '/estudiante/historia-psicologica', label: 'Hist. Psicológica' },
-    { to: '/estudiante/historia-familiar',    label: 'Hist. Familiar'   },
+    { to: '/estudiante', label: 'Mi estado', exact: true },
+    {
+      to: '/estudiante/datos-personales',
+      label: 'Mis datos',
+      matchPaths: ['/estudiante/datos-personales', '/estudiante/expediente'],
+    },
+    {
+      to: '/estudiante/perfil-academico',
+      label: 'Académico',
+      matchPaths: ['/estudiante/perfil-academico', '/estudiante/permanencia'],
+    },
+    { to: '/estudiante/beneficios', label: 'Beneficios' },
+    {
+      to: '/estudiante/actividades',
+      label: 'Bienestar',
+      matchPaths: [
+        '/estudiante/actividades',
+        '/estudiante/reuniones',
+        '/estudiante/solicitar-cita',
+        '/estudiante/bitacora',
+        '/estudiante/historia-clinica',
+        '/estudiante/historia-psicologica',
+        '/estudiante/historia-familiar',
+      ],
+    },
   ],
 };

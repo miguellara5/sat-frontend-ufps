@@ -4,7 +4,7 @@ import {
   Users, AlertTriangle, RefreshCw,
   GraduationCap, ShieldAlert, CheckCircle2, Clock,
   Stethoscope, Search, ChevronRight, Building2,
-  Brain, CalendarCheck, Heart,
+  Brain, CalendarCheck, Heart, UserCircle,
 } from 'lucide-react';
 import {
   riesgoService,
@@ -658,7 +658,24 @@ function PsicologoDashboard() {
                         )}
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-2 flex-wrap">
+                          <button
+                            onClick={() =>
+                              navigate(`/dashboard/estudiante/${e.codigoEstudiante}`, {
+                                state: {
+                                  nombres: e.nombre,
+                                  apellidos: e.apellido,
+                                  codigo: e.codigoEstudiante,
+                                  codPrograma: e.programa,
+                                  from: '/dashboard',
+                                },
+                              })
+                            }
+                            title="Ver perfil del estudiante"
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
+                          >
+                            <UserCircle size={13} /> Ver perfil
+                          </button>
                           <button
                             onClick={() => navigate(`/psicologo/historia-psicologica/${e.codigoEstudiante}`)}
                             title="Historia psicológica"

@@ -13,22 +13,34 @@ interface TokenApiResponse {
 
 function parseJwt(token: string) {
   try {
-    return JSON.parse(atob(token.split('.')[1]));
+    const segment = token.split('.')[1];
+    if (!segment) return null;
+    const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json);
   } catch {
     return null;
   }
 }
 
-function extractUserFromToken(token: string): User | null {
+export function extractUserFromToken(token: string): User | null {
   const payload = parseJwt(token);
   if (!payload) return null;
   const rolesRaw = payload.roles as string[] | undefined;
   const rol = rolesRaw?.[0];
   if (!rol) return null;
   const hasPassword = payload.hasPassword !== false;
+  const username = String(payload.username ?? '');
+  const codigoRaw = typeof payload.codigo === 'string' ? payload.codigo.trim() : '';
+  const codigo = codigoRaw && !codigoRaw.includes('@') ? codigoRaw : undefined;
   return {
     id:       String(payload.sub ?? ''),
-    username: String(payload.username ?? ''),
+    username,
+    email:    username.includes('@') ? username : undefined,
+    codigo,
     rol:      normalizeRol(rol),
     roles:    rolesRaw.map(normalizeRol),
     nombre:   String(payload.nombre ?? ''),
@@ -56,16 +68,18 @@ function applySession(
 export const authService = {
 
   loginEstudiante: async (codigo: string, documento: string, password: string): Promise<void> => {
+    const cleanCodigo = codigo.trim();
     const response = await authApi.post<TokenApiResponse>(
       API_ENDPOINTS.auth.loginStudent,
-      { codigo: codigo.trim(), documento: documento.trim(), password },
+      { codigo: cleanCodigo, documento: documento.trim(), password },
     );
     const { accessToken, expiresIn, sessionExpiresAt } = response.data;
     applySession(accessToken, expiresIn, sessionExpiresAt, {
-      username: codigo.trim(),
+      username: cleanCodigo,
+      codigo: cleanCodigo,
       rol: 'ESTUDIANTE',
     });
-    useAuthStore.getState().updateUser({ username: codigo.trim() });
+    useAuthStore.getState().updateUser({ codigo: cleanCodigo });
   },
 
   loginPersonal: async (correo: string, password: string): Promise<void> => {
