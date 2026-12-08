@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { JefePlanPostularEstudiantePage } from './JefePlanPostularEstudiantePage';
-import { followupApi } from '../../../lib/axios';
+import { followupApi, studentApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { postulacionService } from '../../materias/services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
@@ -13,6 +13,9 @@ vi.mock('../../../lib/axios', () => ({
     get: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
+  },
+  studentApi: {
+    get: vi.fn(),
   },
 }));
 
@@ -39,17 +42,30 @@ describe('JefePlanPostularEstudiantePage', () => {
     });
   });
 
-  it('envia role JEFE_DE_PLAN a la bitacora al postular un estudiante', async () => {
+  it('toma datos reales de student-service y envia payload real y role JEFE_DE_PLAN a la bitacora', async () => {
+    vi.mocked(studentApi.get).mockResolvedValueOnce({
+      data: {
+        codigo: '1066000006',
+        documento: '1066000006',
+        primerNombre: 'Daniela',
+        segundoNombre: 'Patricia',
+        primerApellido: 'Ortega',
+        segundoApellido: 'Leal',
+        correo: 'daniela.ortega.real@ufps.edu.co',
+        programa: 'INGENIERÍA DE SISTEMAS',
+        semestre: '5',
+      },
+    });
     vi.spyOn(postulacionService, 'porEstudiante').mockResolvedValueOnce([]);
     const spyCrear = vi.spyOn(postulacionService, 'crear').mockResolvedValueOnce({
       id: 'post-jp-1',
       studentCode: '1066000006',
-      studentName: 'Daniela Ortega',
-      programCode: '2118',
+      studentName: 'Daniela Patricia Ortega Leal',
+      programCode: 'INGENIERÍA DE SISTEMAS',
       applicantCode: 'luis.fuentes@ufps.edu.co',
       applicantRole: 'JEFE_DE_PLAN',
       servicio: 'PSICOLOGIA',
-      reason: '[Académico] Bajo rendimiento',
+      reason: '[Académico] Bajo rendimiento en primer corte',
       status: 'SIN_ATENDER',
     });
     const spyEstado = vi
@@ -57,12 +73,12 @@ describe('JefePlanPostularEstudiantePage', () => {
       .mockResolvedValueOnce({
         id: 'post-jp-1',
         studentCode: '1066000006',
-        studentName: 'Daniela Ortega',
-        programCode: '2118',
+        studentName: 'Daniela Patricia Ortega Leal',
+        programCode: 'INGENIERÍA DE SISTEMAS',
         applicantCode: 'luis.fuentes@ufps.edu.co',
         applicantRole: 'JEFE_DE_PLAN',
         servicio: 'PSICOLOGIA',
-        reason: '[Académico] Bajo rendimiento',
+        reason: '[Académico] Bajo rendimiento en primer corte',
         status: 'EN_REVISION',
       });
     vi.mocked(followupApi.post).mockResolvedValueOnce({ data: {} });
@@ -75,8 +91,8 @@ describe('JefePlanPostularEstudiantePage', () => {
             pathname: '/director/materias/2118-070200-1/estudiante/1066000006/postular',
             state: {
               codigo: '1066000006',
-              nombres: 'Daniela',
-              apellidos: 'Ortega',
+              nombres: 'NombreNavState',
+              apellidos: 'ApellidoNavState',
               nivelRiesgo: 'Moderado',
             },
           },
@@ -97,6 +113,8 @@ describe('JefePlanPostularEstudiantePage', () => {
       ).toBeInTheDocument();
     });
 
+    expect(studentApi.get).toHaveBeenCalledWith(API_ENDPOINTS.students.byCode('1066000006'));
+
     await user.type(
       screen.getByPlaceholderText('Describa brevemente la situación del estudiante...'),
       'Bajo rendimiento en primer corte',
@@ -110,7 +128,9 @@ describe('JefePlanPostularEstudiantePage', () => {
     expect(spyCrear).toHaveBeenCalledWith(
       expect.objectContaining({
         studentCode: '1066000006',
-        programCode: '2118',
+        studentName: 'Daniela Patricia Ortega Leal',
+        studentEmail: 'daniela.ortega.real@ufps.edu.co',
+        programCode: 'INGENIERÍA DE SISTEMAS',
         applicantRole: 'JEFE_DE_PLAN',
         servicio: 'PSICOLOGIA',
       }),
@@ -123,5 +143,26 @@ describe('JefePlanPostularEstudiantePage', () => {
         role: 'JEFE_DE_PLAN',
       }),
     );
+  });
+
+  it('bloquea el envio y muestra ErrorState con Reintentar si student-service falla', async () => {
+    vi.mocked(studentApi.get).mockRejectedValueOnce(new Error('502 Bad Gateway'));
+    vi.spyOn(postulacionService, 'porEstudiante').mockResolvedValue([]);
+
+    render(
+      <MemoryRouter initialEntries={['/director/materias/2118-070200-1/estudiante/1066000006/postular']}>
+        <Routes>
+          <Route
+            path="/director/materias/:materiaId/estudiante/:estudianteId/postular"
+            element={<JefePlanPostularEstudiantePage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /reintentar/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /postular y aprobar/i })).not.toBeInTheDocument();
   });
 });
