@@ -110,14 +110,17 @@ export function getSemaphoreStyle(level: RiskSemaphoreLevel, sinDatos?: boolean)
 
 export function extractApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
-    const data = error.response?.data as { message?: string } | undefined;
-    if (data?.message) return data.message;
     if (!error.response) {
       return 'No disponible por ahora. Verifica tu conexión e intenta nuevamente.';
     }
+    const data = error.response.data as { message?: string } | undefined;
     if (error.response.status === 403) {
-      return 'No tienes permisos para acceder o modificar esta información.';
+      if (data?.message && !/^access denied/i.test(data.message.trim())) {
+        return data.message;
+      }
+      return 'No disponible: no tienes permiso para consultar o modificar esta información en este momento.';
     }
+    if (data?.message) return data.message;
     if (error.response.status === 404 || error.response.status === 502 || error.response.status === 503) {
       return 'No disponible por ahora. Intenta nuevamente más tarde.';
     }
