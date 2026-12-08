@@ -11,7 +11,10 @@ import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { PostulacionesStatCard } from '../../postulaciones/components/PostulacionesStatCard';
 import { Pagination } from '../../../components/ui/Pagination';
-import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import {
+  getAuthenticatedActor,
+  type PostulacionBackend,
+} from '../../materias/services/postulacionService';
 import { Spinner } from '../../../components/ui/Spinner';
 import { SortIcon } from '../../../components/ui/SortIcon';
 
@@ -139,9 +142,15 @@ export default function VicerrectorPostuladosPage() {
 
     setActionLoading(true);
     try {
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(selected.id),
-        { estado: estadoDestino[modalType], observacion: notesPayload },
+        {
+          estado: estadoDestino[modalType],
+          observacion: notesPayload,
+          actorRole: actor.actorRole ?? 'VICERRECTOR',
+          actorCode: actor.actorCode ?? null,
+        },
       );
       setPostulaciones((prev) => prev.map((p) =>
         p.id === selected.id

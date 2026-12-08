@@ -57,7 +57,12 @@ describe('MedicoCitasPage', () => {
     const estadoUrl = API_ENDPOINTS.followup.postulacionEstado('med-app-1');
     expect(vi.mocked(followupApi.put).mock.calls[0]).toEqual([
       estadoUrl,
-      { estado: 'EN_REVISION', observacion: null },
+      {
+        estado: 'EN_REVISION',
+        observacion: null,
+        actorRole: 'MEDICO',
+        actorCode: 'medico@ufps.edu.co',
+      },
     ]);
     expect(vi.mocked(followupApi.put).mock.calls[1]).toEqual([
       estadoUrl,
@@ -65,6 +70,8 @@ describe('MedicoCitasPage', () => {
         estado: 'NOTIFICADO_PARA_CITA',
         observacion: null,
         profesionalEmail: 'medico@ufps.edu.co',
+        actorRole: 'MEDICO',
+        actorCode: 'medico@ufps.edu.co',
       },
     ]);
   });

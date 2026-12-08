@@ -5,6 +5,18 @@
  */
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { useAuthStore } from '../../../store/authStore';
+
+export function getAuthenticatedActor(): { actorRole?: string; actorCode?: string } {
+  const user = useAuthStore.getState().user;
+  if (!user) return {};
+  const actorRole = user.rol?.trim().toUpperCase() || undefined;
+  const actorCode = user.email?.trim() || user.username?.trim() || undefined;
+  return {
+    ...(actorRole ? { actorRole } : {}),
+    ...(actorCode ? { actorCode } : {}),
+  };
+}
 import type { Postulacion, EstadoPostulacion, CategoriaRiesgo } from '../types';
 
 const CATEGORIAS_VALIDAS: CategoriaRiesgo[] = ['Académico', 'Económico', 'Individual', 'Institucional'];
@@ -127,12 +139,16 @@ export const postulacionService = {
     status: string,
     notes?: string,
     profesionalEmail?: string,
+    actor?: { actorRole?: string; actorCode?: string },
   ): Promise<PostulacionBackend | null> {
     try {
+      const resolvedActor = actor ?? getAuthenticatedActor();
       const r = await followupApi.put<PostulacionBackend>(API_ENDPOINTS.followup.postulacionEstado(id), {
         estado: status,
         observacion: notes ?? null,
         profesionalEmail: profesionalEmail ?? null,
+        actorRole: resolvedActor.actorRole ?? null,
+        actorCode: resolvedActor.actorCode ?? null,
       });
       return r.data;
     } catch (err) {

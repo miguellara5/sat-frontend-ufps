@@ -6,6 +6,7 @@ import {
   MapPin, Video, AlarmClock, Stethoscope,
 } from 'lucide-react';
 import {
+  getAuthenticatedActor,
   postulacionService,
   type PostulacionBackend,
 } from '../../materias/services/postulacionService';
@@ -425,9 +426,15 @@ export function CasosBienestarPage({ config }: CasosBienestarPageProps) {
         },
       );
       // 2. Mover a EN_REVISION (SIN_ATENDER → EN_REVISION es válido)
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(creada.id),
-        { estado: 'EN_REVISION', observacion: null },
+        {
+          estado: 'EN_REVISION',
+          observacion: null,
+          actorRole: actor.actorRole ?? 'PSICOLOGO',
+          actorCode: actor.actorCode ?? null,
+        },
       );
       toast.success('Caso derivado al médico correctamente.');
     } catch {

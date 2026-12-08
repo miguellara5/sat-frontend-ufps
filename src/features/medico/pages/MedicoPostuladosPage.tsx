@@ -8,7 +8,10 @@ import { followupApi } from '../../../lib/axios';
 import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { useAuthStore } from '../../../store/authStore';
-import type { PostulacionBackend } from '../../materias/services/postulacionService';
+import {
+  getAuthenticatedActor,
+  type PostulacionBackend,
+} from '../../materias/services/postulacionService';
 import { Spinner } from '../../../components/ui/Spinner';
 
 // ── Config de estados ─────────────────────────────────────────────────────────
@@ -114,9 +117,16 @@ export default function MedicoPostuladosPage() {
     setActionLoading(id);
     try {
       const profesionalEmail = user?.email || (user?.username?.includes('@') ? user.username : undefined);
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(id),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: null, profesionalEmail: profesionalEmail ?? null },
+        {
+          estado: 'NOTIFICADO_PARA_CITA',
+          observacion: null,
+          profesionalEmail: profesionalEmail ?? null,
+          actorRole: actor.actorRole ?? 'MEDICO',
+          actorCode: actor.actorCode ?? profesionalEmail ?? null,
+        },
       );
       toast.success('Cita agendada — el estudiante será notificado');
       void cargar();
@@ -130,9 +140,15 @@ export default function MedicoPostuladosPage() {
   async function marcarAtendido(id: string) {
     setActionLoading(id);
     try {
+      const actor = getAuthenticatedActor();
       await followupApi.put(
         API_ENDPOINTS.followup.postulacionEstado(id),
-        { estado: 'ATENDIDO', observacion: 'Atención médica realizada.' },
+        {
+          estado: 'ATENDIDO',
+          observacion: 'Atención médica realizada.',
+          actorRole: actor.actorRole ?? 'MEDICO',
+          actorCode: actor.actorCode ?? null,
+        },
       );
       toast.success('Caso marcado como atendido');
       void cargar();

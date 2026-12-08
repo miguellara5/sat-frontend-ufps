@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import VicerrectorPostuladosPage from './VicerrectorPostuladosPage';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
+import { useAuthStore } from '../../../store/authStore';
 import type { PostulacionBackend } from '../../materias/services/postulacionService';
 
 vi.mock('../../../lib/axios', () => ({
@@ -63,6 +64,16 @@ const MOCK_POSTULACIONES: PostulacionBackend[] = [
 describe('VicerrectorPostuladosPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useAuthStore.setState({
+      user: {
+        id: 'vic-1',
+        username: 'vicerrector@ufps.edu.co',
+        email: 'vicerrector@ufps.edu.co',
+        nombre: 'Vicerrector Bienestar',
+        rol: 'VICERRECTOR',
+      },
+      token: 'jwt-test',
+    });
     vi.mocked(followupApi.get).mockResolvedValue({ data: MOCK_POSTULACIONES });
     vi.mocked(followupApi.put).mockResolvedValue({ data: {} });
   });
@@ -111,7 +122,12 @@ describe('VicerrectorPostuladosPage', () => {
     await waitFor(() => {
       expect(followupApi.put).toHaveBeenCalledWith(
         API_ENDPOINTS.followup.postulacionEstado('p-en-revision'),
-        { estado: 'NOTIFICADO_PARA_CITA', observacion: null },
+        {
+          estado: 'NOTIFICADO_PARA_CITA',
+          observacion: null,
+          actorRole: 'VICERRECTOR',
+          actorCode: 'vicerrector@ufps.edu.co',
+        },
       );
     });
   });
