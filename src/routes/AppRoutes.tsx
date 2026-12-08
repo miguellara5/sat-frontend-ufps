@@ -189,8 +189,6 @@ export const AppRoutes = () => (
               <Route path="admin/usuarios"                                          element={<UsuariosPage />} />
               {/* Citas - visualización de citas con áreas de apoyo */}
               <Route path="citas"                                                   element={<CitasPage />} />
-              {/* Actividades - gestión desde bienestar universitario */}
-              <Route path="actividades"                                             element={<ActividadesPage />} />
               {/* Perfil de estudiante desde vicerrector/dashboard */}
               <Route path="vicerrector/estudiante/:estudianteId"                   element={<EstudianteDetallePage />} />
               <Route path="vicerrector/estudiante/:estudianteId/perfil-academico"  element={<PerfilAcademicoPage />} />
@@ -202,6 +200,11 @@ export const AppRoutes = () => (
             <Route element={<RoleRoute roles={['JEFE_DE_PLAN', 'VICERRECTOR']} />}>
               <Route path="reportes" element={<ReportesDashboardPage />} />
               <Route path="reportes/:reportId" element={<ReportViewerPage />} />
+            </Route>
+
+            {/* ── Actividades: VICERRECTOR, PSICOLOGO y MEDICO ──────────── */}
+            <Route element={<RoleRoute roles={['VICERRECTOR', 'PSICOLOGO', 'MEDICO']} />}>
+              <Route path="actividades" element={<ActividadesPage />} />
             </Route>
 
             {/* ── Sugerencias: todos los roles institucionales ──────────── */}
