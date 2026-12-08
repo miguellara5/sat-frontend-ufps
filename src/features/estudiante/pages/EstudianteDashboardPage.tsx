@@ -45,7 +45,6 @@ import {
   extractApiErrorMessage,
   getSemaphoreStyle,
   groupByAcademicPeriod,
-  pickCurrentApplication,
 } from '../utils/estudianteUtils';
 import { AutopostulacionEstudianteForm } from '../components/AutopostulacionEstudianteForm';
 import { PostulacionStepper } from '../components/PostulacionStepper';
@@ -142,11 +141,6 @@ export const EstudianteDashboardPage = () => {
   const applicationsList = useMemo(
     () => statusData?.applications ?? [],
     [statusData?.applications],
-  );
-
-  const currentApplication = useMemo(
-    () => pickCurrentApplication(applicationsList),
-    [applicationsList],
   );
 
   const filteredHistoric = useMemo(() => {
@@ -500,8 +494,8 @@ export const EstudianteDashboardPage = () => {
         )}
       </section>
 
-      {/* ── Indicador horizontal de la postulación vigente (solo si hay una) ── */}
-      {currentApplication && <PostulacionStepper application={currentApplication} />}
+      {/* ── Indicador detallado de la postulación vigente (solo si hay una) ── */}
+      {applicationsList.length > 0 && <PostulacionStepper applications={applicationsList} />}
 
       {/* ── Histórico (vertical, agrupado por periodo académico, filtros y Ver más) ── */}
       <section data-testid="student-timeline" className="space-y-4">

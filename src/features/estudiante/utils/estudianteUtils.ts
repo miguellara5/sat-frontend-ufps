@@ -264,18 +264,108 @@ export function groupByAcademicPeriod<T>(
     .map(([periodo, grouped]) => ({ periodo, items: grouped }));
 }
 
-export function pickCurrentApplication(
+export const ROLE_DISPLAY_LABELS: Record<string, string> = {
+  ESTUDIANTE: 'Estudiante',
+  DOCENTE: 'Docente',
+  JEFE_DE_PLAN: 'Jefe de plan',
+  VICERRECTOR: 'Vicerrectoría',
+  PSICOLOGO: 'Psicología',
+  MEDICO: 'Medicina',
+  COORDINADOR: 'Coordinación',
+  BIENESTAR: 'Bienestar',
+};
+
+export function formatRoleLabel(raw?: string | null): string {
+  if (!raw) return '';
+  const upper = raw.trim().toUpperCase();
+  return ROLE_DISPLAY_LABELS[upper] ?? raw.trim();
+}
+
+export function formatApplicationService(servicio?: string | null): string {
+  const trimmed = servicio?.trim();
+  if (!trimmed) return 'Bienestar';
+  return SERVICE_LABELS[trimmed.toUpperCase()] ?? trimmed;
+}
+
+export function formatApplicationStageLabel(app: StudentApplicationItem): string {
+  const s = (app.status ?? '').trim().toUpperCase();
+  if (s === 'RECHAZADO' || s === 'REJECTED') {
+    return 'Rechazada';
+  }
+  if (s === 'ATENDIDO' || s === 'ATTENDED') {
+    return 'Atendido';
+  }
+  if (s === 'NOTIFICADO_PARA_CITA' || s === 'APPOINTMENT_SCHEDULED') {
+    return app.profesionalEmail
+      ? `Cita agendada con ${app.profesionalEmail}`
+      : 'Cita agendada';
+  }
+  if (s === 'EN_REVISION' || s === 'IN_REVIEW') {
+    return 'En revisión por Vicerrectoría';
+  }
+  return 'Postulado (pendiente de revisión)';
+}
+
+export function formatApplicationOrigin(app: StudentApplicationItem): string {
+  const roleUpper = (app.applicantRole ?? '').trim().toUpperCase();
+  if (roleUpper === 'ESTUDIANTE') {
+    return 'Autopostulación';
+  }
+  const roleLabel = formatRoleLabel(app.applicantRole) || 'Bienestar';
+  const actor = app.applicantCode?.trim();
+  return actor ? `Postulado por ${roleLabel}: ${actor}` : `Postulado por ${roleLabel}`;
+}
+
+export function formatDateTimeShort(raw?: string | null): string {
+  if (!raw) return '';
+  const normalized = raw.length === 10 ? `${raw}T12:00:00` : raw;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  const datePart = parsed.toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  if (raw.length === 10) return datePart;
+  const timePart = parsed.toLocaleTimeString('es-CO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return `${datePart}, ${timePart}`;
+}
+
+export function isOpenApplication(app: StudentApplicationItem): boolean {
+  const s = (app.status ?? '').trim().toUpperCase();
+  return s !== 'ATENDIDO' && s !== 'ATTENDED' && s !== 'RECHAZADO' && s !== 'REJECTED';
+}
+
+export function getSelectableApplications(
   applications: StudentApplicationItem[],
-): StudentApplicationItem | null {
-  if (!applications || applications.length === 0) return null;
+): StudentApplicationItem[] {
+  if (!applications || applications.length === 0) return [];
   const sorted = [...applications].sort((a, b) =>
     (b.updatedAt ?? b.createdAt ?? '').localeCompare(a.updatedAt ?? a.createdAt ?? ''),
   );
-  const nonRejected = sorted.find((app) => {
-    const s = (app.status ?? '').toUpperCase();
-    return s !== 'RECHAZADO' && s !== 'REJECTED';
-  });
-  return nonRejected ?? sorted[0];
+  const open = sorted.filter(isOpenApplication);
+  if (open.length > 0) return open;
+  return [sorted[0]];
+}
+
+export function hasRealApplicationHistory(app: StudentApplicationItem): boolean {
+  const history = app.historialEstados;
+  if (!Array.isArray(history) || history.length === 0) return false;
+  if (history.length > 1) return true;
+  const onlyStatus = (history[0].estado ?? '').trim().toUpperCase();
+  const currentStatus = (app.status ?? '').trim().toUpperCase();
+  return onlyStatus === 'SIN_ATENDER' || onlyStatus === 'PENDING' || currentStatus === 'SIN_ATENDER';
+}
+
+export function pickCurrentApplication(
+  applications: StudentApplicationItem[],
+): StudentApplicationItem | null {
+  const selectable = getSelectableApplications(applications);
+  return selectable[0] ?? null;
 }
 
 function formatDayMonth(raw?: string | null): string {
@@ -327,15 +417,12 @@ export function buildStudentTimeline(input: TimelineInput): TimelineEvent[] {
 
   // 1. Postulaciones, historial de estados y citas agendadas/atendidas
   for (const app of input.applications) {
-    const serviceLabel =
-      SERVICE_LABELS[(app.servicio ?? 'PSICOLOGIA').toUpperCase()] ?? (app.servicio ?? 'Bienestar');
+    const serviceLabel = formatApplicationService(app.servicio);
     const isSelf = (app.applicantRole ?? '').toUpperCase() === 'ESTUDIANTE';
-    const history =
-      Array.isArray(app.historialEstados) && app.historialEstados.length > 0
-        ? app.historialEstados
-        : null;
+    const hasHistory = hasRealApplicationHistory(app);
+    const history = hasHistory ? app.historialEstados ?? [] : null;
 
-    if (history) {
+    if (history && history.length > 0) {
       history.forEach((h, idx) => {
         const statusUpper = (h.estado ?? '').toUpperCase();
         const statusLabel = APPLICATION_STATUS_LABELS[statusUpper] ?? h.estado;
@@ -360,7 +447,11 @@ export function buildStudentTimeline(input: TimelineInput): TimelineEvent[] {
         if (isAppointmentStep && app.profesionalEmail) {
           detailParts.push(`Profesional: ${app.profesionalEmail}`);
         }
-        if (h.rolActor) detailParts.push(`Registrado por: ${h.rolActor}`);
+        if (h.rolActor || h.codigoActor) {
+          const actorRole = formatRoleLabel(h.rolActor);
+          const actor = [actorRole, h.codigoActor].filter(Boolean).join(': ');
+          if (actor) detailParts.push(`Registrado por: ${actor}`);
+        }
 
         events.push({
           id: `app-${app.id}-hist-${idx}`,
@@ -392,9 +483,7 @@ export function buildStudentTimeline(input: TimelineInput): TimelineEvent[] {
         tipo: isAppointmentStep ? 'CITA' : 'POSTULACION',
         fecha: formatShortDate(dateRaw),
         fechaIso: toSortableIso(dateRaw),
-        titulo: isSelf
-          ? `Autopostulación registrada (${serviceLabel})`
-          : `Postulación registrada (${serviceLabel})`,
+        titulo: `Postulación (estado actual: ${statusLabel}) · ${serviceLabel}`,
         detalle: detailParts.join(' · ') || `Estado actual: ${statusLabel}.`,
         etiqueta: statusLabel,
         badgeColor: statusBadgeColor(statusUpper),
