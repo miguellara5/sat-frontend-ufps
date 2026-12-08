@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar, Clock, CheckCircle2, XCircle, Plus,
-  Brain, Home, CalendarCheck, BookOpen, X, AlertCircle, Stethoscope,
+  Brain, Home, CalendarCheck, BookOpen, X, AlertCircle, Stethoscope, UserCircle,
 } from 'lucide-react';
 import { followupApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
@@ -501,6 +501,21 @@ export default function PsicologoCitasPage() {
 
                   {/* Acciones */}
                   <div className="flex flex-col gap-2 shrink-0">
+                    <button
+                      onClick={() =>
+                        navigate(`/dashboard/estudiante/${p.studentCode}`, {
+                          state: {
+                            codigo: p.studentCode,
+                            codPrograma: p.programCode,
+                            from: '/psicologo/citas',
+                          },
+                        })
+                      }
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-red-50 text-red-700 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
+                    >
+                      <UserCircle size={13} />
+                      Ver perfil
+                    </button>
                     {/* Ver historias */}
                     <button
                       onClick={() => navigate(`/psicologo/historia-psicologica/${p.studentCode}`)}
