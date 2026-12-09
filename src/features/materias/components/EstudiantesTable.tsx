@@ -39,11 +39,13 @@ const seguimientoBadge: Record<string, { bg: string; text: string; label: string
 };
 
 function formatEstadoMatricula(estado?: string): string {
-  if (!estado) return '-';
-  const upper = estado.toUpperCase();
-  if (upper === 'MATRICULADO' || upper === 'ACTIVO') return 'Matriculado';
-  if (upper === 'CANCELADO')                         return 'Cancelado';
-  // capitalizar la primera letra para cualquier otro valor
+  if (!estado) return 'Sin dato';
+  const upper = estado.trim().toUpperCase();
+  if (!upper || upper === 'NO PROPORCIONADO' || upper === 'NO_PROPORCIONADO' || upper === 'DESCONOCIDO' || upper === 'SIN DATO') {
+    return 'Sin dato';
+  }
+  if (upper === 'MATRICULADO' || upper === 'ACTIVO' || upper.includes('MATRICUL')) return 'Matriculado';
+  if (upper === 'CANCELADO') return 'Cancelado';
   return estado.charAt(0).toUpperCase() + estado.slice(1).toLowerCase();
 }
 

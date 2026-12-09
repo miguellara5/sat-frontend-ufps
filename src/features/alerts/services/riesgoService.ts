@@ -20,7 +20,8 @@ export interface EstudianteRiesgoSnapshot {
   nivelRiesgoLabel: string;   // "Sin riesgo" | "Leve" | "Moderado" | "Crítico"
   promedio: number;
   esAc012: boolean;
-  estado: string;
+  estado?: string | null;
+  activo?: boolean | null;
   periodo: string;
 }
 
