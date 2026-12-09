@@ -50,10 +50,11 @@ describe('DashboardPage - Sincronizar SIA y postulación automática AC012', () 
       semaforo: { sinRiesgo: 10, leve: 3, moderado: 2, critico: 1, ac012: 93 },
       total: 109,
       estudiantes: [],
+      ultimaSincronizacion: '2026-12-09T05:30:00',
     });
   });
 
-  it('reutiliza el botón Sincronizar SIA para sincronizar riesgo, invocar POST /ac012/auto y mostrar resumen', async () => {
+  it('no llama sync al montar si hay snapshots, muestra última sincronización y sí llama sync + POST /ac012/auto al pulsar Sincronizar SIA', async () => {
     const user = userEvent.setup();
     vi.mocked(postulacionService.ejecutarPostulacionAutomaticaAc012).mockResolvedValueOnce({
       periodo: '2026-I',
@@ -76,6 +77,10 @@ describe('DashboardPage - Sincronizar SIA y postulación automática AC012', () 
       expect(screen.getByText('Facultad de Ingenierías')).toBeInTheDocument();
     });
 
+    // Al montar con datos en MongoDB (total > 0), no debe llamar sync
+    expect(riesgoService.sync).not.toHaveBeenCalled();
+    expect(screen.getByText(/última sincronización:/i)).toBeInTheDocument();
+
     // Solo debe existir el botón Sincronizar SIA, sin botón nuevo separado para AC012
     const syncButtons = screen.getAllByRole('button', { name: /sincronizar sia/i });
     expect(syncButtons).toHaveLength(1);
@@ -83,12 +88,39 @@ describe('DashboardPage - Sincronizar SIA y postulación automática AC012', () 
     await user.click(syncButtons[0]);
 
     await waitFor(() => {
+      expect(riesgoService.sync).toHaveBeenCalledWith('115', '2026-I');
       expect(postulacionService.ejecutarPostulacionAutomaticaAc012).toHaveBeenCalledWith('2026-I');
     });
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'Postulaciones AC012 (2026-I): 88 creadas, 3 omitidas por existir, 1 por postulación abierta, 4 por programa y 2 por estado.',
     );
+  });
+
+  it('llama sync automáticamente al montar cuando todos retorna total 0', async () => {
+    vi.mocked(riesgoService.todos)
+      .mockResolvedValueOnce({
+        periodo: '2026-I',
+        semaforo: { sinRiesgo: 0, leve: 0, moderado: 0, critico: 0, ac012: 0 },
+        total: 0,
+        estudiantes: [],
+      })
+      .mockResolvedValueOnce({
+        periodo: '2026-I',
+        semaforo: { sinRiesgo: 10, leve: 3, moderado: 2, critico: 1, ac012: 93 },
+        total: 109,
+        estudiantes: [],
+      });
+
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(riesgoService.sync).toHaveBeenCalledWith('115', '2026-I');
+    });
   });
 
   it('muestra aviso claro si falla POST /ac012/auto sin romper el dashboard', async () => {

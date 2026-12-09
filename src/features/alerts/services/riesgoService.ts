@@ -40,6 +40,7 @@ export interface RiesgoListResponse {
   semaforo:     Semaforo;
   total:        number;
   estudiantes:  EstudianteRiesgoSnapshot[];
+  ultimaSincronizacion?: string | null;
 }
 
 export interface SyncResult {

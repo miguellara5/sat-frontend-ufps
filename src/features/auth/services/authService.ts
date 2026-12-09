@@ -36,11 +36,14 @@ export function extractUserFromToken(token: string): User | null {
   const username = String(payload.username ?? '');
   const codigoRaw = typeof payload.codigo === 'string' ? payload.codigo.trim() : '';
   const codigo = codigoRaw && !codigoRaw.includes('@') ? codigoRaw : undefined;
+  const programaRaw = typeof payload.programa === 'string' ? payload.programa.trim() : '';
+  const programa = programaRaw || undefined;
   return {
     id:       String(payload.sub ?? ''),
     username,
     email:    username.includes('@') ? username : undefined,
     codigo,
+    programa,
     rol:      normalizeRol(rol),
     roles:    rolesRaw.map(normalizeRol),
     nombre:   String(payload.nombre ?? ''),
