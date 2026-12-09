@@ -72,7 +72,7 @@ describe('PostularEstudiantePage', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/materias/2118-070200-1/estudiante/1066000005/postular']}>
+      <MemoryRouter initialEntries={['/materias/115-070200-1/estudiante/1066000005/postular']}>
         <Routes>
           <Route
             path="/materias/:materiaId/estudiante/:estudianteId/postular"
@@ -132,7 +132,7 @@ describe('PostularEstudiantePage', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/materias/2118-070200-1/estudiante/1066000005/postular']}>
+      <MemoryRouter initialEntries={['/materias/115-070200-1/estudiante/1066000005/postular']}>
         <Routes>
           <Route
             path="/materias/:materiaId/estudiante/:estudianteId/postular"

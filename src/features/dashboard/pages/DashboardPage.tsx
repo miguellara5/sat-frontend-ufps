@@ -15,6 +15,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { esJefeDePlan } from '../../../config/roles';
 import { Spinner } from '../../../components/ui/Spinner';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import { getEstadoEstudianteDisplay } from '../../../utils/estadoEstudiante';
 
 // ── Semáforo Card (usado en PsicologoDashboard si se necesita) ─────────────────
 
@@ -416,15 +417,14 @@ function InstitucionalDashboard() {
                         <tbody className="divide-y divide-gray-50">
                           {filtrados.map((e) => {
                             const cfg = NIVEL_CFG[e.nivelRiesgo];
+                            const estadoDisplay = getEstadoEstudianteDisplay(e.activo, e.estado);
                             return (
                               <tr key={e.codigoEstudiante} className="hover:bg-gray-50/60 transition-colors">
                                 <td className="px-5 py-3.5 font-mono text-xs text-gray-500">{e.codigoEstudiante}</td>
                                 <td className="px-5 py-3.5 font-medium text-gray-800">{e.nombre} {e.apellido}</td>
                                 <td className="px-5 py-3.5 hidden sm:table-cell">
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                    (!e.estado || e.estado === 'MATRICULADO' || e.estado === 'ACTIVO') ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
-                                  }`}>
-                                    {e.estado || 'MATRICULADO'}
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${estadoDisplay.badgeClass}`}>
+                                    {estadoDisplay.label}
                                   </span>
                                 </td>
                                 <td className="px-5 py-3.5">

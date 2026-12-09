@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import type { RiesgoListResponse } from '../../alerts/services/riesgoService';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import { getEstadoEstudianteDisplay } from '../../../utils/estadoEstudiante';
 
 type EstudianteRow = RiesgoListResponse['estudiantes'][number];
 
@@ -87,19 +88,27 @@ export const VicerrectorEstudiantesTable = ({
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estudiante</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Código</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Programa</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Estado</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Promedio</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">Riesgo</th>
               <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wide">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
-            {paginated.map((e) => (
+            {paginated.map((e) => {
+              const estadoDisplay = getEstadoEstudianteDisplay(e.activo, e.estado);
+              return (
               <tr key={e.codigoEstudiante} className="hover:bg-gray-50 transition-colors">
                 <td className="px-6 py-3.5 font-medium text-gray-800">
                   {e.nombre} {e.apellido}
                 </td>
                 <td className="px-6 py-3.5 text-gray-500 font-mono text-xs">{e.codigoEstudiante}</td>
                 <td className="px-6 py-3.5 text-gray-600 text-xs">{e.nombrePrograma || e.programa}</td>
+                <td className="px-6 py-3.5">
+                  <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${estadoDisplay.badgeClass}`}>
+                    {estadoDisplay.label}
+                  </span>
+                </td>
                 <td className="px-6 py-3.5 font-semibold text-gray-700">
                   {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '-'}
                 </td>
@@ -128,7 +137,8 @@ export const VicerrectorEstudiantesTable = ({
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

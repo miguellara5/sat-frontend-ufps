@@ -391,7 +391,9 @@ export const DatosPersonalesPage = () => {
                   Estado matrícula
                 </p>
                 <p className="text-sm font-bold text-gray-800 mt-1">
-                  {academicSummaryData.estadoMatricula || 'Activo'}
+                  {academicSummaryData.estadoMatricula && academicSummaryData.estadoMatricula.toLowerCase() !== 'no proporcionado'
+                    ? academicSummaryData.estadoMatricula
+                    : 'Sin dato'}
                 </p>
               </div>
               <div className="rounded-xl bg-gray-50 border border-gray-100 p-3.5">

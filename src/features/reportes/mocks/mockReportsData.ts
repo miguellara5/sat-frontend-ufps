@@ -288,7 +288,7 @@ interface ProgramSeedData {
 
 const PROGRAM_SEEDS: ProgramSeedData[] = [
   {
-    code: '2118',
+    code: '115',
     name: 'Ingeniería de Sistemas',
     facultyId: 'FING',
     facultyName: 'Facultad de Ingenierías',
@@ -393,7 +393,6 @@ export const buildMockRiskSummaryReport = (params?: ReportFilterParams): ReportD
     const cleanProg = programParam.toLowerCase();
     filtered = filtered.filter((p) => {
       const matchLegacy =
-        (cleanProg === '115' && p.code === '2118') ||
         (cleanProg === '116' && p.code === '2119') ||
         (cleanProg === '119' && p.code === '2120') ||
         (cleanProg === '120' && p.code === '2116') ||

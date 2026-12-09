@@ -41,9 +41,9 @@ describe('Accesos Ver perfil del psicólogo (y exclusión de médico)', () => {
   });
 
   it('PsicologoDashboard muestra botón Ver perfil junto a Psicológica y Familiar', async () => {
-    vi.mocked(riesgoService.getProgramas).mockResolvedValue(['2118']);
+    vi.mocked(riesgoService.getProgramas).mockResolvedValue(['115']);
     vi.mocked(riesgoService.sync).mockResolvedValue({
-      programa: '2118',
+      programa: '115',
       periodo: '2026-I',
       sincronizados: 1,
       semaforo: { sinRiesgo: 0, leve: 0, moderado: 0, critico: 1, ac012: 0 },
@@ -58,7 +58,7 @@ describe('Accesos Ver perfil del psicólogo (y exclusión de médico)', () => {
           documento: '1066000005',
           nombre: 'Valentina',
           apellido: 'Castro',
-          programa: '2118',
+          programa: '115',
           nombrePrograma: 'INGENIERÍA DE SISTEMAS',
           nivelRiesgo: 'ROJO',
           nivelRiesgoLabel: 'Crítico',
@@ -92,7 +92,7 @@ describe('Accesos Ver perfil del psicólogo (y exclusión de médico)', () => {
           id: 'cita-1',
           studentCode: '1066000005',
           studentName: 'Valentina Castro',
-          programCode: '2118',
+          programCode: '115',
           applicantCode: 'docente@ufps.edu.co',
           applicantRole: 'DOCENTE',
           servicio: 'PSICOLOGIA',
@@ -123,7 +123,7 @@ describe('Accesos Ver perfil del psicólogo (y exclusión de médico)', () => {
           id: 'caso-1',
           studentCode: '1066000005',
           studentName: 'Valentina Castro',
-          programCode: '2118',
+          programCode: '115',
           applicantCode: 'docente@ufps.edu.co',
           applicantRole: 'DOCENTE',
           servicio: 'PSICOLOGIA',

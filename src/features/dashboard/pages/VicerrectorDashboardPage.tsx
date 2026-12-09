@@ -8,7 +8,7 @@ import { PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../../
 import { actividadService, type Actividad } from '../../institucional/services/actividadService';
 
 const PERIODO_DEFAULT = PERIODO_SISTEMA;
-const TODOS_PROGRAMAS = ['2116', '2117', '2118', '2119', '2120', '2121'];
+const TODOS_PROGRAMAS = ['2116', '2117', '115', '2119', '2120', '2121'];
 
 export const VicerrectorDashboardPage = () => {
   const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_DEFAULT);

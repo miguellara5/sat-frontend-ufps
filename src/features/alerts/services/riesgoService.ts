@@ -20,7 +20,8 @@ export interface EstudianteRiesgoSnapshot {
   nivelRiesgoLabel: string;   // "Sin riesgo" | "Leve" | "Moderado" | "Crítico"
   promedio: number;
   esAc012: boolean;
-  estado: string;
+  estado?: string | null;
+  activo?: boolean | null;
   periodo: string;
 }
 
@@ -108,7 +109,7 @@ function errorMessage(err: unknown, context: string): Error {
 const FACULTAD_MAP: Record<string, { id: string; nombre: string }> = {
   '2116': { id: 'FCEA', nombre: 'Facultad de Ciencias Económicas y Administrativas' },
   '2117': { id: 'FCEA', nombre: 'Facultad de Ciencias Económicas y Administrativas' },
-  '2118': { id: 'FING', nombre: 'Facultad de Ingenierías' },
+  '115': { id: 'FING', nombre: 'Facultad de Ingenierías' },
   '2119': { id: 'FING', nombre: 'Facultad de Ingenierías' },
   '2120': { id: 'FING', nombre: 'Facultad de Ingenierías' },
   '2121': { id: 'FING', nombre: 'Facultad de Ingenierías' },
@@ -119,7 +120,7 @@ const FALLBACK_FACULTADES: FacultadSia[] = [
     id: 'FING',
     nombre: 'Facultad de Ingenierías',
     programas: [
-      { codigo: '2118', nombre: 'Ingeniería de Sistemas' },
+      { codigo: '115', nombre: 'Ingeniería de Sistemas' },
       { codigo: '2119', nombre: 'Ingeniería Electrónica' },
       { codigo: '2120', nombre: 'Ingeniería Industrial' },
       { codigo: '2121', nombre: 'Ingeniería de Minas' },
@@ -165,7 +166,7 @@ export const riesgoService = {
       return r.data.map((p) => p.codigo);
     } catch (err) {
       console.warn('riesgoService.getProgramas: no disponible', err);
-      return ['2118', '2119', '2120', '2121', '2116', '2117'];
+      return ['115', '2119', '2120', '2121', '2116', '2117'];
     }
   },
 

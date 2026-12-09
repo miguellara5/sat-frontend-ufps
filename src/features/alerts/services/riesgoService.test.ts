@@ -15,7 +15,7 @@ describe('riesgoService.porEstudiante', () => {
         documento: '1066000005',
         nombre: 'Sebastián',
         apellido: 'Peña',
-        programa: '2118',
+        programa: '115',
         nombrePrograma: 'INGENIERÍA DE SISTEMAS',
         nivelRiesgo: 'VERDE',
         nivelRiesgoLabel: 'Sin riesgo',

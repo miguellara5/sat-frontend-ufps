@@ -50,7 +50,7 @@ describe('Notificaciones de estudiante en EstudianteLayout', () => {
         factors: MOCK_RISK_FACTORS,
         esAc012: false,
         academicLevel: 'AMARILLO',
-        programaCodigo: '2118',
+        programaCodigo: '115',
         nombrePrograma: 'INGENIERÍA DE SISTEMAS',
         promedioSnapshot: 3.1,
         periodoSnapshot: '2026-I',
