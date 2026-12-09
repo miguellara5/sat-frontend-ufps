@@ -4,6 +4,7 @@ import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
 import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
 import { JefePlanRiesgoEstudiantesTable } from '../components/JefePlanRiesgoEstudiantesTable';
 import { StudentCodeLookupBar } from '../../perfil-estudiante/components/StudentCodeLookupBar';
+import { useAuthStore } from '../../../store/authStore';
 import {
   NOMBRE_PROGRAMA_JEFE,
   PERIODO_SISTEMA,
@@ -12,7 +13,17 @@ import {
   type PeriodoPrograma,
 } from '../config/programaJefeDePlan';
 
+function formatUltimaSincronizacion(iso?: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 export const JefePlanHomePage = () => {
+  const programaSesion = useAuthStore((s) => s.user?.programa);
+  const codPrograma = programaSesion?.trim() || COD_PROGRAMA_JEFE;
+
   const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_SISTEMA);
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -28,9 +39,9 @@ export const JefePlanHomePage = () => {
     setError(null);
     try {
       if (esPeriodoActual(p)) {
-        await riesgoService.sync(COD_PROGRAMA_JEFE, p);
+        await riesgoService.sync(codPrograma, p);
       }
-      const data = await riesgoService.porPrograma(COD_PROGRAMA_JEFE, p);
+      const data = await riesgoService.porPrograma(codPrograma, p);
       setRiesgoData(data);
       setUsandoMock(false);
     } catch (e: unknown) {
@@ -45,10 +56,12 @@ export const JefePlanHomePage = () => {
   useEffect(() => {
     let cancelled = false;
     const cargar = async () => {
-      if (esPeriodoActual(periodo)) {
-        await riesgoService.sync(COD_PROGRAMA_JEFE, periodo);
+      let data = await riesgoService.porPrograma(codPrograma, periodo);
+      if (esPeriodoActual(periodo) && data.total === 0) {
+        await riesgoService.sync(codPrograma, periodo);
+        data = await riesgoService.porPrograma(codPrograma, periodo);
       }
-      return riesgoService.porPrograma(COD_PROGRAMA_JEFE, periodo);
+      return data;
     };
     cargar()
       .then((data) => {
@@ -66,7 +79,7 @@ export const JefePlanHomePage = () => {
         setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [periodo]);
+  }, [codPrograma, periodo]);
 
   const snapshots = riesgoData?.estudiantes ?? [];
 
@@ -92,6 +105,14 @@ export const JefePlanHomePage = () => {
             <span className="font-medium text-gray-700">{NOMBRE_PROGRAMA_JEFE}</span>
             <span className="text-gray-300">·</span>
             <span>Semáforo de riesgo del programa</span>
+            {formatUltimaSincronizacion(riesgoData?.ultimaSincronizacion) && (
+              <>
+                <span className="text-gray-300">·</span>
+                <span className="text-xs text-gray-400">
+                  Última sincronización: {formatUltimaSincronizacion(riesgoData?.ultimaSincronizacion)}
+                </span>
+              </>
+            )}
           </p>
           {usandoMock && (
             <p className="text-xs text-amber-600 mt-1">

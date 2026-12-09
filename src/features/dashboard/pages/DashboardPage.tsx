@@ -107,6 +107,13 @@ const SEMAFORO_CFG = [
   { key: 'AC012'    as const, label: 'AC012 – Mat. Cond.',   bg: 'bg-gray-900',  border: 'border-gray-900',   color: 'text-white',      dot: 'bg-gray-300'   },
 ];
 
+function formatUltimaSincronizacion(iso?: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 function InstitucionalDashboard() {
   const navigate = useNavigate();
   const rol = useAuthStore((s) => s.user?.rol ?? '');
@@ -115,6 +122,7 @@ function InstitucionalDashboard() {
 
   const [nav, setNav]                               = useState<NavInstitucional>({ tipo: 'facultades' });
   const [snapshotsTodos, setSnapshotsTodos]         = useState<EstudianteRiesgoSnapshot[]>([]);
+  const [ultimaSincronizacion, setUltimaSincronizacion] = useState<string | null>(null);
   const [facultades, setFacultades]                 = useState<FacultadSia[]>([]);
   const [periodos, setPeriodos]                     = useState<{ id: string; label: string; actual: boolean }[]>(PERIODOS_LISTA);
   const [estudiantesPeriodo, setEstudiantesPeriodo] = useState<EstudianteRiesgoSnapshot[]>([]);
@@ -131,10 +139,10 @@ function InstitucionalDashboard() {
     const init = async () => {
       setLoading(true);
       try {
-        const [facs, programas, pers] = await Promise.all([
+        const [facs, pers, inicial] = await Promise.all([
           riesgoService.getFacultades(),
-          riesgoService.getProgramas(),
           riesgoService.getPeriodos(),
+          riesgoService.todos(PERIODO_ACTUAL),
         ]);
         if (!cancelled) {
           setFacultades(facs);
@@ -148,9 +156,16 @@ function InstitucionalDashboard() {
             );
           }
         }
-        await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
-        const r = await riesgoService.todos(PERIODO_ACTUAL);
-        if (!cancelled && r) setSnapshotsTodos(r.estudiantes);
+        let r = inicial;
+        if (!r || r.total === 0) {
+          const programas = await riesgoService.getProgramas();
+          await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+          r = await riesgoService.todos(PERIODO_ACTUAL);
+        }
+        if (!cancelled && r) {
+          setSnapshotsTodos(r.estudiantes);
+          setUltimaSincronizacion(r.ultimaSincronizacion ?? null);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -166,7 +181,10 @@ function InstitucionalDashboard() {
       const programas = await riesgoService.getProgramas();
       await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
       const r = await riesgoService.todos(PERIODO_ACTUAL);
-      if (r) setSnapshotsTodos(r.estudiantes);
+      if (r) {
+        setSnapshotsTodos(r.estudiantes);
+        setUltimaSincronizacion(r.ultimaSincronizacion ?? null);
+      }
 
       if (rol === 'VICERRECTOR') {
         try {
@@ -190,9 +208,13 @@ function InstitucionalDashboard() {
     setBusqueda(''); setFiltroNivel(''); setEstudiantesPeriodo([]);
     setLoadingEstudiantes(true);
     setNav({ tipo: 'estudiantes', facultadId, facultadNombre, programaId, programaNombre, periodo });
-    await riesgoService.sync(programaId, periodo);
-    const r = await riesgoService.porPrograma(programaId, periodo);
+    let r = await riesgoService.porPrograma(programaId, periodo);
+    if (!r || r.total === 0) {
+      await riesgoService.sync(programaId, periodo);
+      r = await riesgoService.porPrograma(programaId, periodo);
+    }
     setEstudiantesPeriodo(r?.estudiantes ?? []);
+    if (r?.ultimaSincronizacion) setUltimaSincronizacion(r.ultimaSincronizacion);
     setLoadingEstudiantes(false);
   };
 
@@ -243,9 +265,17 @@ function InstitucionalDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard Institucional</h1>
-          <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
+          <p className="text-sm text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
             <GraduationCap size={16} className="text-gray-400" />
-            Sistema de Alertas Tempranas - UFPS
+            <span>Sistema de Alertas Tempranas - UFPS</span>
+            {formatUltimaSincronizacion(ultimaSincronizacion) && (
+              <>
+                <span className="text-gray-300">·</span>
+                <span className="text-xs text-gray-400">
+                  Última sincronización: {formatUltimaSincronizacion(ultimaSincronizacion)}
+                </span>
+              </>
+            )}
           </p>
         </div>
         <button onClick={sincronizar} disabled={syncing || loading}
@@ -541,6 +571,7 @@ function PsicologoDashboard() {
   const PERIODO_ACTUAL = '2026-I';
 
   const [estudiantes,  setEstudiantes]  = useState<EstudianteRiesgoSnapshot[]>([]);
+  const [ultimaSincronizacion, setUltimaSincronizacion] = useState<string | null>(null);
   const [loading,      setLoading]      = useState(true);
   const [syncing,      setSyncing]      = useState(false);
   const [filtroNivel,  setFiltroNivel]  = useState<string>('');
@@ -551,10 +582,16 @@ function PsicologoDashboard() {
     const init = async () => {
       setLoading(true);
       try {
-        const programas = await riesgoService.getProgramas();
-        await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
-        const r = await riesgoService.todos(PERIODO_ACTUAL);
-        if (!cancelled && r) setEstudiantes(r.estudiantes);
+        let r = await riesgoService.todos(PERIODO_ACTUAL);
+        if (!r || r.total === 0) {
+          const programas = await riesgoService.getProgramas();
+          await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+          r = await riesgoService.todos(PERIODO_ACTUAL);
+        }
+        if (!cancelled && r) {
+          setEstudiantes(r.estudiantes);
+          setUltimaSincronizacion(r.ultimaSincronizacion ?? null);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -565,11 +602,17 @@ function PsicologoDashboard() {
 
   const sincronizar = async () => {
     setSyncing(true);
-    const programas = await riesgoService.getProgramas();
-    await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
-    const r = await riesgoService.todos(PERIODO_ACTUAL);
-    if (r) setEstudiantes(r.estudiantes);
-    setSyncing(false);
+    try {
+      const programas = await riesgoService.getProgramas();
+      await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+      const r = await riesgoService.todos(PERIODO_ACTUAL);
+      if (r) {
+        setEstudiantes(r.estudiantes);
+        setUltimaSincronizacion(r.ultimaSincronizacion ?? null);
+      }
+    } finally {
+      setSyncing(false);
+    }
   };
 
   // AC012 tiene prioridad: si es AC012 NO se cuenta en su nivel de riesgo
@@ -603,7 +646,17 @@ function PsicologoDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold" style={{ color: '#C0392B' }}>Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">Panel de seguimiento psicológico - SAT UFPS</p>
+          <p className="text-sm text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
+            <span>Panel de seguimiento psicológico - SAT UFPS</span>
+            {formatUltimaSincronizacion(ultimaSincronizacion) && (
+              <>
+                <span className="text-gray-300">·</span>
+                <span className="text-xs text-gray-400">
+                  Última sincronización: {formatUltimaSincronizacion(ultimaSincronizacion)}
+                </span>
+              </>
+            )}
+          </p>
         </div>
         <button onClick={sincronizar} disabled={syncing || loading}
           className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors shadow-sm"
