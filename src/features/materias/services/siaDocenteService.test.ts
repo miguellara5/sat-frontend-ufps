@@ -23,7 +23,7 @@ function makeSnapshot(
     documento: codigoEstudiante,
     nombre: 'Nombre',
     apellido: 'Apellido',
-    programa: '2118',
+    programa: '115',
     nombrePrograma: 'INGENIERIA DE SISTEMAS',
     nivelRiesgo,
     nivelRiesgoLabel: nivelRiesgo,
@@ -57,12 +57,12 @@ describe('siaDocenteService.getEstudiantesEnCurso', () => {
       data: {
         totalPaginas: 1,
         estudiantes: [
-          { codigo: '0115001', documento: '1', nombre: 'Ana', apellido: 'Roja', correo: 'a@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'N', promedio: 4.9 },
-          { codigo: '115002', documento: '2', nombre: 'Luis', apellido: 'Naranja', correo: 'l@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'N', promedio: 4.8 },
-          { codigo: '115003', documento: '3', nombre: 'Sara', apellido: 'Amarilla', correo: 's@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'N', promedio: 4.7 },
-          { codigo: '115004', documento: '4', nombre: 'Juan', apellido: 'Verde', correo: 'j@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'N', promedio: 1.5 },
-          { codigo: '115005', documento: '5', nombre: 'Eva', apellido: 'Ac012', correo: 'e@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'N', promedio: 4.5 },
-          { codigo: '115006', documento: '6', nombre: 'Pedro', apellido: 'SinSnapshot', correo: 'p@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'S', promedio: 1.2, cancelaciones: 3, semestreActual: 1 },
+          { codigo: '0115001', documento: '1', nombre: 'Ana', apellido: 'Roja', correo: 'a@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'N', promedio: 4.9 },
+          { codigo: '115002', documento: '2', nombre: 'Luis', apellido: 'Naranja', correo: 'l@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'N', promedio: 4.8 },
+          { codigo: '115003', documento: '3', nombre: 'Sara', apellido: 'Amarilla', correo: 's@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'N', promedio: 4.7 },
+          { codigo: '115004', documento: '4', nombre: 'Juan', apellido: 'Verde', correo: 'j@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'N', promedio: 1.5 },
+          { codigo: '115005', documento: '5', nombre: 'Eva', apellido: 'Ac012', correo: 'e@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'N', promedio: 4.5 },
+          { codigo: '115006', documento: '6', nombre: 'Pedro', apellido: 'SinSnapshot', correo: 'p@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'S', promedio: 1.2, cancelaciones: 3, semestreActual: 1 },
         ],
       },
     });
@@ -80,7 +80,7 @@ describe('siaDocenteService.getEstudiantesEnCurso', () => {
       ],
     });
 
-    const result = await siaDocenteService.getEstudiantesEnCurso('2118', '070200', 'A', 'DOC-100', '2026-I');
+    const result = await siaDocenteService.getEstudiantesEnCurso('115', '070200', 'A', 'DOC-100', '2026-I');
 
     expect(spyPorDocente).toHaveBeenCalledWith('DOC-100', '2026-I');
     expect(result.map((e) => ({ codigo: e.codigo, nivelRiesgo: e.nivelRiesgo, esAc012: e.esAc012 }))).toEqual([
@@ -98,18 +98,18 @@ describe('siaDocenteService.getEstudiantesEnCurso', () => {
       data: {
         totalPaginas: 1,
         estudiantes: [
-          { codigo: '115099', documento: '99', nombre: 'Diego', apellido: 'Bajo', correo: 'd@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'S', promedio: 1.1, cancelaciones: 2, semestreActual: 1 },
+          { codigo: '115099', documento: '99', nombre: 'Diego', apellido: 'Bajo', correo: 'd@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'S', promedio: 1.1, cancelaciones: 2, semestreActual: 1 },
         ],
       },
     });
 
     vi.spyOn(riesgoService, 'porDocente').mockRejectedValueOnce(new Error('Sin snapshot'));
 
-    const conError = await siaDocenteService.getEstudiantesEnCurso('2118', '070200', 'A', 'DOC-100', '2026-I');
+    const conError = await siaDocenteService.getEstudiantesEnCurso('115', '070200', 'A', 'DOC-100', '2026-I');
     expect(conError[0].nivelRiesgo).toBeNull();
     expect(conError[0].esAc012).toBe(false);
 
-    const sinDocente = await siaDocenteService.getEstudiantesEnCurso('2118', '070200', 'A');
+    const sinDocente = await siaDocenteService.getEstudiantesEnCurso('115', '070200', 'A');
     expect(sinDocente[0].nivelRiesgo).toBeNull();
     expect(sinDocente[0].esAc012).toBe(false);
   });

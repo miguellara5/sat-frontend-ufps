@@ -135,7 +135,7 @@ describe('PsicologoCitasPage', () => {
           id: 'cita-psi-1',
           studentCode: '1066000001',
           studentName: 'Laura Suarez',
-          programCode: '2118',
+          programCode: '115',
           applicantCode: 'psicologo@ufps.edu.co',
           applicantRole: 'PSICOLOGO',
           servicio: 'PSICOLOGIA',
@@ -176,7 +176,7 @@ describe('PsicologoCitasPage', () => {
       expect.objectContaining({
         studentCode: '1066000001',
         studentName: 'Laura Suarez',
-        programCode: '2118',
+        programCode: '115',
         applicantCode: 'psicologo@ufps.edu.co',
         applicantRole: 'PSICOLOGO',
         servicio: 'MEDICINA',

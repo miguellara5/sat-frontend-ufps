@@ -41,7 +41,7 @@ describe('PostulacionesListPage', () => {
           id: 'jp-post-1',
           studentCode: '1066000005',
           studentName: 'Valentina Castro',
-          programCode: '2118',
+          programCode: '115',
           applicantCode: 'docente@ufps.edu.co',
           applicantRole: 'DOCENTE',
           servicio: 'PSICOLOGIA',

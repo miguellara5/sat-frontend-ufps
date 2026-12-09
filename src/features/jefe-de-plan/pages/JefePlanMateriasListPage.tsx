@@ -8,7 +8,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { PERIODO_SISTEMA } from '../config/programaJefeDePlan';
 import materiasData from '../../materias/mocks/materias.json';
 
-const COD_PROGRAMA = '2118';
+const COD_PROGRAMA = '115';
 const SEMESTRE_ACTUAL = '1'; // semestre académico dentro del plan (1-10)
 
 interface CursoSia {

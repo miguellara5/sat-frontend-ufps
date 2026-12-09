@@ -55,7 +55,7 @@ interface PaginaEstudiantes {
 const CODCAR_TO_PROGRAMA: Record<string, string> = {
   '2116': 'ADMINISTRACIÓN DE EMPRESAS',
   '2117': 'CONTADURÍA PÚBLICA',
-  '2118': 'INGENIERÍA DE SISTEMAS',
+  '115': 'INGENIERÍA DE SISTEMAS',
   '2119': 'INGENIERÍA CIVIL',
   '2120': 'INGENIERÍA ELECTRÓNICA',
   '2121': 'INGENIERÍA INDUSTRIAL',
@@ -108,7 +108,7 @@ function estudianteEnCursoToEstudianteMateria(
     ? mapNivelRiesgoSnapshot(snap.nivelRiesgo, snap.esAc012)
     : null;
 
-  // El codCarMat es el primer segmento del materiaId (ej. "2118-070200-1" → "2118")
+  // El codCarMat es el primer segmento del materiaId (ej. "115-070200-1" → "115")
   const codPrograma = materiaId.split('-')[0];
 
   return {

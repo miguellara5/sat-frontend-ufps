@@ -55,8 +55,8 @@ describe('MateriaDetallePage', () => {
           data: {
             totalPaginas: 1,
             estudiantes: [
-              { codigo: '1151001', documento: '1', nombre: 'Laura', apellido: 'Critica', correo: 'l@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'N', promedio: 4.5 },
-              { codigo: '1151002', documento: '2', nombre: 'Mateo', apellido: 'SinSnap', correo: 'm@ufps.edu.co', programa: '2118', estado: 'MATRICULADO', ac012: 'N', promedio: 1.3 },
+              { codigo: '1151001', documento: '1', nombre: 'Laura', apellido: 'Critica', correo: 'l@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'N', promedio: 4.5 },
+              { codigo: '1151002', documento: '2', nombre: 'Mateo', apellido: 'SinSnap', correo: 'm@ufps.edu.co', programa: '115', estado: 'MATRICULADO', ac012: 'N', promedio: 1.3 },
             ],
           },
         };
@@ -65,7 +65,7 @@ describe('MateriaDetallePage', () => {
     });
 
     vi.spyOn(riesgoService, 'sync').mockResolvedValueOnce({
-      programa: '2118',
+      programa: '115',
       periodo: '2026-I',
       sincronizados: 1,
     });
@@ -79,7 +79,7 @@ describe('MateriaDetallePage', () => {
           documento: '1',
           nombre: 'Laura',
           apellido: 'Critica',
-          programa: '2118',
+          programa: '115',
           nombrePrograma: 'INGENIERIA DE SISTEMAS',
           nivelRiesgo: 'ROJO',
           nivelRiesgoLabel: 'Crítico',
@@ -95,10 +95,10 @@ describe('MateriaDetallePage', () => {
       <MemoryRouter
         initialEntries={[
           {
-            pathname: '/materias/2118-070200-A',
+            pathname: '/materias/115-070200-A',
             state: {
               materia: {
-                id: '2118-070200-A',
+                id: '115-070200-A',
                 codigo: '070200',
                 nombre: 'Estructuras de Datos',
                 grupo: 'A',

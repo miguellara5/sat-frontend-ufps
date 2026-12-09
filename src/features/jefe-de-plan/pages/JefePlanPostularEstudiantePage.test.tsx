@@ -88,7 +88,7 @@ describe('JefePlanPostularEstudiantePage', () => {
       <MemoryRouter
         initialEntries={[
           {
-            pathname: '/director/materias/2118-070200-1/estudiante/1066000006/postular',
+            pathname: '/director/materias/115-070200-1/estudiante/1066000006/postular',
             state: {
               codigo: '1066000006',
               nombres: 'NombreNavState',
@@ -150,7 +150,7 @@ describe('JefePlanPostularEstudiantePage', () => {
     vi.spyOn(postulacionService, 'porEstudiante').mockResolvedValue([]);
 
     render(
-      <MemoryRouter initialEntries={['/director/materias/2118-070200-1/estudiante/1066000006/postular']}>
+      <MemoryRouter initialEntries={['/director/materias/115-070200-1/estudiante/1066000006/postular']}>
         <Routes>
           <Route
             path="/director/materias/:materiaId/estudiante/:estudianteId/postular"

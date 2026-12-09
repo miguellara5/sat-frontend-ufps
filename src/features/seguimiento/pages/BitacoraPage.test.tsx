@@ -51,7 +51,7 @@ describe('BitacoraPage', () => {
     vi.mocked(studentApi.get).mockRejectedValueOnce(new Error('502'));
 
     render(
-      <MemoryRouter initialEntries={['/materias/2118-070200-1/estudiante/1066000005/bitacora']}>
+      <MemoryRouter initialEntries={['/materias/115-070200-1/estudiante/1066000005/bitacora']}>
         <Routes>
           <Route
             path="/materias/:materiaId/estudiante/:estudianteId/bitacora"
