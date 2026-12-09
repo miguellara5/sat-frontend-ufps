@@ -104,6 +104,15 @@ export interface ActualizarEstadoPayload {
   profesionalEmail?: string;
 }
 
+export interface AutoPostulacionAc012Resumen {
+  periodo: string;
+  consultados: number;
+  creadas: number;
+  omitidasYaExistentes: number;
+  omitidasConPostulacionAbierta: number;
+  porPrograma: Record<string, number>;
+}
+
 
 export const postulacionService = {
   async crear(payload: CrearPostulacionPayload): Promise<PostulacionBackend> {
@@ -157,5 +166,14 @@ export const postulacionService = {
       console.warn('postulacionService.actualizarEstado: API no disponible', err);
       return null;
     }
+  },
+
+  async ejecutarPostulacionAutomaticaAc012(periodo?: string): Promise<AutoPostulacionAc012Resumen> {
+    const r = await followupApi.post<AutoPostulacionAc012Resumen>(
+      API_ENDPOINTS.followup.postulacionesAc012Auto,
+      null,
+      periodo ? { params: { periodo } } : undefined,
+    );
+    return r.data;
   },
 };

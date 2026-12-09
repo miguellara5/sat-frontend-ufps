@@ -38,6 +38,7 @@ export const API_ENDPOINTS = {
     postulaciones: '/postulaciones/all',
     postulacionEstado: (id: string) => `/postulaciones/${id}/estado`,
     postulacionesEstudiante: (codigo: string) => `/postulaciones/estudiante/${codigo}`,
+    postulacionesAc012Auto: '/postulaciones/ac012/auto',
     binnacle: '/v1/binnacle',
     binnacleByStudent: (codigo: string) => `/v1/binnacle/${codigo}`,
     sugerencias: '/suggestions',

@@ -11,6 +11,10 @@ import {
   type EstudianteRiesgoSnapshot,
   type FacultadSia,
 } from '../../alerts/services/riesgoService';
+import {
+  postulacionService,
+  type AutoPostulacionAc012Resumen,
+} from '../../materias/services/postulacionService';
 import { useAuthStore } from '../../../store/authStore';
 import { esJefeDePlan } from '../../../config/roles';
 import { Spinner } from '../../../components/ui/Spinner';
@@ -115,6 +119,8 @@ function InstitucionalDashboard() {
   const [estudiantesPeriodo, setEstudiantesPeriodo] = useState<EstudianteRiesgoSnapshot[]>([]);
   const [loading, setLoading]                       = useState(true);
   const [syncing, setSyncing]                       = useState(false);
+  const [ac012Resumen, setAc012Resumen]             = useState<AutoPostulacionAc012Resumen | null>(null);
+  const [ac012Error, setAc012Error]                 = useState<string | null>(null);
   const [loadingEstudiantes, setLoadingEstudiantes] = useState(false);
   const [filtroNivel, setFiltroNivel]               = useState<string>('');
   const [busqueda, setBusqueda]                     = useState('');
@@ -154,11 +160,25 @@ function InstitucionalDashboard() {
 
   const sincronizar = async () => {
     setSyncing(true);
-    const programas = await riesgoService.getProgramas();
-    await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
-    const r = await riesgoService.todos(PERIODO_ACTUAL);
-    if (r) setSnapshotsTodos(r.estudiantes);
-    setSyncing(false);
+    setAc012Error(null);
+    try {
+      const programas = await riesgoService.getProgramas();
+      await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
+      const r = await riesgoService.todos(PERIODO_ACTUAL);
+      if (r) setSnapshotsTodos(r.estudiantes);
+
+      if (rol === 'VICERRECTOR') {
+        try {
+          const resumen = await postulacionService.ejecutarPostulacionAutomaticaAc012(PERIODO_ACTUAL);
+          setAc012Resumen(resumen);
+        } catch {
+          setAc012Resumen(null);
+          setAc012Error('El riesgo SIA se sincronizó, pero no se pudieron generar las postulaciones automáticas AC012.');
+        }
+      }
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const irAEstudiantes = async (
@@ -234,6 +254,35 @@ function InstitucionalDashboard() {
           {syncing ? 'Sincronizando...' : 'Sincronizar SIA'}
         </button>
       </div>
+
+      {ac012Resumen && (
+        <div
+          role="status"
+          className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            <strong>Postulaciones AC012 ({ac012Resumen.periodo}):</strong>{' '}
+            {ac012Resumen.creadas} creadas, {ac012Resumen.omitidasYaExistentes} omitidas por existir y{' '}
+            {ac012Resumen.omitidasConPostulacionAbierta} omitidas por postulación abierta.
+          </span>
+          <button
+            type="button"
+            onClick={() => setAc012Resumen(null)}
+            className="text-xs font-semibold text-green-700 hover:underline"
+          >
+            Ocultar
+          </button>
+        </div>
+      )}
+
+      {ac012Error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+        >
+          {ac012Error}
+        </div>
+      )}
 
       {/* Migas de pan */}
       {nav.tipo !== 'facultades' && (
