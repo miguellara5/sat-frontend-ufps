@@ -57,11 +57,13 @@ describe('DashboardPage - Sincronizar SIA y postulación automática AC012', () 
     const user = userEvent.setup();
     vi.mocked(postulacionService.ejecutarPostulacionAutomaticaAc012).mockResolvedValueOnce({
       periodo: '2026-I',
-      consultados: 93,
-      creadas: 89,
+      consultados: 98,
+      creadas: 88,
       omitidasYaExistentes: 3,
       omitidasConPostulacionAbierta: 1,
-      porPrograma: { '115': 89 },
+      omitidasPorPrograma: 4,
+      omitidasPorEstado: 2,
+      porPrograma: { '115': 88 },
     });
 
     render(
@@ -85,7 +87,7 @@ describe('DashboardPage - Sincronizar SIA y postulación automática AC012', () 
     });
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Postulaciones AC012 (2026-I): 89 creadas, 3 omitidas por existir y 1 omitidas por postulación abierta.',
+      'Postulaciones AC012 (2026-I): 88 creadas, 3 omitidas por existir, 1 por postulación abierta, 4 por programa y 2 por estado.',
     );
   });
 

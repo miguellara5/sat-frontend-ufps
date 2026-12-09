@@ -262,8 +262,10 @@ function InstitucionalDashboard() {
         >
           <span>
             <strong>Postulaciones AC012 ({ac012Resumen.periodo}):</strong>{' '}
-            {ac012Resumen.creadas} creadas, {ac012Resumen.omitidasYaExistentes} omitidas por existir y{' '}
-            {ac012Resumen.omitidasConPostulacionAbierta} omitidas por postulación abierta.
+            {ac012Resumen.creadas} creadas, {ac012Resumen.omitidasYaExistentes} omitidas por existir,{' '}
+            {ac012Resumen.omitidasConPostulacionAbierta} por postulación abierta,{' '}
+            {ac012Resumen.omitidasPorPrograma ?? 0} por programa y{' '}
+            {ac012Resumen.omitidasPorEstado ?? 0} por estado.
           </span>
           <button
             type="button"

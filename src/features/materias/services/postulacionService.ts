@@ -110,6 +110,8 @@ export interface AutoPostulacionAc012Resumen {
   creadas: number;
   omitidasYaExistentes: number;
   omitidasConPostulacionAbierta: number;
+  omitidasPorPrograma?: number;
+  omitidasPorEstado?: number;
   porPrograma: Record<string, number>;
 }
 
