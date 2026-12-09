@@ -179,7 +179,14 @@ export const JefePlanRiesgoEstudiantesTable = ({
                       {e.apellido}, {e.nombre}
                     </td>
                     <td className="px-6 py-3.5 text-sm font-semibold text-gray-700">
-                      {typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '-'}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>{typeof e.promedio === 'number' ? e.promedio.toFixed(1) : '-'}</span>
+                        {e.fuenteNotas === 'SIMULADA' && (
+                          <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                            Notas simuladas
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-3.5">
                       {/* AC012 tiene prioridad exclusiva: no se muestra nivel de riesgo si es AC012 */}

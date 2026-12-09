@@ -222,6 +222,8 @@ export const estudiantePortalService = {
     let nombrePrograma: string | null = null;
     let promedioSnapshot: number | null = null;
     let periodoSnapshot: string | null = null;
+    let fuenteDatos: 'SIA' | 'MOCK' | null = null;
+    let fuenteNotas: 'SIA' | 'SIMULADA' | null = null;
 
     try {
       const mine = await riesgoService.porEstudiante(codigo);
@@ -232,6 +234,8 @@ export const estudiantePortalService = {
         nombrePrograma = mine.nombrePrograma ?? null;
         promedioSnapshot = typeof mine.promedio === 'number' ? mine.promedio : null;
         periodoSnapshot = mine.periodo ?? null;
+        fuenteDatos = mine.fuenteDatos ?? null;
+        fuenteNotas = mine.fuenteNotas ?? null;
       }
     } catch {
       academicLevel = null;
@@ -265,6 +269,8 @@ export const estudiantePortalService = {
         nombrePrograma,
         promedioSnapshot,
         periodoSnapshot,
+        fuenteDatos,
+        fuenteNotas,
       },
       isDemo: false,
     };

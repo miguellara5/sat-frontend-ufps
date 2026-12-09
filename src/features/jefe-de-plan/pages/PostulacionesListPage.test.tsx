@@ -82,4 +82,60 @@ describe('PostulacionesListPage', () => {
       );
     });
   });
+
+  it('muestra badge Automática · AC012 y permite filtrar por origen', async () => {
+    const user = userEvent.setup();
+    vi.mocked(followupApi.get).mockResolvedValueOnce({
+      data: [
+        {
+          id: 'jp-post-1',
+          studentCode: '1066000005',
+          studentName: 'Valentina Castro',
+          programCode: '115',
+          applicantCode: 'docente@ufps.edu.co',
+          applicantRole: 'DOCENTE',
+          servicio: 'PSICOLOGIA',
+          reason: 'Acompañamiento académico',
+          status: 'SIN_ATENDER',
+          origin: 'MANUAL',
+          createdAt: '2026-12-01T10:00:00',
+        },
+        {
+          id: 'jp-ac012-1',
+          studentCode: '1152100',
+          studentName: 'Laura Pinto',
+          programCode: '115',
+          applicantCode: 'SISTEMA_AC012',
+          applicantRole: 'SISTEMA',
+          servicio: 'POR_ASIGNAR',
+          reason: 'Postulación automática por matrícula condicional AC012 (2026-I)',
+          status: 'SIN_ATENDER',
+          origin: 'SISTEMA_AC012',
+          period: '2026-I',
+          createdAt: '2026-12-02T10:00:00',
+        },
+      ],
+    });
+
+    render(
+      <MemoryRouter>
+        <PostulacionesListPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Laura Pinto')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Valentina Castro')).toBeInTheDocument();
+    expect(screen.getAllByText('Automática · AC012').length).toBeGreaterThanOrEqual(1);
+
+    await user.selectOptions(screen.getByLabelText('Filtrar por origen'), 'SISTEMA_AC012');
+    expect(screen.getByText('Laura Pinto')).toBeInTheDocument();
+    expect(screen.queryByText('Valentina Castro')).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Filtrar por origen'), 'MANUAL');
+    expect(screen.getByText('Valentina Castro')).toBeInTheDocument();
+    expect(screen.queryByText('Laura Pinto')).not.toBeInTheDocument();
+  });
 });

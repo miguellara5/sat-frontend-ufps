@@ -23,6 +23,8 @@ export interface EstudianteRiesgoSnapshot {
   estado?: string | null;
   activo?: boolean | null;
   periodo: string;
+  fuenteDatos?: 'SIA' | 'MOCK' | null;
+  fuenteNotas?: 'SIA' | 'SIMULADA' | null;
 }
 
 export interface Semaforo {

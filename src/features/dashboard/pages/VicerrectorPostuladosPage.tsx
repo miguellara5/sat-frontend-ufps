@@ -51,6 +51,7 @@ export default function VicerrectorPostuladosPage() {
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState('');
   const [filtroEstado,  setFiltroEstado]  = useState('');
+  const [filtroOrigen,  setFiltroOrigen]  = useState<'' | 'SISTEMA_AC012' | 'MANUAL'>('');
 
   const [selected,              setSelected]              = useState<PostulacionBackend | null>(null);
   const [modalType,             setModalType]             = useState<ModalType | null>(null);
@@ -61,7 +62,7 @@ export default function VicerrectorPostuladosPage() {
   const [sortKey,  setSortKey]  = useState<SortKey>('createdAt');
   const [sortDir,  setSortDir]  = useState<SortDir>('desc');
   const [page,     setPage]     = useState(1);
-  const [prevFiltroEstado, setPrevFiltroEstado] = useState(filtroEstado);
+  const [prevFiltroKey, setPrevFiltroKey] = useState('');
 
   useEffect(() => { loadPostulaciones(); }, []);
 
@@ -82,11 +83,17 @@ export default function VicerrectorPostuladosPage() {
   const citaAgendada = postulaciones.filter((p) => p.status === 'NOTIFICADO_PARA_CITA').length;
   const atendidos    = postulaciones.filter((p) => p.status === 'ATENDIDO').length;
 
+  const esAutomaticaAc012 = (p: PostulacionBackend) =>
+    p.origin === 'SISTEMA_AC012' || (p.applicantRole === 'SISTEMA' && p.applicantCode === 'SISTEMA_AC012');
+
   const lista = useMemo(() => (
-    filtroEstado
-      ? postulaciones.filter((p) => p.status === filtroEstado)
-      : postulaciones
-  ), [postulaciones, filtroEstado]);
+    postulaciones.filter((p) => {
+      if (filtroEstado && p.status !== filtroEstado) return false;
+      if (filtroOrigen === 'SISTEMA_AC012' && !esAutomaticaAc012(p)) return false;
+      if (filtroOrigen === 'MANUAL' && esAutomaticaAc012(p)) return false;
+      return true;
+    })
+  ), [postulaciones, filtroEstado, filtroOrigen]);
 
   function openModal(p: PostulacionBackend, type: ModalType) {
     setSelected(p);
@@ -115,8 +122,9 @@ export default function VicerrectorPostuladosPage() {
     return ((a.createdAt ?? '') < (b.createdAt ?? '') ? -1 : 1) * dir;
   }), [lista, sortKey, sortDir]);
 
-  if (filtroEstado !== prevFiltroEstado) {
-    setPrevFiltroEstado(filtroEstado);
+  const filtroKey = `${filtroEstado}|${filtroOrigen}`;
+  if (filtroKey !== prevFiltroKey) {
+    setPrevFiltroKey(filtroKey);
     if (page !== 1) setPage(1);
   }
 
@@ -200,27 +208,42 @@ export default function VicerrectorPostuladosPage() {
         <PostulacionesStatCard label="Atendidos"              value={atendidos}    color="text-blue-600"  bg="bg-blue-50"   border="border-blue-200"  />
       </div>
 
-      {}
-      <div className="flex gap-2 flex-wrap">
-        {[
-          { key: '',                     label: 'Todos' },
-          { key: 'EN_REVISION',          label: 'Pendiente revisión' },
-          { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
-          { key: 'ATENDIDO',             label: 'Atendido' },
-          { key: 'RECHAZADO',            label: 'Rechazado' },
-        ].map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => setFiltroEstado(key)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-              filtroEstado === key
-                ? 'bg-red-600 text-white border-red-600'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-red-300'
-            }`}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex gap-2 flex-wrap">
+          {[
+            { key: '',                     label: 'Todos' },
+            { key: 'EN_REVISION',          label: 'Pendiente revisión' },
+            { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
+            { key: 'ATENDIDO',             label: 'Atendido' },
+            { key: 'RECHAZADO',            label: 'Rechazado' },
+          ].map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setFiltroEstado(key)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                filtroEstado === key
+                  ? 'bg-red-600 text-white border-red-600'
+                  : 'bg-white text-gray-600 border-gray-200 hover:border-red-300'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <label className="flex items-center gap-2 text-xs font-semibold text-gray-500">
+          <span>Origen</span>
+          <select
+            aria-label="Filtrar por origen"
+            value={filtroOrigen}
+            onChange={(e) => setFiltroOrigen(e.target.value as '' | 'SISTEMA_AC012' | 'MANUAL')}
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 bg-white text-gray-700 focus:outline-none focus:border-red-300"
           >
-            {label}
-          </button>
-        ))}
+            <option value="">Todos los orígenes</option>
+            <option value="SISTEMA_AC012">Automática · AC012</option>
+            <option value="MANUAL">Manual</option>
+          </select>
+        </label>
       </div>
 
       {/* Tabla */}
@@ -282,7 +305,14 @@ export default function VicerrectorPostuladosPage() {
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
-                        <p className="font-semibold text-gray-800">{p.studentName}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-semibold text-gray-800">{p.studentName}</p>
+                          {esAutomaticaAc012(p) && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-900 text-white">
+                              Automática · AC012
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-gray-400">{p.studentCode} · {p.programCode}</p>
                       </td>
                       <td className="px-6 py-4 max-w-[200px]">

@@ -409,6 +409,10 @@ export const PerfilEstudianteUnificadoPage = ({
               {riskOverview?.esAc012 && (
                 <Badge color="red">AC012 · Matrícula condicional</Badge>
               )}
+              {(riskOverview?.fuenteNotas === 'SIMULADA' ||
+                courses.some((c) => c.fuenteNotas === 'SIMULADA')) && (
+                <Badge color="amber">Notas simuladas</Badge>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-gray-500">

@@ -81,4 +81,53 @@ describe('VicerrectorEstudiantesTable - estado activo nullable', () => {
     expect(screen.getByText('Sin dato')).toBeInTheDocument();
     expect(screen.getByText('Inactivo')).toBeInTheDocument();
   });
+
+  it('muestra badge Notas simuladas solo cuando fuenteNotas es SIMULADA', () => {
+    render(
+      <MemoryRouter>
+        <VicerrectorEstudiantesTable
+          periodoLabel="2026-I"
+          estudiantes={[
+            {
+              codigoEstudiante: '1152100',
+              documento: '1090001',
+              nombre: 'Laura',
+              apellido: 'Pinto',
+              programa: '115',
+              nombrePrograma: 'INGENIERÍA DE SISTEMAS',
+              nivelRiesgo: 'AC012',
+              nivelRiesgoLabel: 'AC012',
+              promedio: 2.4,
+              esAc012: true,
+              estado: 'MATRICULADO',
+              activo: true,
+              periodo: '2026-I',
+              fuenteDatos: 'SIA',
+              fuenteNotas: 'SIMULADA',
+            },
+            {
+              codigoEstudiante: '1152101',
+              documento: '1090002',
+              nombre: 'Carlos',
+              apellido: 'Real',
+              programa: '115',
+              nombrePrograma: 'INGENIERÍA DE SISTEMAS',
+              nivelRiesgo: 'VERDE',
+              nivelRiesgoLabel: 'Sin riesgo',
+              promedio: 4.1,
+              esAc012: false,
+              estado: 'MATRICULADO',
+              activo: true,
+              periodo: '2026-I',
+              fuenteDatos: 'SIA',
+              fuenteNotas: 'SIA',
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+
+    const badges = screen.getAllByText('Notas simuladas');
+    expect(badges).toHaveLength(1);
+  });
 });
