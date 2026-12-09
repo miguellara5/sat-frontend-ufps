@@ -16,6 +16,8 @@ vi.mock('../services/perfilEstudianteService', () => ({
   perfilEstudianteService: {
     getPersonalInfo: vi.fn(),
     getCourses: vi.fn(),
+    getAc012Courses: vi.fn(),
+    lookupStudentByCode: vi.fn(),
     getAcademicRecord: vi.fn(),
     getRiskData: vi.fn(),
     getFollowupData: vi.fn(),
@@ -96,6 +98,7 @@ describe('PerfilEstudianteUnificadoPage por rol', () => {
       contactUnavailable: false,
     });
     vi.mocked(perfilEstudianteService.getCourses).mockResolvedValue(MOCK_COURSES);
+    vi.mocked(perfilEstudianteService.getAc012Courses).mockResolvedValue([]);
     vi.mocked(perfilEstudianteService.getAcademicRecord).mockResolvedValue(MOCK_RECORD);
     vi.mocked(perfilEstudianteService.getRiskData).mockResolvedValue({
       overview: {
@@ -345,6 +348,102 @@ describe('PerfilEstudianteUnificadoPage por rol', () => {
     await user.click(screen.getByTestId('profile-tab-academico'));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /reintentar/i })).toBeInTheDocument();
+    });
+  });
+
+  it('muestra sección Materias en AC012 con datos y badge de fuente cuando esAc012 es true', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 'jp-1',
+        username: 'jefe.plan@ufps.edu.co',
+        email: 'jefe.plan@ufps.edu.co',
+        nombre: 'Jefe de Plan',
+        rol: 'JEFE_DE_PLAN',
+      },
+      token: 'jwt-jp',
+    });
+
+    vi.mocked(perfilEstudianteService.getRiskData).mockResolvedValueOnce({
+      overview: {
+        factors: [],
+        esAc012: true,
+        academicLevel: 'AC012',
+        programaCodigo: '115',
+        nombrePrograma: 'INGENIERÍA DE SISTEMAS',
+        promedioSnapshot: 2.3,
+        periodoSnapshot: '2026-I',
+      },
+      history: [],
+    });
+    vi.mocked(perfilEstudianteService.getAc012Courses).mockResolvedValueOnce([
+      {
+        codigo: '1155101',
+        nombre: 'CÁLCULO DIFERENCIAL',
+        creditos: 4,
+        grupo: 'A',
+        semestre: 1,
+        fuenteDatos: 'SIA',
+      },
+    ]);
+
+    renderPage('/director/estudiante/1066000005', '/director/estudiante/:estudianteId');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ac012-courses-section')).toHaveTextContent('1155101');
+    });
+
+    const section = screen.getByTestId('ac012-courses-section');
+    expect(section).toHaveTextContent('Materias en AC012');
+    expect(section).toHaveTextContent('CÁLCULO DIFERENCIAL');
+    expect(section).toHaveTextContent('4');
+    expect(section).toHaveTextContent('A');
+    expect(section).toHaveTextContent('1');
+    expect(section).toHaveTextContent('Fuente: SIA');
+  });
+
+  it('maneja estado vacío y error en la sección Materias en AC012', async () => {
+    useAuthStore.setState({
+      user: {
+        id: 'vic-1',
+        username: 'vicerrector@ufps.edu.co',
+        email: 'vicerrector@ufps.edu.co',
+        nombre: 'Vicerrector',
+        rol: 'VICERRECTOR',
+      },
+      token: 'jwt-vic',
+    });
+
+    vi.mocked(perfilEstudianteService.getRiskData).mockResolvedValue({
+      overview: {
+        factors: [],
+        esAc012: true,
+        academicLevel: 'AC012',
+        programaCodigo: '115',
+        nombrePrograma: 'INGENIERÍA DE SISTEMAS',
+        promedioSnapshot: 2.2,
+        periodoSnapshot: '2026-I',
+      },
+      history: [],
+    });
+    vi.mocked(perfilEstudianteService.getAc012Courses)
+      .mockRejectedValueOnce(new Error('502'))
+      .mockResolvedValueOnce([]);
+
+    const user = userEvent.setup();
+    renderPage('/facultades/estudiante/1066000005', '/facultades/estudiante/:estudianteId');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ac012-courses-section')).toHaveTextContent(
+        'No disponible: no se pudieron consultar las materias en AC012.',
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /reintentar/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ac012-courses-section')).toHaveTextContent(
+        'No se registran materias en AC012 para este estudiante.',
+      );
     });
   });
 });

@@ -3,6 +3,7 @@ import { GraduationCap, RefreshCw } from 'lucide-react';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
 import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
 import { JefePlanRiesgoEstudiantesTable } from '../components/JefePlanRiesgoEstudiantesTable';
+import { StudentCodeLookupBar } from '../../perfil-estudiante/components/StudentCodeLookupBar';
 import {
   NOMBRE_PROGRAMA_JEFE,
   PERIODO_SISTEMA,
@@ -155,6 +156,13 @@ export const JefePlanHomePage = () => {
 
       <div>
         <h2 className="text-sm font-semibold text-gray-700 mb-3">Estudiantes del programa · {periodo}</h2>
+        <div className="mb-4">
+          <StudentCodeLookupBar
+            buildProfilePath={(codigo) => `/director/estudiante/${codigo}`}
+            fromPath="/director/inicio"
+            description="Consulta el perfil de cualquier estudiante de tu programa registrado en el SIA ingresando su código."
+          />
+        </div>
         {loading ? (
           <div className="flex justify-center py-16 text-gray-400 text-sm">Cargando datos del programa...</div>
         ) : (

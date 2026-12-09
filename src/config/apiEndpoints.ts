@@ -81,6 +81,9 @@ export const API_ENDPOINTS = {
     programas: '/sia/programas',
     facultades: '/sia/facultades',
     periodos: '/sia/periodos',
+    estudianteByCode: (codigo: string) => `/sia/estudiantes/${encodeURIComponent(codigo)}`,
+    estudianteCursosAc012: (codigo: string) =>
+      `/sia/estudiantes/${encodeURIComponent(codigo)}/cursos/ac012`,
     materiasRiesgo: (programa: string) => `/sia/programas/${programa}/materias/riesgo`,
     cursoEstudiantes: (programa: string, curso: string, grupo: string) =>
       `/sia/programas/${programa}/cursos/${curso}/grupos/${grupo}/estudiantes`,
