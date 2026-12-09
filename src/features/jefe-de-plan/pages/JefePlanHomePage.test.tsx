@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../store/authStore';
 
 vi.mock('../../alerts/services/riesgoService', () => ({
   riesgoService: {
+    getPeriodos: vi.fn(),
     sync: vi.fn(),
     porPrograma: vi.fn(),
   },
@@ -27,9 +28,13 @@ describe('JefePlanHomePage - carga rápida de snapshots', () => {
       },
       token: 'jwt-test',
     });
+    vi.mocked(riesgoService.getPeriodos).mockResolvedValue([
+      { id: '2026-II', nombre: '2026-II (Actual)', esActual: true, ano: 2026, semestre: 2, estado: 'ACTIVO' },
+      { id: '2026-I', nombre: '2026-I', esActual: false, ano: 2026, semestre: 1, estado: 'CERRADO' },
+    ]);
     vi.mocked(riesgoService.sync).mockResolvedValue({
       programa: '115',
-      periodo: '2026-I',
+      periodo: '2026-II',
       sincronizados: 10,
     });
   });
@@ -37,7 +42,7 @@ describe('JefePlanHomePage - carga rápida de snapshots', () => {
   it('no llama sync al montar cuando ya hay datos y sí lo llama al pulsar Sincronizar SIA', async () => {
     const user = userEvent.setup();
     vi.mocked(riesgoService.porPrograma).mockResolvedValue({
-      periodo: '2026-I',
+      periodo: '2026-II',
       semaforo: { sinRiesgo: 5, leve: 2, moderado: 1, critico: 1, ac012: 1 },
       total: 10,
       estudiantes: [],
@@ -57,20 +62,20 @@ describe('JefePlanHomePage - carga rápida de snapshots', () => {
 
     await user.click(screen.getByRole('button', { name: /sincronizar sia/i }));
     await waitFor(() => {
-      expect(riesgoService.sync).toHaveBeenCalledWith('115', '2026-I');
+      expect(riesgoService.sync).toHaveBeenCalledWith('115', '2026-II');
     });
   });
 
   it('llama sync automáticamente al montar cuando porPrograma retorna total 0', async () => {
     vi.mocked(riesgoService.porPrograma)
       .mockResolvedValueOnce({
-        periodo: '2026-I',
+        periodo: '2026-II',
         semaforo: { sinRiesgo: 0, leve: 0, moderado: 0, critico: 0, ac012: 0 },
         total: 0,
         estudiantes: [],
       })
       .mockResolvedValueOnce({
-        periodo: '2026-I',
+        periodo: '2026-II',
         semaforo: { sinRiesgo: 5, leve: 2, moderado: 1, critico: 1, ac012: 1 },
         total: 10,
         estudiantes: [],
@@ -83,7 +88,7 @@ describe('JefePlanHomePage - carga rápida de snapshots', () => {
     );
 
     await waitFor(() => {
-      expect(riesgoService.sync).toHaveBeenCalledWith('115', '2026-I');
+      expect(riesgoService.sync).toHaveBeenCalledWith('115', '2026-II');
     });
   });
 });

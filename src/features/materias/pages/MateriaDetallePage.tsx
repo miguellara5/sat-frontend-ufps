@@ -8,6 +8,7 @@ import type { Materia, EstudianteMateria } from '../types';
 import { siaDocenteService }     from '../services/siaDocenteService';
 import { riesgoService }         from '../../alerts/services/riesgoService';
 import { useAuthStore }          from '../../../store/authStore';
+import { usePeriodoActual }      from '../../shared/hooks/usePeriodoActual';
 
 /** Parsea el id compuesto "codCarMat-codMatMat-grupo" en sus tres partes. */
 function parseId(id: string): [string, string, string] | null {
@@ -20,13 +21,12 @@ function parseId(id: string): [string, string, string] | null {
   return [codCarMat, codMatMat, grupo];
 }
 
-const PERIODO = '2026-I';
-
 export const MateriaDetallePage = () => {
   const { id }                     = useParams<{ id: string }>();
   const location                   = useLocation();
   const materiaState                = (location.state as { materia?: Materia } | null)?.materia;
   const email                      = useAuthStore((s) => s.user?.username ?? '');
+  const { periodoActual }          = usePeriodoActual();
 
   const [materia, setMateria]         = useState<Materia | undefined>(materiaState);
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
@@ -58,13 +58,13 @@ export const MateriaDetallePage = () => {
     (async () => {
       const docenteCodigo =
         materia?.docenteId || (await siaDocenteService.getDocentePorEmail(email))?.codigo;
-      await riesgoService.sync(codCarMat, PERIODO).catch(() => undefined);
+      await riesgoService.sync(codCarMat, periodoActual).catch(() => undefined);
       const enriched = await siaDocenteService.getEstudiantesEnCurso(
         codCarMat,
         codMatMat,
         grupo,
         docenteCodigo,
-        PERIODO,
+        periodoActual,
       );
       setEstudiantes(enriched);
     })()
@@ -73,7 +73,7 @@ export const MateriaDetallePage = () => {
       })
       .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, email]);
+  }, [id, email, periodoActual]);
 
   const counts = useMemo(() => ({
     total:    estudiantes.length,
@@ -105,7 +105,7 @@ export const MateriaDetallePage = () => {
         <div className="flex items-center gap-3 mt-2 text-sm text-gray-500">
           <span className="font-medium text-gray-700">Grupo {materia?.grupo ?? parsed[2]}</span>
           <span className="text-gray-300">|</span>
-          <span>Semestre {materia?.semestre ?? '2026-I'}</span>
+          <span>Semestre {materia?.semestre ?? periodoActual}</span>
         </div>
       </div>
 

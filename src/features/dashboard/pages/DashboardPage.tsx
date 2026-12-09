@@ -21,6 +21,7 @@ import { Spinner } from '../../../components/ui/Spinner';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { getEstadoEstudianteDisplay } from '../../../utils/estadoEstudiante';
 import { StudentCodeLookupBar } from '../../perfil-estudiante/components/StudentCodeLookupBar';
+import { usePeriodoActual } from '../../shared/hooks/usePeriodoActual';
 
 // ── Semáforo Card (usado en PsicologoDashboard si se necesita) ─────────────────
 
@@ -89,15 +90,7 @@ function RiesgoCounts({ riesgo }: { riesgo: RiesgoCount }) {
   );
 }
 
-// ── Períodos disponibles ─────────────────────────────────────────────────────────────
-
-const PERIODOS_LISTA = [
-  { id: '2026-I',  label: '2026-I',  actual: true  },
-  { id: '2025-II', label: '2025-II', actual: false },
-  { id: '2025-I',  label: '2025-I',  actual: false },
-  { id: '2024-II', label: '2024-II', actual: false },
-  { id: '2024-I',  label: '2024-I',  actual: false },
-];
+// ── Semáforo ─────────────────────────────────────────────────────────────────
 
 const SEMAFORO_CFG = [
   { key: 'AMARILLO' as const, label: 'Riesgo Leve',          bg: 'bg-yellow-50', border: 'border-yellow-200', color: 'text-yellow-700', dot: 'bg-yellow-400' },
@@ -118,13 +111,12 @@ function InstitucionalDashboard() {
   const navigate = useNavigate();
   const rol = useAuthStore((s) => s.user?.rol ?? '');
   const basePath = rol === 'VICERRECTOR' ? '/facultades' : '/dashboard';
-  const PERIODO_ACTUAL = '2026-I';
+  const { periodoActual, periodos: periodosCatalogo } = usePeriodoActual();
 
   const [nav, setNav]                               = useState<NavInstitucional>({ tipo: 'facultades' });
   const [snapshotsTodos, setSnapshotsTodos]         = useState<EstudianteRiesgoSnapshot[]>([]);
   const [ultimaSincronizacion, setUltimaSincronizacion] = useState<string | null>(null);
   const [facultades, setFacultades]                 = useState<FacultadSia[]>([]);
-  const [periodos, setPeriodos]                     = useState<{ id: string; label: string; actual: boolean }[]>(PERIODOS_LISTA);
   const [estudiantesPeriodo, setEstudiantesPeriodo] = useState<EstudianteRiesgoSnapshot[]>([]);
   const [loading, setLoading]                       = useState(true);
   const [syncing, setSyncing]                       = useState(false);
@@ -134,33 +126,33 @@ function InstitucionalDashboard() {
   const [filtroNivel, setFiltroNivel]               = useState<string>('');
   const [busqueda, setBusqueda]                     = useState('');
 
+  const periodos = useMemo(
+    () =>
+      periodosCatalogo.map((p) => ({
+        id: p.id,
+        label: p.nombre,
+        actual: p.esActual,
+      })),
+    [periodosCatalogo],
+  );
+
   useEffect(() => {
     let cancelled = false;
     const init = async () => {
       setLoading(true);
       try {
-        const [facs, pers, inicial] = await Promise.all([
+        const [facs, inicial] = await Promise.all([
           riesgoService.getFacultades(),
-          riesgoService.getPeriodos(),
-          riesgoService.todos(PERIODO_ACTUAL),
+          riesgoService.todos(periodoActual),
         ]);
         if (!cancelled) {
           setFacultades(facs);
-          if (pers && pers.length > 0) {
-            setPeriodos(
-              pers.map((p) => ({
-                id: p.id,
-                label: p.nombre,
-                actual: p.esActual,
-              })),
-            );
-          }
         }
         let r = inicial;
         if (!r || r.total === 0) {
           const programas = await riesgoService.getProgramas();
-          await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
-          r = await riesgoService.todos(PERIODO_ACTUAL);
+          await Promise.allSettled(programas.map((p) => riesgoService.sync(p, periodoActual)));
+          r = await riesgoService.todos(periodoActual);
         }
         if (!cancelled && r) {
           setSnapshotsTodos(r.estudiantes);
@@ -172,15 +164,15 @@ function InstitucionalDashboard() {
     };
     init();
     return () => { cancelled = true; };
-  }, []);
+  }, [periodoActual]);
 
   const sincronizar = async () => {
     setSyncing(true);
     setAc012Error(null);
     try {
       const programas = await riesgoService.getProgramas();
-      await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
-      const r = await riesgoService.todos(PERIODO_ACTUAL);
+      await Promise.allSettled(programas.map((p) => riesgoService.sync(p, periodoActual)));
+      const r = await riesgoService.todos(periodoActual);
       if (r) {
         setSnapshotsTodos(r.estudiantes);
         setUltimaSincronizacion(r.ultimaSincronizacion ?? null);
@@ -188,7 +180,7 @@ function InstitucionalDashboard() {
 
       if (rol === 'VICERRECTOR') {
         try {
-          const resumen = await postulacionService.ejecutarPostulacionAutomaticaAc012(PERIODO_ACTUAL);
+          const resumen = await postulacionService.ejecutarPostulacionAutomaticaAc012(periodoActual);
           setAc012Resumen(resumen);
         } catch {
           setAc012Resumen(null);
@@ -568,7 +560,7 @@ const PSICOLOGO_SEMAFORO = [
 
 function PsicologoDashboard() {
   const navigate = useNavigate();
-  const PERIODO_ACTUAL = '2026-I';
+  const { periodoActual } = usePeriodoActual();
 
   const [estudiantes,  setEstudiantes]  = useState<EstudianteRiesgoSnapshot[]>([]);
   const [ultimaSincronizacion, setUltimaSincronizacion] = useState<string | null>(null);
@@ -582,11 +574,11 @@ function PsicologoDashboard() {
     const init = async () => {
       setLoading(true);
       try {
-        let r = await riesgoService.todos(PERIODO_ACTUAL);
+        let r = await riesgoService.todos(periodoActual);
         if (!r || r.total === 0) {
           const programas = await riesgoService.getProgramas();
-          await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
-          r = await riesgoService.todos(PERIODO_ACTUAL);
+          await Promise.allSettled(programas.map((p) => riesgoService.sync(p, periodoActual)));
+          r = await riesgoService.todos(periodoActual);
         }
         if (!cancelled && r) {
           setEstudiantes(r.estudiantes);
@@ -598,14 +590,14 @@ function PsicologoDashboard() {
     };
     init();
     return () => { cancelled = true; };
-  }, []);
+  }, [periodoActual]);
 
   const sincronizar = async () => {
     setSyncing(true);
     try {
       const programas = await riesgoService.getProgramas();
-      await Promise.allSettled(programas.map((p) => riesgoService.sync(p, PERIODO_ACTUAL)));
-      const r = await riesgoService.todos(PERIODO_ACTUAL);
+      await Promise.allSettled(programas.map((p) => riesgoService.sync(p, periodoActual)));
+      const r = await riesgoService.todos(periodoActual);
       if (r) {
         setEstudiantes(r.estudiantes);
         setUltimaSincronizacion(r.ultimaSincronizacion ?? null);

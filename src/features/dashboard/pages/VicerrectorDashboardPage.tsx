@@ -4,14 +4,16 @@ import { RolePageHeader } from '../../../components/layout/RolePageHeader';
 import { RiskSummaryCards } from '../../materias/components/RiskSummaryCards';
 import { VicerrectorEstudiantesTable } from '../components/VicerrectorEstudiantesTable';
 import { riesgoService, type RiesgoListResponse } from '../../alerts/services/riesgoService';
-import { PERIODO_SISTEMA, PERIODOS_PROGRAMA, type PeriodoPrograma } from '../../jefe-de-plan/config/programaJefeDePlan';
 import { actividadService, type Actividad } from '../../institucional/services/actividadService';
+import { usePeriodoActual } from '../../shared/hooks/usePeriodoActual';
 
-const PERIODO_DEFAULT = PERIODO_SISTEMA;
 const TODOS_PROGRAMAS = ['2116', '2117', '115', '2119', '2120', '2121'];
 
 export const VicerrectorDashboardPage = () => {
-  const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_DEFAULT);
+  const { periodoActual, periodos: periodosCatalogo } = usePeriodoActual();
+  const [periodoSeleccionado, setPeriodoSeleccionado] = useState<string | null>(null);
+  const periodo = periodoSeleccionado ?? periodoActual;
+  const periodosDisponibles = periodosCatalogo.map((p) => p.id);
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -111,13 +113,13 @@ export const VicerrectorDashboardPage = () => {
       <div>
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Período académico</p>
         <div className="flex flex-wrap gap-2">
-          {PERIODOS_PROGRAMA.map((p) => {
+          {periodosDisponibles.map((p) => {
             const active = periodo === p;
             return (
               <button
                 key={p}
                 type="button"
-                onClick={() => setPeriodo(p)}
+                onClick={() => setPeriodoSeleccionado(p)}
                 className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border-2 ${
                   active
                     ? 'text-white border-transparent shadow-sm'
@@ -126,7 +128,7 @@ export const VicerrectorDashboardPage = () => {
                 style={active ? { backgroundColor: '#C0392B' } : {}}
               >
                 {p}
-                {p === PERIODO_SISTEMA && (
+                {p === periodoActual && (
                   <span className={`ml-1.5 text-[10px] font-bold uppercase ${active ? 'text-white/90' : 'text-gray-400'}`}>
                     (actual)
                   </span>

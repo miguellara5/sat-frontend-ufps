@@ -86,7 +86,7 @@ describe('MateriaDetallePage', () => {
           promedio: 1.9,
           esAc012: false,
           estado: 'MATRICULADO',
-          periodo: '2026-I',
+          periodo: '2026-II',
         },
       ],
     });
@@ -104,7 +104,7 @@ describe('MateriaDetallePage', () => {
                 grupo: 'A',
                 programa: 'INGENIERÍA DE SISTEMAS',
                 totalEstudiantes: 2,
-                semestre: '2026-I',
+                semestre: '2026-II',
                 docenteId: 'DOC-77',
               },
             },
@@ -122,7 +122,7 @@ describe('MateriaDetallePage', () => {
       expect(screen.getByText('1151002')).toBeInTheDocument();
     });
 
-    expect(spyPorDocente).toHaveBeenCalledWith('DOC-77', '2026-I');
+    expect(spyPorDocente).toHaveBeenCalledWith('DOC-77', '2026-II');
 
     const filaLaura = screen.getByText('1151001').closest('tr')!;
     expect(filaLaura).toHaveTextContent('Crítico');

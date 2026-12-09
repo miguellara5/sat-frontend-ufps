@@ -14,6 +14,7 @@ import { DonutChartWidget } from '../components/widgets/DonutChartWidget';
 import { BarChartWidget } from '../components/widgets/BarChartWidget';
 import { Spinner } from '../../../components/ui/Spinner';
 import { useAuthStore } from '../../../store/authStore';
+import { usePeriodoActual } from '../../shared/hooks/usePeriodoActual';
 import {
   FileText,
   Search,
@@ -24,6 +25,7 @@ import {
 
 export const ReportesDashboardPage = () => {
   const user = useAuthStore((s) => s.user);
+  const { periodoActual } = usePeriodoActual();
   const isScopedJefeDePlan = useMemo(() => {
     if (!user) return false;
     const activeRol = user.rol?.toUpperCase();
@@ -185,7 +187,7 @@ export const ReportesDashboardPage = () => {
               Dashboard Institucional · Métricas Clave
             </h2>
             <span className="text-xs text-gray-400 font-normal ml-1">
-              · Período 2026-I
+              · Período {periodoActual}
             </span>
           </div>
 

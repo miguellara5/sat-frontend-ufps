@@ -3,6 +3,7 @@ import type {
   ReportData,
   ReportFilterParams,
 } from '../types/reportTypes';
+import { FALLBACK_PERIODO_ACTUAL } from '../../shared/hooks/usePeriodoActual';
 
 export const MOCK_REPORT_CATALOG: ReportMetadata[] = [
   {
@@ -49,10 +50,10 @@ export const MOCK_REPORT_CATALOG: ReportMetadata[] = [
 
 export const MOCK_DASHBOARD_REPORT: ReportData = {
   title: 'Dashboard de riesgo institucional',
-  subtitle: 'Vista Vicerrector · Período 2026-I',
+  subtitle: `Vista Vicerrector · Período ${FALLBACK_PERIODO_ACTUAL}`,
   generatedAt: new Date().toISOString(),
   filters: [
-    { label: 'Período', value: '2026-I' },
+    { label: 'Período', value: FALLBACK_PERIODO_ACTUAL },
     { label: 'Facultad', value: 'Todas' },
     { label: 'Programa', value: 'Todos' },
     { label: 'Nivel de riesgo', value: 'Todos' },
@@ -198,10 +199,10 @@ export const MOCK_DASHBOARD_REPORT: ReportData = {
 
 export const MOCK_RISK_STUDENTS_REPORT: ReportData = {
   title: 'Listado de Priorización de Riesgo Académico',
-  subtitle: 'Estudiantes ordenados por rendimiento académico y condición de alerta · Período 2026-I',
+  subtitle: `Estudiantes ordenados por rendimiento académico y condición de alerta · Período ${FALLBACK_PERIODO_ACTUAL}`,
   generatedAt: new Date().toISOString(),
   filters: [
-    { label: 'Período', value: '2026-I' },
+    { label: 'Período', value: FALLBACK_PERIODO_ACTUAL },
     { label: 'Programa', value: 'Todos' },
     { label: 'Nivel de riesgo', value: 'Todos' },
   ],
@@ -368,7 +369,7 @@ const PROGRAM_SEEDS: ProgramSeedData[] = [
 ];
 
 export const buildMockRiskSummaryReport = (params?: ReportFilterParams): ReportData => {
-  const period = params?.period ?? '2026-I';
+  const period = params?.period ?? FALLBACK_PERIODO_ACTUAL;
   const facultyParam = params?.faculty ?? 'ALL';
   const programParam = params?.program ?? 'ALL';
 
@@ -510,11 +511,11 @@ export const MOCK_RISK_SUMMARY_REPORT: ReportData = buildMockRiskSummaryReport()
 
 export const MOCK_STUDENT_TIMELINE_REPORT: ReportData = {
   title: 'Trazabilidad de actividades de seguimiento',
-  subtitle: 'Línea de tiempo cronológica por estudiante · Período 2026-I',
+  subtitle: `Línea de tiempo cronológica por estudiante · Período ${FALLBACK_PERIODO_ACTUAL}`,
   generatedAt: new Date().toISOString(),
   filters: [
     { label: 'Código', value: '1151901' },
-    { label: 'Período', value: '2026-I' },
+    { label: 'Período', value: FALLBACK_PERIODO_ACTUAL },
   ],
   widgets: [
     {
@@ -564,13 +565,13 @@ export const MOCK_STUDENT_TIMELINE_REPORT: ReportData = {
 
 export const MOCK_UNATTENDED_RISK_REPORT: ReportData = {
   title: 'Estudiantes en riesgo sin seguimiento',
-  subtitle: 'Estudiantes en nivel de riesgo moderado o crítico sin intervenciones recientes · Período 2026-I',
+  subtitle: `Estudiantes en nivel de riesgo moderado o crítico sin intervenciones recientes · Período ${FALLBACK_PERIODO_ACTUAL}`,
   generatedAt: new Date().toISOString(),
   filters: [
     { label: 'Programa', value: 'Todos' },
     { label: 'Nivel de riesgo', value: 'Moderado y Crítico' },
     { label: 'Días sin atención', value: '>= 30 días' },
-    { label: 'Período', value: '2026-I' },
+    { label: 'Período', value: FALLBACK_PERIODO_ACTUAL },
   ],
   widgets: [
     {
@@ -652,7 +653,7 @@ export const MOCK_UNATTENDED_RISK_REPORT: ReportData = {
 
 export const MOCK_WELFARE_APPLICATIONS_REPORT: ReportData = {
   title: 'Postulaciones a bienestar',
-  subtitle: 'Métricas de gestión, embudo de estados y listado nominal · Período 2026-I',
+  subtitle: `Métricas de gestión, embudo de estados y listado nominal · Período ${FALLBACK_PERIODO_ACTUAL}`,
   generatedAt: new Date().toISOString(),
   filters: [
     { label: 'Programa', value: 'Todos' },

@@ -18,11 +18,13 @@ import { BarChartWidget } from '../components/widgets/BarChartWidget';
 import { TableReportWidget } from '../components/widgets/TableReportWidget';
 import { Spinner } from '../../../components/ui/Spinner';
 import { useAuthStore } from '../../../store/authStore';
+import { usePeriodoActual } from '../../shared/hooks/usePeriodoActual';
 import { ChevronLeft, Calendar, Clock, AlertCircle } from 'lucide-react';
 
 export const ReportViewerPage = () => {
   const { reportId } = useParams<{ reportId: string }>();
   const user = useAuthStore((s) => s.user);
+  const { periodoActual } = usePeriodoActual();
 
   const isScopedJefeDePlan = useMemo(() => {
     if (!user) return false;
@@ -44,8 +46,8 @@ export const ReportViewerPage = () => {
   const [isFiltering, setIsFiltering] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [currentFilters, setCurrentFilters] = useState<ReportFilterParams>({
-    period: '2026-I',
+  const [currentFilters, setCurrentFilters] = useState<ReportFilterParams>(() => ({
+    period: periodoActual,
     faculty: 'ALL',
     program: 'ALL',
     riskLevel: 'ALL',
@@ -53,7 +55,7 @@ export const ReportViewerPage = () => {
     applicantRole: 'ALL',
     studentCode: '',
     daysWithoutAttention: '',
-  });
+  }));
 
   // Cargar metadatos del catálogo
   useEffect(() => {

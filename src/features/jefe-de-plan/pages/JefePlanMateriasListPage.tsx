@@ -15,10 +15,10 @@ import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { riesgoService } from '../../alerts/services/riesgoService';
 import { Badge } from '../../../components/ui/Badge';
 import { useAuthStore } from '../../../store/authStore';
+import { usePeriodoActual } from '../../shared/hooks/usePeriodoActual';
 import {
   COD_PROGRAMA_JEFE,
   NOMBRE_PROGRAMA_JEFE,
-  PERIODO_SISTEMA,
 } from '../config/programaJefeDePlan';
 import materiasData from '../../materias/mocks/materias.json';
 
@@ -46,6 +46,7 @@ function cursoToMateria(
   c: CursoSia,
   semestreFallback: number,
   codPrograma: string,
+  periodoActual: string,
 ): MateriaConFuente {
   const semestrePlan =
     typeof c.semestre === 'number' && c.semestre > 0 ? c.semestre : semestreFallback;
@@ -61,7 +62,7 @@ function cursoToMateria(
     grupo,
     programa: NOMBRE_PROGRAMA_JEFE,
     totalEstudiantes: 0,
-    semestre: PERIODO_SISTEMA,
+    semestre: periodoActual,
     docenteId,
     docenteNombre: c.nombreDocente
       ? `${c.nombreDocente} ${c.apellidoDocente ?? ''}`.trim()
@@ -83,6 +84,7 @@ function mockToMateriasConFuente(): MateriaConFuente[] {
 export const JefePlanMateriasListPage = () => {
   const programaSesion = useAuthStore((s) => s.user?.programa);
   const codPrograma = programaSesion?.trim() || COD_PROGRAMA_JEFE;
+  const { periodoActual } = usePeriodoActual();
 
   const [semestreSeleccionado, setSemestreSeleccionado] = useState<string>('TODOS');
 
@@ -119,7 +121,7 @@ export const JefePlanMateriasListPage = () => {
         const r = await siaApi.get<CursoSia[]>(
           API_ENDPOINTS.sia.programaSemestreCursos(codPrograma, String(sem)),
         );
-        return (r.data ?? []).map((c) => cursoToMateria(c, sem, codPrograma));
+        return (r.data ?? []).map((c) => cursoToMateria(c, sem, codPrograma, periodoActual));
       },
       staleTime: 5 * 60 * 1000,
       retry: false,
@@ -127,8 +129,8 @@ export const JefePlanMateriasListPage = () => {
   });
 
   const riesgoQuery = useQuery({
-    queryKey: ['jefe-materias', 'riesgo', codPrograma, PERIODO_SISTEMA],
-    queryFn: () => riesgoService.porPrograma(codPrograma, PERIODO_SISTEMA),
+    queryKey: ['jefe-materias', 'riesgo', codPrograma, periodoActual],
+    queryFn: () => riesgoService.porPrograma(codPrograma, periodoActual),
     staleTime: 2 * 60 * 1000,
     retry: false,
   });
@@ -200,7 +202,7 @@ export const JefePlanMateriasListPage = () => {
             Materias del Plan de Estudios
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Programa {codPrograma} · Periodo {PERIODO_SISTEMA} · {materias.length} materias
+            Programa {codPrograma} · Periodo {periodoActual} · {materias.length} materias
           </p>
         </div>
 

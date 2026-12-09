@@ -8,6 +8,7 @@ import { riesgoService }         from '../../alerts/services/riesgoService';
 import { JefePlanEstudiantesTable } from '../components/JefePlanEstudiantesTable';
 import { LoadingState }          from '../../../components/feedback/LoadingState';
 import { usePostulacionesStore } from '../../../store/postulacionesStore';
+import { usePeriodoActual }      from '../../shared/hooks/usePeriodoActual';
 
 /** Parsea "codCarMat-codMatMat-grupo" */
 function parseId(id: string): [string, string, string] | null {
@@ -26,8 +27,6 @@ const NIVEL_MAP: Record<string, NivelRiesgo> = {
   VERDE:    null,
 };
 
-const PERIODO = '2026-I';
-
 function normalizarCodigo(valor: string): string {
   const limpio = `${valor ?? ''}`.trim();
   if (/^\d+$/.test(limpio)) return limpio.replace(/^0+/, '') || '0';
@@ -38,6 +37,7 @@ export const JefePlanMateriaDetallePage = () => {
   const { id }       = useParams<{ id: string }>();
   const location     = useLocation();
   const materiaState = (location.state as { materia?: Materia } | null)?.materia;
+  const { periodoActual } = usePeriodoActual();
 
   const [estudiantes, setEstudiantes] = useState<EstudianteMateria[]>([]);
   const [loading,     setLoading]     = useState(true);
@@ -55,8 +55,8 @@ export const JefePlanMateriaDetallePage = () => {
     siaDocenteService
       .getEstudiantesEnCurso(codCarMat, codMatMat, grupo)
       .then(async (siaEsts) => {
-        await riesgoService.sync(codCarMat, PERIODO);
-        const snapshot = await riesgoService.porPrograma(codCarMat, PERIODO);
+        await riesgoService.sync(codCarMat, periodoActual);
+        const snapshot = await riesgoService.porPrograma(codCarMat, periodoActual);
         const byCodigo = new Map(snapshot.estudiantes.map((s) => [normalizarCodigo(s.codigoEstudiante), s]));
         const enriched = siaEsts.map((est) => {
           const snap = byCodigo.get(normalizarCodigo(est.codigo));
@@ -71,7 +71,7 @@ export const JefePlanMateriaDetallePage = () => {
       })
       .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, periodoActual]);
 
   // Hydrate postulaciones from the API whenever this page mounts
   useEffect(() => {
@@ -107,7 +107,7 @@ export const JefePlanMateriaDetallePage = () => {
         <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-500">
           <span className="font-medium text-gray-700">Grupo {materia?.grupo ?? parsed[2]}</span>
           <span className="text-gray-300">|</span>
-          <span>Semestre {materia?.semestre ?? '2026-I'}</span>
+          <span>Semestre {materia?.semestre ?? periodoActual}</span>
           {materia?.docenteNombre && (
             <>
               <span className="text-gray-300">|</span>
