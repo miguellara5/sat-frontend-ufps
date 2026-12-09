@@ -48,6 +48,8 @@ export const StudentCoursesSection = ({
       ? gradedCourses.reduce((sum, c) => sum + (c.cortes.definitiva ?? 0), 0) / gradedCourses.length
       : null;
 
+  const hasSimulatedGrades = courses.some((c) => c.fuenteNotas === 'SIMULADA');
+
   return (
     <div className="space-y-6">
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -76,10 +78,15 @@ export const StudentCoursesSection = ({
       <section>
         <Card className="p-4 sm:p-6 border border-gray-100 shadow-sm">
           <div className="flex items-center justify-between flex-wrap gap-2 mb-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-gray-800">
-              <BookOpen size={18} className="text-red-500" />
-              Asignaturas en curso
-            </h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-gray-800">
+                <BookOpen size={18} className="text-red-500" />
+                Asignaturas en curso
+              </h2>
+              {hasSimulatedGrades && (
+                <Badge color="amber">Notas simuladas</Badge>
+              )}
+            </div>
             <span className="text-xs text-gray-400">
               Haz clic en una materia para desplegar su detalle
             </span>

@@ -53,6 +53,8 @@ export interface StudentCourse {
   examenFinal?: number | null;
   habilitacion?: number | null;
   definitiva?: number | null;
+  fuenteDatos?: 'SIA' | 'MOCK' | null;
+  fuenteNotas?: 'SIA' | 'SIMULADA' | null;
 }
 
 export interface CourseCutGrades {
@@ -210,6 +212,8 @@ export interface StudentRiskOverview {
   nombrePrograma: string | null;
   promedioSnapshot: number | null;
   periodoSnapshot: string | null;
+  fuenteDatos?: 'SIA' | 'MOCK' | null;
+  fuenteNotas?: 'SIA' | 'SIMULADA' | null;
 }
 
 export type TimelineEventType =
