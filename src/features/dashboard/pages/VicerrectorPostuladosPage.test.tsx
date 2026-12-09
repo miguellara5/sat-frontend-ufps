@@ -131,4 +131,44 @@ describe('VicerrectorPostuladosPage', () => {
       );
     });
   });
+
+  it('muestra badge Automática · AC012 y filtra por origen en Vicerrector', async () => {
+    const user = userEvent.setup();
+    vi.mocked(followupApi.get).mockResolvedValueOnce({
+      data: [
+        ...MOCK_POSTULACIONES,
+        {
+          id: 'p-ac012',
+          studentCode: '1152100',
+          studentName: 'Estudiante AC012 Auto',
+          programCode: '115',
+          applicantCode: 'SISTEMA_AC012',
+          applicantRole: 'SISTEMA',
+          servicio: 'POR_ASIGNAR',
+          reason: 'Postulación automática por matrícula condicional AC012 (2026-I)',
+          status: 'SIN_ATENDER',
+          origin: 'SISTEMA_AC012',
+          period: '2026-I',
+          createdAt: '2026-12-04T10:00:00',
+        },
+      ],
+    });
+
+    render(
+      <MemoryRouter>
+        <VicerrectorPostuladosPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Estudiante AC012 Auto')).toBeInTheDocument();
+    });
+
+    const filaAuto = screen.getByText('Estudiante AC012 Auto').closest('tr')!;
+    expect(within(filaAuto).getByText('Automática · AC012')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Filtrar por origen'), 'SISTEMA_AC012');
+    expect(screen.getByText('Estudiante AC012 Auto')).toBeInTheDocument();
+    expect(screen.queryByText('Estudiante En Revision')).not.toBeInTheDocument();
+  });
 });

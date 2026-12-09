@@ -43,6 +43,8 @@ export interface PostulacionBackend {
   reason: string;
   status: string;   // PENDING | IN_REVIEW | APPOINTMENT_SCHEDULED | ATTENDED | REJECTED
   notes?: string;
+  origin?: 'MANUAL' | 'SISTEMA_AC012' | string | null;
+  period?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
