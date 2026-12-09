@@ -167,8 +167,26 @@ describe('VicerrectorPostuladosPage', () => {
     const filaAuto = screen.getByText('Estudiante AC012 Auto').closest('tr')!;
     expect(within(filaAuto).getByText('Automática · AC012')).toBeInTheDocument();
 
+    // Contador "Pendientes de revisión" incluye SIN_ATENDER (manual + automática AC012) + EN_REVISION = 3
+    const cardPendientes = screen.getByText('Pendientes de revisión').closest('div')!;
+    const statsGrid = cardPendientes.parentElement!;
+    const cardCita = within(statsGrid).getByText('Cita agendada').closest('div')!;
+    expect(cardPendientes).toHaveTextContent('3');
+    expect(cardCita).toHaveTextContent('1');
+
+    // Al filtrar por origen Automática · AC012 los contadores respetan el filtro
     await user.selectOptions(screen.getByLabelText('Filtrar por origen'), 'SISTEMA_AC012');
     expect(screen.getByText('Estudiante AC012 Auto')).toBeInTheDocument();
     expect(screen.queryByText('Estudiante En Revision')).not.toBeInTheDocument();
+    expect(cardPendientes).toHaveTextContent('1');
+    expect(cardCita).toHaveTextContent('0');
+
+    // Al volver a todos y filtrar por botón "Pendiente revisión", incluye SIN_ATENDER y EN_REVISION
+    await user.selectOptions(screen.getByLabelText('Filtrar por origen'), '');
+    await user.click(screen.getByRole('button', { name: 'Pendiente revisión' }));
+    expect(screen.getByText('Estudiante AC012 Auto')).toBeInTheDocument();
+    expect(screen.getByText('Estudiante Sin Atender')).toBeInTheDocument();
+    expect(screen.getByText('Estudiante En Revision')).toBeInTheDocument();
+    expect(screen.queryByText('Estudiante Notificado')).not.toBeInTheDocument();
   });
 });

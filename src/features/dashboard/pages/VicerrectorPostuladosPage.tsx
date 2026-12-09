@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ClipboardList, Clock, CheckCircle2, XCircle,
-  CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
+  ClipboardList, CheckCircle2,
+  Ban, RefreshCw, AlertCircle, UserCircle,
   Send,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -15,20 +15,19 @@ import {
   getAuthenticatedActor,
   type PostulacionBackend,
 } from '../../materias/services/postulacionService';
+import {
+  esPostulacionAutomaticaAc012,
+  filtrarPostulacionesPorOrigen,
+  getVicerrectorFiltroLabel,
+  mapVicerrectorEstado,
+  VICERRECTOR_FILTROS_ESTADO,
+  type FiltroOrigenPostulacion,
+  type VicerrectorEstadoKey,
+} from '../../postulaciones/utils/postulacionEstados';
 import { Spinner } from '../../../components/ui/Spinner';
 import { SortIcon } from '../../../components/ui/SortIcon';
 
 const PAGE_SIZE = 10;
-
-// ── Config estados ────────────────────────────────────────────────────────────
-
-const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  SIN_ATENDER:          { label: 'Pendiente revisión', color: 'bg-gray-100 text-gray-600',   Icon: Clock         },
-  EN_REVISION:          { label: 'En revisión',        color: 'bg-amber-100 text-amber-700', Icon: Clock         },
-  NOTIFICADO_PARA_CITA: { label: 'Cita agendada',      color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
-  ATENDIDO:             { label: 'Atendido',           color: 'bg-blue-100 text-blue-700',   Icon: CheckCircle2  },
-  RECHAZADO:            { label: 'Rechazado',          color: 'bg-red-100 text-red-700',     Icon: XCircle       },
-};
 
 const ROL_LABEL: Record<string, string> = {
   DOCENTE:  'Docente',
@@ -50,8 +49,8 @@ export default function VicerrectorPostuladosPage() {
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState('');
-  const [filtroEstado,  setFiltroEstado]  = useState('');
-  const [filtroOrigen,  setFiltroOrigen]  = useState<'' | 'SISTEMA_AC012' | 'MANUAL'>('');
+  const [filtroEstado,  setFiltroEstado]  = useState<VicerrectorEstadoKey>('');
+  const [filtroOrigen,  setFiltroOrigen]  = useState<FiltroOrigenPostulacion>('');
 
   const [selected,              setSelected]              = useState<PostulacionBackend | null>(null);
   const [modalType,             setModalType]             = useState<ModalType | null>(null);
@@ -79,21 +78,21 @@ export default function VicerrectorPostuladosPage() {
     }
   }
 
-  const pendientes   = postulaciones.filter((p) => p.status === 'EN_REVISION').length;
-  const citaAgendada = postulaciones.filter((p) => p.status === 'NOTIFICADO_PARA_CITA').length;
-  const atendidos    = postulaciones.filter((p) => p.status === 'ATENDIDO').length;
+  const basePorOrigen = useMemo(
+    () => filtrarPostulacionesPorOrigen(postulaciones, filtroOrigen),
+    [postulaciones, filtroOrigen],
+  );
 
-  const esAutomaticaAc012 = (p: PostulacionBackend) =>
-    p.origin === 'SISTEMA_AC012' || (p.applicantRole === 'SISTEMA' && p.applicantCode === 'SISTEMA_AC012');
+  const pendientes   = basePorOrigen.filter((p) => mapVicerrectorEstado(p.status).bucket === 'PENDIENTE_REVISION').length;
+  const citaAgendada = basePorOrigen.filter((p) => mapVicerrectorEstado(p.status).bucket === 'NOTIFICADO_PARA_CITA').length;
+  const atendidos    = basePorOrigen.filter((p) => mapVicerrectorEstado(p.status).bucket === 'ATENDIDO').length;
 
   const lista = useMemo(() => (
-    postulaciones.filter((p) => {
-      if (filtroEstado && p.status !== filtroEstado) return false;
-      if (filtroOrigen === 'SISTEMA_AC012' && !esAutomaticaAc012(p)) return false;
-      if (filtroOrigen === 'MANUAL' && esAutomaticaAc012(p)) return false;
+    basePorOrigen.filter((p) => {
+      if (filtroEstado && mapVicerrectorEstado(p.status).bucket !== filtroEstado) return false;
       return true;
     })
-  ), [postulaciones, filtroEstado, filtroOrigen]);
+  ), [basePorOrigen, filtroEstado]);
 
   function openModal(p: PostulacionBackend, type: ModalType) {
     setSelected(p);
@@ -210,13 +209,7 @@ export default function VicerrectorPostuladosPage() {
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex gap-2 flex-wrap">
-          {[
-            { key: '',                     label: 'Todos' },
-            { key: 'EN_REVISION',          label: 'Pendiente revisión' },
-            { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
-            { key: 'ATENDIDO',             label: 'Atendido' },
-            { key: 'RECHAZADO',            label: 'Rechazado' },
-          ].map(({ key, label }) => (
+          {VICERRECTOR_FILTROS_ESTADO.map(({ key, label }) => (
             <button
               key={key}
               onClick={() => setFiltroEstado(key)}
@@ -236,7 +229,7 @@ export default function VicerrectorPostuladosPage() {
           <select
             aria-label="Filtrar por origen"
             value={filtroOrigen}
-            onChange={(e) => setFiltroOrigen(e.target.value as '' | 'SISTEMA_AC012' | 'MANUAL')}
+            onChange={(e) => setFiltroOrigen(e.target.value as FiltroOrigenPostulacion)}
             className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 bg-white text-gray-700 focus:outline-none focus:border-red-300"
           >
             <option value="">Todos los orígenes</option>
@@ -273,7 +266,7 @@ export default function VicerrectorPostuladosPage() {
             <ClipboardList size={40} className="opacity-20" />
             <p className="text-sm">
               {filtroEstado
-                ? `No hay postulaciones con estado "${ESTADO_CFG[filtroEstado]?.label ?? filtroEstado}".`
+                ? `No hay postulaciones con estado "${getVicerrectorFiltroLabel(filtroEstado)}".`
                 : 'No hay postulaciones registradas.'}
             </p>
           </div>
@@ -301,13 +294,13 @@ export default function VicerrectorPostuladosPage() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {paginado.map((p) => {
-                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.SIN_ATENDER;
+                  const cfg = mapVicerrectorEstado(p.status);
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="font-semibold text-gray-800">{p.studentName}</p>
-                          {esAutomaticaAc012(p) && (
+                          {esPostulacionAutomaticaAc012(p) && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-900 text-white">
                               Automática · AC012
                             </span>

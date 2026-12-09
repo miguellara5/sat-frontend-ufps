@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ClipboardList, Clock, CheckCircle2, XCircle,
-  CalendarCheck, Ban, RefreshCw, AlertCircle, UserCircle,
+  ClipboardList, CheckCircle2,
+  Ban, RefreshCw, AlertCircle, UserCircle,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { followupApi } from '../../../lib/axios';
@@ -14,19 +14,18 @@ import {
   getAuthenticatedActor,
   type PostulacionBackend,
 } from '../../materias/services/postulacionService';
+import {
+  esPostulacionAutomaticaAc012,
+  filtrarPostulacionesPorOrigen,
+  getJefeFiltroLabel,
+  JEFE_FILTROS_ESTADO,
+  mapJefeEstado,
+  type FiltroOrigenPostulacion,
+  type JefeEstadoKey,
+} from '../../postulaciones/utils/postulacionEstados';
 import { Spinner } from '../../../components/ui/Spinner';
 
 const PAGE_SIZE = 10;
-
-// ── Config estados ────────────────────────────────────────────────────────────
-
-const ESTADO_CFG: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  SIN_ATENDER:          { label: 'Pendiente revisión',     color: 'bg-amber-100 text-amber-700', Icon: Clock         },
-  EN_REVISION:          { label: 'En revisión institucional', color: 'bg-blue-100 text-blue-700',   Icon: CalendarCheck },
-  NOTIFICADO_PARA_CITA: { label: 'Cita agendada',          color: 'bg-green-100 text-green-700', Icon: CalendarCheck },
-  ATENDIDO:             { label: 'Atendido',               color: 'bg-teal-100 text-teal-700',   Icon: CheckCircle2  },
-  RECHAZADO:            { label: 'Rechazado',              color: 'bg-red-100 text-red-700',     Icon: XCircle       },
-};
 
 const ROL_LABEL: Record<string, string> = {
   DOCENTE:      'Docente',
@@ -59,8 +58,8 @@ export const PostulacionesListPage = () => {
   const [postulaciones, setPostulaciones] = useState<PostulacionBackend[]>([]);
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState('');
-  const [filtroEstado,  setFiltroEstado]  = useState('');
-  const [filtroOrigen,  setFiltroOrigen]  = useState<'' | 'SISTEMA_AC012' | 'MANUAL'>('');
+  const [filtroEstado,  setFiltroEstado]  = useState<JefeEstadoKey>('');
+  const [filtroOrigen,  setFiltroOrigen]  = useState<FiltroOrigenPostulacion>('');
 
   // Modal
   const [selected,      setSelected]      = useState<PostulacionBackend | null>(null);
@@ -86,22 +85,22 @@ export const PostulacionesListPage = () => {
     }
   }
 
-  // Conteos
-  const pendientes = postulaciones.filter((p) => p.status === 'SIN_ATENDER').length;
-  const enRevision = postulaciones.filter((p) => p.status === 'EN_REVISION').length;
-  const rechazados = postulaciones.filter((p) => p.status === 'RECHAZADO').length;
+  const basePorOrigen = useMemo(
+    () => filtrarPostulacionesPorOrigen(postulaciones, filtroOrigen),
+    [postulaciones, filtroOrigen],
+  );
 
-  const esAutomaticaAc012 = (p: PostulacionBackend) =>
-    p.origin === 'SISTEMA_AC012' || (p.applicantRole === 'SISTEMA' && p.applicantCode === 'SISTEMA_AC012');
+  // Conteos coherentes con el mapeo único y el filtro de origen
+  const pendientes = basePorOrigen.filter((p) => mapJefeEstado(p.status).bucket === 'SIN_ATENDER').length;
+  const enRevision = basePorOrigen.filter((p) => mapJefeEstado(p.status).bucket === 'EN_REVISION').length;
+  const rechazados = basePorOrigen.filter((p) => mapJefeEstado(p.status).bucket === 'RECHAZADO').length;
 
   const lista = useMemo(() => (
-    postulaciones.filter((p) => {
-      if (filtroEstado && p.status !== filtroEstado) return false;
-      if (filtroOrigen === 'SISTEMA_AC012' && !esAutomaticaAc012(p)) return false;
-      if (filtroOrigen === 'MANUAL' && esAutomaticaAc012(p)) return false;
+    basePorOrigen.filter((p) => {
+      if (filtroEstado && mapJefeEstado(p.status).bucket !== filtroEstado) return false;
       return true;
     })
-  ), [postulaciones, filtroEstado, filtroOrigen]);
+  ), [basePorOrigen, filtroEstado]);
 
   const filtroKey = `${filtroEstado}|${filtroOrigen}`;
   if (filtroKey !== prevFiltroKey) {
@@ -213,14 +212,7 @@ export const PostulacionesListPage = () => {
       {/* Filtros */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex gap-2 flex-wrap">
-          {[
-            { key: '',                     label: 'Todos' },
-            { key: 'SIN_ATENDER',          label: 'Pendiente revisión' },
-            { key: 'EN_REVISION',          label: 'En Vicerrectoría' },
-            { key: 'NOTIFICADO_PARA_CITA', label: 'Cita agendada' },
-            { key: 'ATENDIDO',             label: 'Atendido' },
-            { key: 'RECHAZADO',            label: 'Rechazado' },
-          ].map(({ key, label }) => (
+          {JEFE_FILTROS_ESTADO.map(({ key, label }) => (
             <button
               key={key}
               onClick={() => setFiltroEstado(key)}
@@ -240,7 +232,7 @@ export const PostulacionesListPage = () => {
           <select
             aria-label="Filtrar por origen"
             value={filtroOrigen}
-            onChange={(e) => setFiltroOrigen(e.target.value as '' | 'SISTEMA_AC012' | 'MANUAL')}
+            onChange={(e) => setFiltroOrigen(e.target.value as FiltroOrigenPostulacion)}
             className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 bg-white text-gray-700 focus:outline-none focus:border-red-300"
           >
             <option value="">Todos los orígenes</option>
@@ -274,7 +266,7 @@ export const PostulacionesListPage = () => {
             <ClipboardList size={40} className="opacity-20" />
             <p className="text-sm">
               {filtroEstado
-                ? `No hay postulaciones con estado "${ESTADO_CFG[filtroEstado]?.label ?? 'seleccionado'}".`
+                ? `No hay postulaciones con estado "${getJefeFiltroLabel(filtroEstado)}".`
                 : 'No hay postulaciones registradas.'}
             </p>
           </div>
@@ -295,13 +287,13 @@ export const PostulacionesListPage = () => {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {paginado.map((p) => {
-                  const cfg = ESTADO_CFG[p.status] ?? ESTADO_CFG.SIN_ATENDER;
+                  const cfg = mapJefeEstado(p.status);
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="font-semibold text-gray-800">{p.studentName}</p>
-                          {esAutomaticaAc012(p) && (
+                          {esPostulacionAutomaticaAc012(p) && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-900 text-white">
                               Automática · AC012
                             </span>
