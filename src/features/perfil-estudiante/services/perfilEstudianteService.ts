@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { studentApi } from '../../../lib/axios';
+import { siaApi, studentApi } from '../../../lib/axios';
 import { API_ENDPOINTS } from '../../../config/apiEndpoints';
 import { estudiantePortalService } from '../../estudiante/services/estudiantePortalService';
 import { buildStudentTimeline } from '../../estudiante/utils/estudianteUtils';
@@ -37,6 +37,29 @@ export interface StaffFollowupData {
 export interface PsychologistHistoriesData {
   psychological: HistoriaPsicologica[];
   family: HistoriaFamiliar | null;
+}
+
+export interface Ac012CourseItem {
+  codigo: string;
+  nombre: string;
+  creditos: number | null;
+  grupo: string | null;
+  semestre: number | null;
+  fuenteDatos: 'SIA' | 'MOCK' | string | null;
+}
+
+export interface SiaStudentLookupResult {
+  codigo: string;
+  primerNombre?: string | null;
+  segundoNombre?: string | null;
+  primerApellido?: string | null;
+  segundoApellido?: string | null;
+  nombre?: string | null;
+  apellido?: string | null;
+  codPrograma?: string | null;
+  programa?: string | null;
+  correo?: string | null;
+  ac012?: boolean;
 }
 
 function getHttpStatus(error: unknown): number | undefined {
@@ -83,6 +106,31 @@ export const perfilEstudianteService = {
   async getCourses(codigo: string): Promise<StudentCourseWithGrades[]> {
     const res = await estudiantePortalService.getCoursesWithGrades(codigo);
     return res.data;
+  },
+
+  async getAc012Courses(codigo: string): Promise<Ac012CourseItem[]> {
+    const { data } = await siaApi.get<Array<Record<string, unknown>>>(
+      API_ENDPOINTS.sia.estudianteCursosAc012(codigo),
+    );
+    if (!Array.isArray(data)) return [];
+    return data.map((raw) => ({
+      codigo: String(raw.codigo ?? raw.codCarMat ?? '').trim(),
+      nombre: String(raw.nombre ?? 'Sin nombre').trim(),
+      creditos: typeof raw.creditos === 'number' ? raw.creditos : null,
+      grupo: raw.grupo != null && String(raw.grupo).trim() !== '' ? String(raw.grupo).trim() : null,
+      semestre: typeof raw.semestre === 'number' ? raw.semestre : null,
+      fuenteDatos:
+        raw.fuenteDatos != null && String(raw.fuenteDatos).trim() !== ''
+          ? String(raw.fuenteDatos).trim().toUpperCase()
+          : null,
+    }));
+  },
+
+  async lookupStudentByCode(codigo: string): Promise<SiaStudentLookupResult> {
+    const { data } = await siaApi.get<SiaStudentLookupResult>(
+      API_ENDPOINTS.sia.estudianteByCode(codigo.trim()),
+    );
+    return data;
   },
 
   async getAcademicRecord(codigo: string): Promise<AcademicRecord> {

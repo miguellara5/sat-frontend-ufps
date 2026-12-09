@@ -20,6 +20,7 @@ import { esJefeDePlan } from '../../../config/roles';
 import { Spinner } from '../../../components/ui/Spinner';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { getEstadoEstudianteDisplay } from '../../../utils/estadoEstudiante';
+import { StudentCodeLookupBar } from '../../perfil-estudiante/components/StudentCodeLookupBar';
 
 // ── Semáforo Card (usado en PsicologoDashboard si se necesita) ─────────────────
 
@@ -284,6 +285,14 @@ function InstitucionalDashboard() {
         >
           {ac012Error}
         </div>
+      )}
+
+      {rol === 'VICERRECTOR' && (
+        <StudentCodeLookupBar
+          buildProfilePath={(codigo) => `${basePath}/estudiante/${codigo}`}
+          fromPath={basePath}
+          description="Consulta el perfil de cualquier estudiante registrado en el SIA ingresando su código."
+        />
       )}
 
       {/* Migas de pan */}

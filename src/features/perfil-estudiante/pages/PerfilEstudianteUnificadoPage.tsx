@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import {
   AlertTriangle,
@@ -166,6 +167,16 @@ export const PerfilEstudianteUnificadoPage = ({
     retry: false,
   });
 
+  const canReadAc012Courses = isJefe || isVicerrector || isPsicologo || rol === 'MEDICO';
+  const isAc012Student = Boolean(riskQuery.data?.overview?.esAc012);
+
+  const ac012CoursesQuery = useQuery({
+    queryKey: ['perfil-estudiante', 'ac012-courses', codigo],
+    queryFn: () => perfilEstudianteService.getAc012Courses(codigo),
+    enabled: Boolean(codigo) && isAc012Student && canReadAc012Courses,
+    retry: false,
+  });
+
   if (!codigo) {
     return <Navigate to={studentListPath(routeCtx, navState?.from)} replace />;
   }
@@ -173,6 +184,7 @@ export const PerfilEstudianteUnificadoPage = ({
   const personalInfo = personalQuery.data?.personalInfo ?? null;
   const contactUnavailable = personalQuery.data?.contactUnavailable ?? false;
   const courses = coursesQuery.data ?? [];
+  const ac012Courses = ac012CoursesQuery.data ?? [];
   const riskOverview = riskQuery.data?.overview ?? null;
   const riskHistory = riskQuery.data?.history ?? [];
   const applications = followupQuery.data?.applications ?? [];
@@ -543,10 +555,15 @@ export const PerfilEstudianteUnificadoPage = ({
                 <LoadingState message="Cargando información del estudiante..." />
               ) : personalQuery.isError || !personalInfo ? (
                 <ErrorState
-                  message={extractApiErrorMessage(
-                    personalQuery.error,
-                    'No disponible: no se pudieron consultar los datos del estudiante.',
-                  )}
+                  message={
+                    axios.isAxiosError(personalQuery.error) &&
+                    personalQuery.error.response?.status === 404
+                      ? 'Estudiante no encontrado.'
+                      : extractApiErrorMessage(
+                          personalQuery.error,
+                          'No disponible: no se pudieron consultar los datos del estudiante.',
+                        )
+                  }
                   onRetry={() => void personalQuery.refetch()}
                 />
               ) : (
@@ -687,6 +704,92 @@ export const PerfilEstudianteUnificadoPage = ({
                   </div>
                 )}
               </Card>
+
+              {/* Materias en AC012 (solo si esAc012 y el rol tiene alcance sobre SIA) */}
+              {isAc012Student && canReadAc012Courses && (
+                <section data-testid="ac012-courses-section">
+                <Card
+                  className="p-5 sm:p-6 border border-gray-100 shadow-sm space-y-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 text-base font-semibold text-gray-800">
+                      <BookOpen size={18} className="text-red-600" />
+                      Materias en AC012
+                    </h2>
+                    {ac012Courses.length > 0 && (
+                      <Badge
+                        color={
+                          ac012Courses[0].fuenteDatos === 'MOCK' ? 'amber' : 'gray'
+                        }
+                      >
+                        Fuente: {ac012Courses[0].fuenteDatos === 'MOCK' ? 'MOCK' : 'SIA'}
+                      </Badge>
+                    )}
+                  </div>
+
+                  {ac012CoursesQuery.isLoading ? (
+                    <LoadingState message="Consultando materias en AC012..." />
+                  ) : ac012CoursesQuery.isError ? (
+                    <ErrorState
+                      message={extractApiErrorMessage(
+                        ac012CoursesQuery.error,
+                        'No disponible: no se pudieron consultar las materias en AC012.',
+                      )}
+                      onRetry={() => void ac012CoursesQuery.refetch()}
+                    />
+                  ) : ac012Courses.length === 0 ? (
+                    <EmptyState message="No se registran materias en AC012 para este estudiante." />
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                        <thead className="bg-gray-50 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                          <tr>
+                            <th className="px-4 py-2.5">Código</th>
+                            <th className="px-4 py-2.5">Nombre</th>
+                            <th className="px-4 py-2.5 text-center">Créditos</th>
+                            <th className="px-4 py-2.5 text-center">Grupo</th>
+                            <th className="px-4 py-2.5 text-center">Semestre</th>
+                            <th className="px-4 py-2.5 text-right">Fuente</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {ac012Courses.map((c, idx) => {
+                            const source = c.fuenteDatos === 'MOCK' ? 'MOCK' : 'SIA';
+                            return (
+                              <tr
+                                key={`${c.codigo}-${c.grupo ?? idx}`}
+                                className="hover:bg-gray-50/70"
+                              >
+                                <td className="px-4 py-3 font-mono text-xs font-semibold text-gray-800">
+                                  {c.codigo || '—'}
+                                </td>
+                                <td className="px-4 py-3 text-gray-800 font-medium">
+                                  {c.nombre}
+                                </td>
+                                <td className="px-4 py-3 text-center text-gray-600">
+                                  {c.creditos ?? '—'}
+                                </td>
+                                <td className="px-4 py-3 text-center font-mono text-xs text-gray-600">
+                                  {c.grupo ?? '—'}
+                                </td>
+                                <td className="px-4 py-3 text-center text-gray-600">
+                                  {c.semestre ?? '—'}
+                                </td>
+                                <td className="px-4 py-3 text-right">
+                                  <Badge color={source === 'MOCK' ? 'amber' : 'gray'}>
+                                    {source}
+                                  </Badge>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Card>
+                </section>
+              )}
             </div>
           )}
 

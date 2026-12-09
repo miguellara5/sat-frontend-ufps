@@ -130,12 +130,17 @@ describe('PostulacionesListPage', () => {
     expect(screen.getByText('Valentina Castro')).toBeInTheDocument();
     expect(screen.getAllByText('Automática · AC012').length).toBeGreaterThanOrEqual(1);
 
+    const cardPendientes = screen.getByText('Pendientes de revisión').closest('div')!;
+    expect(cardPendientes).toHaveTextContent('2');
+
     await user.selectOptions(screen.getByLabelText('Filtrar por origen'), 'SISTEMA_AC012');
     expect(screen.getByText('Laura Pinto')).toBeInTheDocument();
     expect(screen.queryByText('Valentina Castro')).not.toBeInTheDocument();
+    expect(cardPendientes).toHaveTextContent('1');
 
     await user.selectOptions(screen.getByLabelText('Filtrar por origen'), 'MANUAL');
     expect(screen.getByText('Valentina Castro')).toBeInTheDocument();
     expect(screen.queryByText('Laura Pinto')).not.toBeInTheDocument();
+    expect(cardPendientes).toHaveTextContent('1');
   });
 });
