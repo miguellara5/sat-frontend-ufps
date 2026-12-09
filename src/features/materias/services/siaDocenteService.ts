@@ -3,6 +3,7 @@ import {
   riesgoService,
   type EstudianteRiesgoSnapshot,
 } from '../../alerts/services/riesgoService';
+import { FALLBACK_PERIODO_ACTUAL } from '../../shared/hooks/usePeriodoActual';
 import type { Materia, EstudianteMateria, NivelRiesgo } from '../types';
 
 // ── Tipos internos de la API SIA ─────────────────────────────────────────────
@@ -69,7 +70,7 @@ function cursoToMateria(c: CursoSia): Materia {
     grupo:            c.grupo,
     programa:         CODCAR_TO_PROGRAMA[c.codCarMat] ?? c.codCarMat,
     totalEstudiantes: c.numAlumMatriculados ?? 0,
-    semestre:         '2026-I',
+    semestre:         FALLBACK_PERIODO_ACTUAL,
     docenteId:        c.codigoDocente,
   };
 }

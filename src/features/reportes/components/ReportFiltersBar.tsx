@@ -3,8 +3,8 @@ import type { ReportFilterParams } from '../types/reportTypes';
 import {
   riesgoService,
   type FacultadSia,
-  type PeriodoSia,
 } from '../../alerts/services/riesgoService';
+import { usePeriodoActual } from '../../shared/hooks/usePeriodoActual';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Filter, RotateCcw, Search } from 'lucide-react';
@@ -58,27 +58,25 @@ export const ReportFiltersBar = ({
   onApplyFilters,
   isLoading = false,
 }: Props) => {
+  const { periodoActual, periodos } = usePeriodoActual();
   const [filters, setFilters] = useState<ReportFilterParams>(initialFilters);
   const [facultades, setFacultades] = useState<FacultadSia[]>([]);
-  const [periodos, setPeriodos] = useState<PeriodoSia[]>([]);
 
   const needsFacultyOrProgram =
     availableFilters.includes('faculty') || availableFilters.includes('program');
 
   useEffect(() => {
+    if (!needsFacultyOrProgram) return;
     let isMounted = true;
-    const facultadesPromise = needsFacultyOrProgram
-      ? riesgoService.getFacultades()
-      : Promise.resolve<FacultadSia[]>([]);
 
-    Promise.all([facultadesPromise, riesgoService.getPeriodos()])
-      .then(([facs, pers]) => {
+    riesgoService
+      .getFacultades()
+      .then((facs) => {
         if (!isMounted) return;
         setFacultades(facs);
-        setPeriodos(pers);
       })
       .catch((err) => {
-        console.warn('Error al cargar opciones dinámicas desde SIA:', err);
+        console.warn('Error al cargar facultades dinámicas desde SIA:', err);
       });
 
     return () => {
@@ -126,7 +124,7 @@ export const ReportFiltersBar = ({
 
   const handleReset = () => {
     const activePeriod =
-      periodos.find((p) => p.esActual)?.id ?? (periodos[0]?.id ?? '2026-I');
+      periodos.find((p) => p.esActual)?.id ?? periodoActual;
     const resetValues: ReportFilterParams = {
       period: activePeriod,
       faculty: 'ALL',
@@ -174,7 +172,7 @@ export const ReportFiltersBar = ({
               <select
                 value={
                   filters.period ??
-                  (periodos.find((p) => p.esActual)?.id ?? '2026-I')
+                  (periodos.find((p) => p.esActual)?.id ?? periodoActual)
                 }
                 onChange={(e) => handleChange('period', e.target.value)}
                 className="w-full text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-600"
@@ -186,8 +184,8 @@ export const ReportFiltersBar = ({
                     </option>
                   ))
                 ) : (
-                  <option value={filters.period ?? '2026-I'}>
-                    {filters.period ?? '2026-I'}
+                  <option value={filters.period ?? periodoActual}>
+                    {filters.period ?? periodoActual}
                   </option>
                 )}
               </select>

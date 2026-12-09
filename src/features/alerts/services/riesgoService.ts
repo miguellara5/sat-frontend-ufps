@@ -89,12 +89,13 @@ export interface EstudianteEnMateria {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-const PERIODO_ACTUAL = '2026-I';
+const DEFAULT_PERIODO_ACTUAL =
+  (import.meta.env.VITE_PERIODO_ACTUAL as string | undefined)?.trim() || '2026-II';
 
 function normalizarPeriodo(periodo: string): string {
   const raw = (periodo ?? '').trim().toUpperCase();
   const [ano, semestreRaw] = raw.split('-');
-  if (!ano || !semestreRaw) return PERIODO_ACTUAL;
+  if (!ano || !semestreRaw) return DEFAULT_PERIODO_ACTUAL;
   const semestre = semestreRaw === '1' || semestreRaw === 'I' ? 'I'
     : semestreRaw === '2' || semestreRaw === 'II' ? 'II'
     : semestreRaw;
@@ -200,7 +201,7 @@ export const riesgoService = {
       console.warn('riesgoService.getPeriodos: no disponible, usando fallback', err);
     }
     return [
-      { id: '2026-I', nombre: '2026-I (Actual)', esActual: true },
+      { id: DEFAULT_PERIODO_ACTUAL, nombre: `${DEFAULT_PERIODO_ACTUAL} (Actual)`, esActual: true },
       { id: '2025-II', nombre: '2025-II', esActual: false },
       { id: '2025-I', nombre: '2025-I', esActual: false },
       { id: '2024-II', nombre: '2024-II', esActual: false },
@@ -248,7 +249,7 @@ export const riesgoService = {
    * Sincroniza snapshots desde el SIA para un programa y periodo.
    * Lo llama el director o docente al entrar. Falla silenciosamente.
    */
-  async sync(programa: string, periodo: string = PERIODO_ACTUAL): Promise<SyncResult> {
+  async sync(programa: string, periodo: string = DEFAULT_PERIODO_ACTUAL): Promise<SyncResult> {
     try {
       const r = await alertsApi.post<SyncResult>(API_ENDPOINTS.alerts.sync, null, {
         params: { programa, periodo: normalizarPeriodo(periodo) },
@@ -260,7 +261,7 @@ export const riesgoService = {
   },
 
   /** Jefe de plan: riesgo del programa completo. */
-  async porPrograma(programa: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
+  async porPrograma(programa: string, periodo: string = DEFAULT_PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.porPrograma(programa), {
         params: { periodo: normalizarPeriodo(periodo) },
@@ -272,7 +273,7 @@ export const riesgoService = {
   },
 
   /** Docente: riesgo de sus estudiantes. */
-  async porDocente(codigoDocente: string, periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
+  async porDocente(codigoDocente: string, periodo: string = DEFAULT_PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.porDocente(codigoDocente), {
         params: { periodo: normalizarPeriodo(periodo) },
@@ -299,7 +300,7 @@ export const riesgoService = {
   },
 
   /** Vicerrector/admin: todos los estudiantes. */
-  async todos(periodo: string = PERIODO_ACTUAL): Promise<RiesgoListResponse> {
+  async todos(periodo: string = DEFAULT_PERIODO_ACTUAL): Promise<RiesgoListResponse> {
     try {
       const r = await alertsApi.get<RiesgoListResponse>(API_ENDPOINTS.alerts.todos, {
         params: { periodo: normalizarPeriodo(periodo) },

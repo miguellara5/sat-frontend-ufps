@@ -5,12 +5,10 @@ import { riesgoService, type RiesgoListResponse } from '../../alerts/services/ri
 import { JefePlanRiesgoEstudiantesTable } from '../components/JefePlanRiesgoEstudiantesTable';
 import { StudentCodeLookupBar } from '../../perfil-estudiante/components/StudentCodeLookupBar';
 import { useAuthStore } from '../../../store/authStore';
+import { usePeriodoActual } from '../../shared/hooks/usePeriodoActual';
 import {
   NOMBRE_PROGRAMA_JEFE,
-  PERIODO_SISTEMA,
-  PERIODOS_PROGRAMA,
   COD_PROGRAMA_JEFE,
-  type PeriodoPrograma,
 } from '../config/programaJefeDePlan';
 
 function formatUltimaSincronizacion(iso?: string | null): string | null {
@@ -23,8 +21,11 @@ function formatUltimaSincronizacion(iso?: string | null): string | null {
 export const JefePlanHomePage = () => {
   const programaSesion = useAuthStore((s) => s.user?.programa);
   const codPrograma = programaSesion?.trim() || COD_PROGRAMA_JEFE;
+  const { periodoActual, periodos: periodosCatalogo } = usePeriodoActual();
+  const periodosDisponibles = periodosCatalogo.map((p) => p.id);
 
-  const [periodo, setPeriodo] = useState<PeriodoPrograma>(PERIODO_SISTEMA);
+  const [periodoSeleccionado, setPeriodoSeleccionado] = useState<string | null>(null);
+  const periodo = periodoSeleccionado ?? periodoActual;
   const [riesgoData, setRiesgoData] = useState<RiesgoListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [usandoMock, setUsandoMock] = useState(false);
@@ -32,7 +33,7 @@ export const JefePlanHomePage = () => {
 
   // Sync solo aplica al período actual: el SIA no tiene datos históricos y
   // sincronizar un período pasado borraría los snapshots guardados en MongoDB.
-  const esPeriodoActual = (p: string) => p === PERIODO_SISTEMA;
+  const esPeriodoActual = (p: string) => p === periodoActual;
 
   const cargarRiesgo = async (p: string) => {
     setLoading(true);
@@ -136,13 +137,13 @@ export const JefePlanHomePage = () => {
       <div>
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Período académico</p>
         <div className="flex flex-wrap gap-2">
-          {PERIODOS_PROGRAMA.map((p) => {
+          {periodosDisponibles.map((p) => {
             const active = periodo === p;
             return (
               <button
                 key={p}
                 type="button"
-                onClick={() => setPeriodo(p)}
+                onClick={() => setPeriodoSeleccionado(p)}
                 className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all border-2 ${
                   active
                     ? 'text-white border-transparent shadow-sm'
@@ -151,7 +152,7 @@ export const JefePlanHomePage = () => {
                 style={active ? { backgroundColor: '#C0392B' } : {}}
               >
                 {p}
-                {p === PERIODO_SISTEMA && (
+                {p === periodoActual && (
                   <span className={`ml-1.5 text-[10px] font-bold uppercase ${active ? 'text-white/90' : 'text-gray-400'}`}>
                     (actual)
                   </span>
@@ -161,7 +162,7 @@ export const JefePlanHomePage = () => {
           })}
         </div>
         <p className="text-xs text-gray-400 mt-2">
-          Vista inicial: período en funcionamiento ({PERIODO_SISTEMA}). Cambie de período para ver el histórico.
+          Vista inicial: período en funcionamiento ({periodoActual}). Cambie de período para ver el histórico.
         </p>
       </div>
 
